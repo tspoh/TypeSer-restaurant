@@ -59,12 +59,16 @@ function pack() {
         }
         const {version, type, imports, dependencies} = manifest;
         delete dependencies.typeser;
-        const release = {name: '@typeser/restorator', version, type, imports, dependencies, peerDependencies: {typeser: platform.version}};
+        const release = {
+            name: '@typeser/restaurant', version, type, imports, dependencies,
+            peerDependencies: {typeser: platform.version},
+            repository: {type: 'git', url: 'git+https://github.com/tspoh/TypeSer-restaurant.git'}
+        };
         for (const [file, data] of [['package.json', release], ['typeser-apps.json', registry]])
             writeFileSync(path.join(stage, file), JSON.stringify(data, null, 2) + '\n', {flag: 'wx'});
         const [info] = JSON.parse(execFileSync(process.execPath, [npm, 'pack', '--ignore-scripts', '--json', '--workspaces=false'],
             {cwd: stage, encoding: 'utf8', windowsHide: true}));
-        if (info.filename !== 'typeser-restorator-' + version + '.tgz') throw new Error('Unexpected archive');
+        if (info.filename !== 'typeser-restaurant-' + version + '.tgz') throw new Error('Unexpected archive');
         renameSync(path.join(stage, info.filename), path.join(output, info.filename));
         console.log(path.join(output, info.filename), info.integrity);
     } finally {
