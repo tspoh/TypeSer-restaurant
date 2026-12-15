@@ -1,0 +1,167 @@
+import * as application from "../md";
+import {withObjectCommandErrors$} from "src/platform/ui/form/standard-object-actions";
+import {postingTools} from "../../../shared-ui/posting";
+import {md_form, sys_include_in_interface, attr_scalar, sys_data_time} from "typeser";
+import type {MdModelClassSpec, SpecStatic, SpecStaticValues, SpecFields, BL, MU, RU, SpecChildren, SpecCommands, SpecTypes, SpecValues, U} from "typeser/types";
+import type {FForm, Sys_ui_event} from "typeser/ui";
+import {sameRef$, isEmptyRef$, type Ref} from "typeser/ref";
+import {formCommand$} from "typeser/commands";
+import {path} from "typeser/metadata/path";
+import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_button, sys_ui_f_group_pages} from "typeser/ui-items";
+import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
+import {Decoration} from "typeser/ui/decoration";
+import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
+import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
+import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
+import {records, preview, profileDefaults} from "../../../shared-ui/records";
+import {available} from "../../../shared-ui/cost";
+import {sum, dayKey, shiftDay} from "../../../shared-ui/lines";
+import {datedView} from "../../../shared-ui/records";
+import {independentRegisterKeyFromDynamicView$} from "src/platform/runtime/independent-info-register-runtime";
+import {rest_timesheet, rest_department, rest_staffing, rest_timesheet$days, rest_attachment, rest_attachment_owner, app_user, cmd_cash_in_from_cash_out, cmd_cash_in_from_sale, cmd_cash_in_from_shift, cmd_cash_in_from_supplier_return, cmd_cash_in_from_transaction_template, cmd_cash_out_from_cash_in, cmd_cash_out_from_customer_return, cmd_cash_out_from_dividends, cmd_cash_out_from_payroll, cmd_cash_out_from_receipt, cmd_cash_out_from_service_receipt, cmd_cash_out_from_transaction_template, cmd_customer_return_from_sale, cmd_document_movements, cmd_output_from_sale, cmd_output_from_shift, cmd_payroll_from_banquet, cmd_payroll_from_timesheet, cmd_preparation_from_recipe, cmd_recipe_from_output, cmd_recipe_from_preparation, cmd_sale_from_banquet, cmd_series_path, cmd_service_receipt_from_cash_out, cmd_supplier_return_from_receipt, cmd_surplus_from_inventory, cmd_transfer_from_receipt, cmd_write_off_from_banquet, cmd_write_off_from_inventory, cmd_write_off_from_receipt, configuration, rest_access_grant, rest_access_group, rest_access_membership, rest_access_permission, rest_accrual_type, rest_active_recipe, rest_activity, rest_advance_bank, rest_advance_operation, rest_advances, rest_advances_recorder, rest_alcohol_license, rest_alcohol_movement, rest_alcohol_movement_batch_type, rest_alcohol_movement_recorder, rest_alcohol_type, rest_allocation, rest_amount, rest_amount_unsigned, rest_bank, rest_bank_account, rest_bank_account_owner, rest_banquet, rest_banquet$equipment, rest_banquet$goods, rest_banquet$inputs, rest_banquet$payments, rest_banquet$staff, rest_banquet_status, rest_barcode, rest_bonus_scale, rest_bonus_scale$tiers, rest_cash_flow_item, rest_cash_flow_item$cash_operations, rest_cash_flow_item$expenses, rest_cash_in, rest_cash_in$commissions, rest_cash_in$other_income, rest_cash_in$payment_details, rest_cash_in_basis, rest_cash_location_ref, rest_cash_operation, rest_cash_out, rest_cash_out$other_expenses, rest_cash_out$payment_details, rest_cash_out$payroll, rest_cash_out_basis, rest_cash_plan, rest_cash_plan$expenditure, rest_cash_plan$income, rest_cash_receipt_type, rest_change_reason, rest_contact_field, rest_contact_kind, rest_contact_type, rest_conversion, rest_currency, rest_currency_funds, rest_customer_account, rest_customer_bank, rest_customer_return, rest_customer_return$goods, rest_date, rest_decimal_6, rest_disassembly, rest_disassembly$inputs, rest_disassembly$outputs, rest_discount, rest_discount$conditions, rest_discount_content, rest_discount_scope, rest_discount_type, rest_dismissal, rest_dismissal$employees, rest_dividends, rest_dividends$accruals, rest_employee, rest_employee_card, rest_employee_recorder, rest_employee_sales, rest_employee_sales_recorder, rest_enterprise, rest_enterprise$organizations, rest_enterprise_policy, rest_exchange_rate, rest_expense_account, rest_expense_bank, rest_expense_item, rest_expense_item_profit_allocation_type, rest_expense_operation, rest_expense_report, rest_expense_report$operations, rest_expense_report_operations_row_item_type, rest_external_system, rest_file, rest_flow_direction, rest_funds, rest_funds_recorder, rest_gender, rest_hiring, rest_hiring$employees, rest_hours, rest_import_log, rest_income_item, rest_income_operation, rest_incoming_settlement, rest_inspection, rest_inspection$employees, rest_inspection_history, rest_inventory, rest_inventory$allocations, rest_inventory$components, rest_inventory$stock, rest_issue_method, rest_labor_norm, rest_legal_profile, rest_legal_profile_owner, rest_license_type, rest_lookup, rest_menu, rest_menu$departments, rest_menu$list, rest_menu_price, rest_mobile_report, rest_norm, rest_norm_unsigned, rest_number_10_0, rest_number_15_0, rest_number_3_0_unsigned, rest_number_6_0_unsigned, rest_offset, rest_offset$costs, rest_offset$partners, rest_offset_partners_row_basis_type, rest_opening, rest_opening$cash_balances, rest_opening$employee_balances, rest_opening$goods, rest_opening$partner_balances, rest_opening_operation, rest_organization, rest_organization$contacts, rest_organization_department, rest_organization_policy, rest_outgoing_settlement, rest_output, rest_output$inputs, rest_output$outputs, rest_output_operation, rest_partner, rest_partner_balance, rest_partner_balance_recorder, rest_partner_catalog, rest_partner_settlement_basis, rest_partner_sku, rest_partner_type, rest_payment_calendar, rest_payment_sales, rest_payment_type, rest_payroll, rest_payroll$commissions, rest_payroll$employees, rest_payroll_balance, rest_payroll_balance_recorder, rest_payroll_basis_type, rest_person, rest_planning_interval, rest_position, rest_position$checks, rest_position$expenses, rest_preparation, rest_preparation$inputs, rest_preparation$outputs, rest_preparation_type, rest_production_map, rest_production_part, rest_profit_plan, rest_profit_plan$expenditure, rest_profit_plan$income, rest_quantity, rest_quantity_unsigned, rest_rate, rest_rate_unsigned, rest_receipt, rest_receipt$extra_costs, rest_receipt$goods, rest_recipe, rest_recipe$ingredients, rest_report_content, rest_report_document, rest_report_node, rest_report_request, rest_report_result, rest_report_type, rest_report_variant, rest_rounding, rest_rounding_method, rest_sale, rest_sale$discounts, rest_sale$goods, rest_sale_operation, rest_sales, rest_sales_cost, rest_sales_recorder, rest_series, rest_series_cost, rest_series_mode, rest_series_stock, rest_service_receipt, rest_service_receipt$services, rest_settings, rest_settlement_item, rest_settlement_method, rest_setup, rest_shift, rest_shift$discounts, rest_shift$lines, rest_shift$operations, rest_shift$payment_types, rest_shift_type, rest_sku, rest_sku_category, rest_sku_kind, rest_sku_kind_property, rest_sku_or_partner_sku, rest_sku_property, rest_sku_property_value, rest_sku_scope, rest_sku_type, rest_sku_value, rest_sku_weight, rest_staff_check, rest_stock_cost, rest_stock_document, rest_stock_section, rest_subsystems, rest_supplier_basis, rest_supplier_price, rest_supplier_prices, rest_supplier_prices$goods, rest_supplier_return, rest_supplier_return$goods, rest_surplus, rest_surplus$goods, rest_text_10, rest_text_11, rest_text_12, rest_text_13, rest_text_150, rest_text_2, rest_text_20, rest_text_200, rest_text_255, rest_text_3, rest_text_5, rest_text_50, rest_text_9, rest_till, rest_time, rest_timesheet$hours, rest_transaction_template, rest_transfer, rest_transfer$goods, rest_unit, rest_uom, rest_user, rest_user$contacts, rest_vat_rate, rest_venue, rest_warehouse, rest_work_hours, rest_work_schedule, rest_work_schedule$days, rest_write_off, rest_write_off$goods, trigger} from "../md";
+
+// auto code here:
+/*<<MD*/
+export type Form = typeof rest_timesheet$form_object
+export class rest_timesheet$form_object extends md_form {
+    declare period_start$: Date
+    declare period_end$: Date
+    static readonly owner$: typeof rest_timesheet
+    declare static readonly render_form_$: typeof FormJSX
+    static spec_$: any = {
+        static$: () => ({owner$: rest_timesheet, render_form_$: FormJSX} as const satisfies SpecStatic<Form>),
+        staticFieldValues$: () => ({include_in_interface$: sys_include_in_interface.no$, main_object_form$: true, code$: 473, description$: "Timesheet"} as const satisfies SpecStaticValues<Form>),
+        instanceFields$: () => ({period_start$: {role: attr_scalar, type: sys_data_time, code$: 1, description$: "Start"}, period_end$: {role: attr_scalar, type: sys_data_time, code$: 2, description$: "Through"}} as const satisfies SpecFields<Form>),
+    } as const satisfies MdModelClassSpec<Form>
+}
+/*MD>>*/
+
+// custom code here:
+export interface rest_timesheet$form_object extends rest_timesheet {
+    parameters$: Sys_ui_form_parameters & {main$: rest_timesheet}
+}
+
+function FormJSX(f: FForm<Form>) {
+    const posting=postingTools(application)
+    const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {FillStaff$,FillSchedule$}=items(sys_ui_f_button)
+    const {Commands$, DaysBar$, DaysHoursBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
+    const {Code$, Date$, Enterprise$, Department$, DaysEmployee$, DaysPosition$, DaysNorm$}=items(sys_ui_f_field_input)
+    const {DaysHoursDate$, DaysHoursHours$, PeriodStart$, PeriodEnd$, Author$, Editor$, Comment$}=items(sys_ui_f_field_input)
+    const {Posted$}=items(sys_ui_f_field_check_box)
+    const {Header1$, Header2$, DaysHoursGroup$, Period$, Extra1$, Extra2$}=items(sys_ui_f_group_usual)
+    const {HoursTotal$}=items(Decoration)
+    const {Days$}=items(sys_ui_f_table_view<typeof f.days$>)
+    const {DaysHours$}=items(sys_ui_f_table_view<rest_timesheet$days["hours$"]>)
+    const {DaysPage$, StaffPage$, AdditionalPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
+    const {TakeShift$, AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
+    const {Staffing$, AttachmentRelated$}=items(sys_ui_f_dynamic_view)
+    const {Pages$}=items(sys_ui_f_group_pages)
+    f.period_start$=new Date(Date.UTC(f.date$.getUTCFullYear(),f.date$.getUTCMonth(),1))
+    f.period_end$=new Date(Date.UTC(f.date$.getUTCFullYear(),f.date$.getUTCMonth()+1,0))
+    function plan(){
+        Staffing$.data_path$=datedView(rest_staffing,rest_staffing.fields_$.period$,shiftDay(f.period_start$,0),shiftDay(f.period_end$,1),rest_staffing.fields_$.enterprise$,f.enterprise$)
+    }
+    function hours(){
+        const row=Days$.current_data$
+        HoursTotal$.title$=row?"Position "+sum(row.hours$,r=>r.hours$)+" h · Norm "+row.norm$+" · Total "+sum(f.days$,d=>sum(d.hours$,r=>r.hours$))+" h":"Select an employee."
+    }
+    hours()
+    plan()
+    f.use$(p.days$.ver,Days$.path$.current_data$)(hours)
+    f.use$(p.period_start$,p.period_end$,p.enterprise$)(plan)
+    const syncAttachmentRelated=()=>{
+        AttachmentRelatedPage$.visible$=!isEmptyRef$(rest_timesheet.getRef$(f.parameters$.main$.ref$.ref_guid_$))
+        if(AttachmentRelatedPage$.visible$) AttachmentRelated$.data_path$=records(rest_attachment,rest_attachment.fields_$.owner$,rest_timesheet.getRef$(f.parameters$.main$.ref$.ref_guid_$))
+    }
+    syncAttachmentRelated()
+    f.use$(p.ref$)(syncAttachmentRelated)
+    const {Profile$}=items(sys_ui_f_button)
+    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
+    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
+    return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        for(const row of f.days$){
+            const seen=new Set<string>()
+            for(const r of row.hours$){
+                if(seen.has(dayKey(r.date$))||r.hours$<0||r.hours$>24){
+                    Days$.current_row$=row
+                    event.report_table_error_$(DaysHours$,r,DaysHoursDate$,"Check duplicate dates and hours.")
+                    return
+                }
+                seen.add(dayKey(r.date$))
+            }
+        }
+        if(!isEmptyRef$(f.department$)&&!isEmptyRef$(f.enterprise$)&&!sameRef$((await f.department$.get_object_$().then(available)).owner$,f.enterprise$))event.report_error_$(p.department$,"Different enterprise.")
+    }}>
+        <Commands$>
+            <FillStaff$ command$={formCommand$("Active staff",async()=>{await withObjectCommandErrors$(f,()=>posting.activeStaff(f),"Fill")})}/>
+            <FillSchedule$ command$={formCommand$("Fill from schedule",async()=>{await withObjectCommandErrors$(f,()=>posting.activeStaff(f,true),"Fill")})}/>
+            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:true,organization:false,warehouse:false,source:false}))}/>
+            </Commands$>
+        <Header1$ horizontal_stretch$ >
+        <Code$ data_path$={p.code$}/>
+        <Date$ data_path$={p.date$}/>
+        <Enterprise$ data_path$={p.enterprise$}/>
+        </Header1$>
+        <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+        <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
+        <Posted$ data_path$={p.posted$} read_only$/>
+        </Header2$>
+        <Pages$ vertical_stretch$ horizontal_stretch$>
+            <DaysPage$ title$="Employees" vertical_stretch$ horizontal_stretch$ >
+            <Days$ data_path$={p.days$} use_alternation_row_color$ height_in_table_rows$={5} >
+            <DaysBar$ command_source$={Days$}></DaysBar$>
+            <DaysEmployee$ data_path$={Days$.rowPath_$.employee$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <DaysPosition$ data_path$={Days$.rowPath_$.position$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <DaysNorm$ data_path$={Days$.rowPath_$.norm$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            </Days$>
+            <DaysHoursGroup$ title$="Hours" vertical_stretch$ horizontal_stretch$ visible$={Days$.path$.has_current_data_$}>
+            <DaysHours$ data_path$={Days$.path$.current_data$!.hours$} use_alternation_row_color$ height_in_table_rows$={5} >
+            <DaysHoursBar$ command_source$={DaysHours$}></DaysHoursBar$>
+            <DaysHoursDate$ data_path$={DaysHours$.rowPath_$.date$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <DaysHoursHours$ data_path$={DaysHours$.rowPath_$.hours$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            </DaysHours$>
+            </DaysHoursGroup$>
+            </DaysPage$>
+            <StaffPage$ title$="Staffing" vertical_stretch$ horizontal_stretch$ >
+            <Period$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <PeriodStart$ data_path$={p.period_start$}/><PeriodEnd$ data_path$={p.period_end$}/><TakeShift$ command$={formCommand$("Add selected shift", async()=>{
+                const key=Staffing$.current_key_$()
+                if(!Array.isArray(key))throw Error("Select a shift.")
+                const data=await rest_staffing.load_record_$(independentRegisterKeyFromDynamicView$(rest_staffing,key))
+                if(!data)throw Error("Shift unavailable.")
+                const r=data.row$
+                const shift=await r.shift_type$.get_object_$().then(available)
+                const row=[...f.days$].find(d=>sameRef$(d.employee$,r.employee$)&&sameRef$(d.position$,r.position$))
+                if(row&&[...row.hours$].some(h=>dayKey(h.date$)===dayKey(r.period$)))throw Error("Date already entered for this position.")
+                if(!isEmptyRef$(f.department$)&&!sameRef$(r.department$,f.department$))throw Error("Different department.")
+                await preview(f,"Add shift?",[r.period$.toISOString().slice(0,10)+" · "+shift.description$+" · "+shift.hours$+" h"],()=>{
+                    const day=row??f.days$.addLast({employee$:r.employee$,position$:r.position$})
+                    day.hours$.addLast({date$:r.period$,hours$:shift.hours$})
+                    Days$.current_row$=day
+                    Pages$.current_page$=DaysPage$
+                    f.modified$=true
+                })
+            })}/>
+            </Period$>
+            <Staffing$ automatic_object_commands$={false} read_only$ vertical_stretch$ horizontal_stretch$/>
+            </StaffPage$>
+            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
+            <Extra1$ horizontal_stretch$ >
+            <Author$ data_path$={p.author$}/>
+            <Editor$ data_path$={p.editor$}/>
+            </Extra1$>
+            <Extra2$ horizontal_stretch$ >
+            <Comment$ data_path$={p.comment$}/>
+            </Extra2$>
+            </AdditionalPage$>
+            <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
+            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
+            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
+            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            </AttachmentRelated$>
+            </AttachmentRelatedPage$>
+        </Pages$>
+        <HoursTotal$/>
+    </Form$>
+}

@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "environments": {
+    "dev": {
+      "database": "typeser",
+      "authoringProfile": "dev",
+      "authoringPort": 15002,
+      "runtimeProfile": null,
+      "runtimePort": null,
+      "rootOrigin": null
+    }
+  },
+  "schemas": {
+    "restaurant": {
+      "name": "Restaurant",
+      "sourcePath": "solutions/restaurant",
+      "localNumber": 10,
+      "targets": {
+        "dev": {
+          "authOrigin": "http://localhost:16111"
+        }
+      }
+    }
+  },
+  "assets": {},
+  "applications": {
+    "restaurant.dba": {
+      "name": "Restaurant configurator",
+      "schema": "restaurant",
+      "sourcePath": "solutions/restaurant/dba",
+      "siteId": 1,
+      "requestMode": "dba",
+      "authoring": {
+        "start": true,
+        "publish": false
+      },
+      "actions": [
+        "start"
+      ],
+      "groups": [
+        "restaurant"
+      ],
+      "prepare": [],
+      "assets": {
+        "publicDir": "solutions/restaurant/dba/public",
+        "shared": null
+      },
+      "targets": {
+        "dev": {
+          "entryPointId": 16100,
+          "origin": null,
+          "profiles": [
+            "dev"
+          ]
+        }
+      }
+    },
+    "restaurant.auth": {
+      "name": "Restaurant sign-in",
+      "schema": "restaurant",
+      "sourcePath": "src/auth",
+      "siteId": 1,
+      "requestMode": "auth",
+      "authoring": {
+        "start": true,
+        "publish": false
+      },
+      "actions": [
+        "start",
+        "publish"
+      ],
+      "groups": [
+        "restaurant"
+      ],
+      "prepare": [],
+      "assets": {
+        "publicDir": "src/auth/public",
+        "shared": null
+      },
+      "targets": {
+        "dev": {
+          "entryPointId": 16110,
+          "origin": null,
+          "profiles": [
+            "dev"
+          ]
+        }
+      }
+    },
+    "restaurant.app": {
+      "name": "Restaurant app",
+      "schema": "restaurant",
+      "sourcePath": "solutions/restaurant/app",
+      "siteId": 2,
+      "requestMode": "corp",
+      "authoring": {
+        "start": true,
+        "publish": false
+      },
+      "actions": [
+        "start",
+        "publish"
+      ],
+      "groups": [
+        "restaurant"
+      ],
+      "prepare": [],
+      "assets": {
+        "publicDir": "solutions/restaurant/app/public",
+        "shared": null
+      },
+      "targets": {
+        "dev": {
+          "entryPointId": 16120,
+          "origin": null,
+          "profiles": [
+            "dev"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,399 @@
+import {entitySelector} from "../shared-ui/entities";
+import * as application from "../md";
+import {withObjectCommandErrors$} from "src/platform/ui/form/standard-object-actions";
+import {postingTools} from "../shared-ui/posting";
+import {md_form, sys_include_in_interface, attr_ref} from "typeser";
+import type {MdModelClassSpec, SpecStatic, SpecStaticValues, SpecFields} from "typeser/types";
+import type {FForm} from "typeser/ui";
+import {type Ref, sameRef$, isEmptyRef$} from "typeser/ref";
+import {formCommand$} from "typeser/commands";
+import {path} from "typeser/metadata/path";
+import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_button, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_tree_view, sys_ui_f_group_pages} from "typeser/ui-items";
+import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
+import {Decoration} from "typeser/ui/decoration";
+import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
+import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
+import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
+import {independentRegisterKeyFromDynamicView$} from "src/platform/runtime/independent-info-register-runtime"
+import {records, preview, profileDefaults} from "../shared-ui/records";
+import {available, money} from "../shared-ui/cost";
+import {copyBranches, originalLot, type StockLine, assigned, stockEditor, renew} from "../shared-ui/stock";
+import {preserveKey, sum, priceChanges, round, shiftDay} from "../shared-ui/lines";
+import {rest_sale, app_site, rest_barcode, rest_warehouse, rest_department, rest_vat_rate, rest_partner_sku, rest_sku, rest_stock_section, rest_series_mode, rest_series, rest_uom, rest_attachment, rest_attachment_owner} from "../md";
+
+// auto code here:
+/*<<MD*/
+export type Form = typeof rest_sale$form_object
+export class rest_sale$form_object extends md_form {
+    declare static readonly owner$: typeof rest_sale
+    declare static readonly render_form_$: typeof FormJSX
+    declare lot_sku$: Ref<rest_sku>
+    static spec_$: MdModelClassSpec<Form> = {
+        static$: () => ({owner$: rest_sale, render_form_$: FormJSX} as const satisfies SpecStatic<Form>),
+        staticFieldValues$: () => ({include_in_interface$: sys_include_in_interface.no$, sites$: [app_site.app$], main_object_form$: true, code$: 457, description$: "Sale"} as const satisfies SpecStaticValues<Form>),
+        instanceFields$: () => ({
+            lot_sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Stock item"},
+        } as const satisfies SpecFields<Form>),
+    } as const satisfies MdModelClassSpec<Form>
+}
+/*MD>>*/
+
+// custom code here:
+export interface rest_sale$form_object extends rest_sale {
+    parameters$: Sys_ui_form_parameters & {main$: rest_sale}
+}
+
+function FormJSX(f: FForm<Form>) {
+    const posting=postingTools(application)
+    const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {PostingDetails$}=items(sys_ui_f_button)
+    const {RowPrice$,FillPrice$}=items(sys_ui_f_button)
+    const {BarcodeBar$, Commands$, GoodsBar$, DiscountsBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
+    const {Code$, Date$, Operation$, Enterprise$, Organization$, Partner$, Warehouse$}=items(sys_ui_f_field_input)
+    const {GoodsIssueMethod$}=items(sys_ui_f_field_input)
+    const {OriginBanquet$}=items(sys_ui_f_field_input)
+    const {Department$, LotSeries$, LotQuantity$, LotUom$, LotWarehouse$, LotSourceDocument$, LotSourceSection$}=items(sys_ui_f_field_input)
+    const {LotSourceSeries$, LotSku$, GoodsStockSku$, GoodsPartnerSku$, GoodsUom$, GoodsQuantity$, GoodsNetPrice$}=items(sys_ui_f_field_input)
+    const {GoodsGrossPrice$, GoodsNetTotal$, GoodsGrossTotal$, GoodsCost$, GoodsDiscount$, GoodsVatRate$, GoodsVat$}=items(sys_ui_f_field_input)
+    const {GoodsDiscountAmount$, GoodsDiscountedPrice$, DiscountsDiscount$, Currency$, Supervisor$, DueDate$, Seller$}=items(sys_ui_f_field_input)
+    const {IncomeItem$, ExpenseItem$, Total$, Payable$, DiscountTotal$, Author$, ExternalCode$}=items(sys_ui_f_field_input)
+    const {ExternalSystem$, Editor$, Comment$}=items(sys_ui_f_field_input)
+    const {PartnerInput$, Posted$, DishDiscounts$, IncludesVat$, SpecifyCost$, SpecifyDiscounts$, ApplyVat$}=items(sys_ui_f_field_check_box)
+    const {Header1$, Header2$, Header3$, LotActions$, LotFields$, LotRow1$, LotRow2$}=items(sys_ui_f_group_usual)
+    const {LotRow3$, LotRow4$, Detail1$, Detail2$, Detail3$, Detail4$, Detail5$}=items(sys_ui_f_group_usual)
+    const {Extra1$, Extra2$, Extra3$}=items(sys_ui_f_group_usual)
+    const {AddComponent$, TotalGoods$, Resolve$, SuggestDate$, PrevLot$, NextLot$, AddLot$}=items(sys_ui_f_button)
+    const {RemoveLot$, NewLot$, BackLot$, GoodsSerial$, AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
+    const {Invoice$, StockStatus$}=items(Decoration)
+    const {Allocations$}=items(sys_ui_f_table_view<typeof f.allocations$>)
+    const {LotsPage$, GoodsPage$, DiscountsPage$, DetailsPage$, AdditionalPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
+    const {Goods$}=items(sys_ui_f_tree_view<typeof f.goods$>)
+    const {Discounts$}=items(sys_ui_f_table_view<typeof f.discounts$>)
+    const {AttachmentRelated$}=items(sys_ui_f_dynamic_view)
+    const {Pages$}=items(sys_ui_f_group_pages)
+    posting.preservePrices(f.goods$.iterate(),!isEmptyRef$(f.parameters$.main$.ref$))
+    f.use$(p.goods$.ver)(()=>posting.preservePrices(f.goods$.iterate(),false))
+    function editedPrice(){
+        const row=Goods$.current_data$
+        if(row)posting.preservePrices([row])
+    }
+    const prices=priceChanges(rest_vat_rate)
+    function reconcile(){
+        prices(f.goods$.iterate(),f.includes_vat$,f.apply_vat$)
+        const goods=sum(f.goods$.iterate(),r=>assigned(r.component_of$)?0:r.gross_total$)
+        const tax=sum(f.goods$.iterate(),r=>assigned(r.component_of$)?0:r.vat$)
+        const extra=0
+        Invoice$.title$="Goods "+money(goods)+" · VAT "+money(tax)+" · Extra "+money(extra)+" · Document "+money(f.total$)+" · Difference "+money(goods+extra-f.total$)
+        return goods+extra
+    }
+    reconcile()
+    f.use$(p.goods$.ver,p.total$)(reconcile)
+    const syncAttachmentRelated=()=>{
+        AttachmentRelatedPage$.visible$=!isEmptyRef$(rest_sale.getRef$(f.parameters$.main$.ref$.ref_guid_$))
+        if(AttachmentRelatedPage$.visible$) AttachmentRelated$.data_path$=records(rest_attachment,rest_attachment.fields_$.owner$,rest_sale.getRef$(f.parameters$.main$.ref$.ref_guid_$))
+    }
+    syncAttachmentRelated()
+    f.use$(p.ref$)(syncAttachmentRelated)
+    function familyGoods(){
+        const row=Goods$.current_data$
+        if(!row)return []
+        const rows=[row,...row.children.iterate()]
+        return rows
+    }
+    let sourceGoods:typeof Goods$.current_data$
+    function startGoods(fresh:boolean,copy:boolean){
+        if(copy)copyBranches(sourceGoods,Goods$.current_data$)
+        sourceGoods=undefined
+        if(fresh||copy)renew(familyGoods())
+        if(copy)StockStatus$.title$="Recheck external links and allocate series for the copy."
+    }
+    f.use$(Goods$.path$.current_data$)(()=>{
+        if(selectedTable===Goods$&&stock.current()?.row!==Goods$.current_data$)void stock.select()
+    })
+    async function showGoods(){
+        selectedTable=Goods$
+        const line=stockLines().find(l=>l.row===Goods$.current_data$)
+        if(!line)throw Error("Select a stock line.")
+        origin=Pages$.current_page$
+        f.lot_sku$=line.sku
+        await stock.select(line)
+        if(stock.current()?.row===line.row&&LotActions$.visible$)Pages$.current_page$=LotsPage$
+    }
+    function stockLines(){
+        const lines:StockLine[]=[]
+        for(const r of [...f.goods$.iterate()])lines.push({row:r,unitOwner:r,section:rest_stock_section.goods$,sku:r.stock_sku$,unit:r.uom$,amount:r.quantity$,warehouse:f.warehouse$,cost:f.specify_cost$?r.cost$:undefined})
+        return lines
+    }
+    let origin:typeof Pages$.current_page$
+    let selectedTable:object|undefined
+    const stock=stockEditor({rest_series_mode,rest_stock_section},stockLines,f.allocations$,[],(message,visible,lot)=>{
+        StockStatus$.title$=message
+        LotsPage$.visible$=visible
+        LotActions$.visible$=visible
+        LotFields$.visible$=!!lot
+        Allocations$.current_row$=[...f.allocations$].find(r=>r===lot)
+    })
+    void stock.select()
+    if(isEmptyRef$(f.parameters$.main$.ref$))stock.initializeCopy()
+    stock.observe()
+    f.use$(p.goods$.ver)(stock.observe)
+    f.use$(p.allocations$.ver)(()=>{void stock.refresh()})
+    function addLot(){
+        const l=stock.current()
+        if(!l||!stockLines().some(r=>r.row===l.row))throw Error("Select a current stock line.")
+        if(!assigned(l.row.line_key$))l.row.line_key$=crypto.randomUUID()
+        const count=stock.lots(l).length
+        const offset=count-Math.max(0,stock.lots(l).findIndex(a=>a===Allocations$.current_data$))
+        const row=f.allocations$.addLast()
+        row.line_key$=l.row.line_key$
+        row.section$=rest_stock_section.getRef$(l.section.ref$.ref_guid_$)
+        row.warehouse$=l.warehouse
+        row.uom$=l.unit
+        row.quantity$=count?0:l.amount
+        f.modified$=true
+        return stock.select({...l},offset)
+    }
+    async function removeLot(){
+        const row=Allocations$.current_data$
+        if(!row)return
+        await preview(f,"Remove allocation?",["Recheck the quantity and any conversions."],()=>{row.delete();f.modified$=true})
+    }
+    const {LinkLot$}=items(sys_ui_f_button)
+    const {BookStock$,PickStock$}=items(sys_ui_f_button)
+    async function linkLot(){
+        const selected=Allocations$.current_data$
+        if(!selected)throw Error("Select an allocation first.")
+        const {code,row}=await originalLot(selected)
+        if(selected!==Allocations$.current_data$)return
+        await preview(f,"Set source line?",[code+" · "+row.series$+" · "+row.warehouse$],()=>{
+            selected.source_line$=row.line_key$
+            selected.source_series$=row.series$
+            selected.source_section$=row.section$
+            f.modified$=true
+        })
+    }
+    async function newSeries(){
+        if(isEmptyRef$(f.lot_sku$))return
+        const draft=rest_series.create_new_$()
+        draft.owner$=f.lot_sku$
+        await rest_series.main_object_form$.open_$(persistentEditorParameters$(draft,f))
+    }
+    const {BarcodesPage$}=items(sys_ui_f_group_page)
+    const {Barcodes$}=items(sys_ui_f_dynamic_view)
+    const {SelectBarcode$}=items(sys_ui_f_button)
+    async function pickBarcode(){
+        const key=Barcodes$.current_key_$()
+        if(!Array.isArray(key))throw Error("Search by barcode and select a match.")
+        const entry=await rest_barcode.load_record_$(independentRegisterKeyFromDynamicView$(rest_barcode,key))
+        if(!entry)throw Error("Barcode unavailable.")
+        const {sku$,barcode$}=entry.row$
+        const item=await sku$.get_object_$().then(available)
+        await preview(f,"Append item?",[barcode$+" · "+item.description$],()=>{
+            const row=f.goods$.addLast()
+            row.line_key$=crypto.randomUUID()
+            row.stock_sku$=sku$
+            row.uom$=item.uom$
+            row.vat_rate$=item.vat_rate$
+            row.quantity$=1
+            f.modified$=true
+            Pages$.current_page$=GoodsPage$
+            Goods$.current_row$=row
+        })
+    }
+    const {Profile$}=items(sys_ui_f_button)
+    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
+    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
+    const {EntityNotice$}=items(Decoration)
+    const entities=entitySelector(application,f,Organization$,EntityNotice$,()=>isEmptyRef$(f.parameters$.main$.ref$))
+    f.use$(p.enterprise$,p.organization$,p.ref$,p.banquet$)(entities.refresh)
+    return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        const problem=await entities.check()
+        if(problem)event.report_error_$(p.enterprise$,problem)
+        if(!isEmptyRef$(f.warehouse$)&&!isEmptyRef$(f.enterprise$)&&!sameRef$((await f.warehouse$.get_object_$().then(available)).owner$,f.enterprise$))event.report_error_$(p.warehouse$,"Different enterprise.")
+        if(!isEmptyRef$(f.department$)&&!isEmptyRef$(f.enterprise$)&&!sameRef$((await f.department$.get_object_$().then(available)).owner$,f.enterprise$))event.report_error_$(p.department$,"Different enterprise.")
+        await stock.validate((line,message)=>{
+            for(const row of [...f.goods$.iterate()])if(row===line?.row){event.report_table_error_$(Goods$,row,GoodsStockSku$,message);return}
+            event.report_error_$(p.code$,message)
+        })
+    }}>
+        <Commands$>
+            <PostingDetails$ command$={formCommand$("Posted cost",async()=>{await withObjectCommandErrors$(f,()=>posting.actual(f),"Posted cost")})}/>
+            <FillPrice$ command$={formCommand$("Menu prices",async()=>{await withObjectCommandErrors$(f,()=>posting.menuPrices(f),"Fill")})}/>
+            <RowPrice$ command$={formCommand$("Menu prices for selected row",async()=>{await withObjectCommandErrors$(f,()=>posting.menuPrices(f,()=>Goods$.current_data$),"Fill")})}/>
+            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:true,organization:true,warehouse:true,source:false},application))}/>
+            <AddComponent$ command$={formCommand$("Add component", ()=>{
+            const parent=Goods$.current_data$
+            if(!parent)throw Error("Select the set first.")
+            const row=parent.addChild({component_of$:parent.line_key$,line_key$:crypto.randomUUID()})
+            Goods$.current_row$=row
+            f.modified$=true
+        })}/>
+        <TotalGoods$ command$={formCommand$("Update total", async()=>{
+            const total=round(reconcile())
+            const discount=sum(f.goods$.iterate(),r=>assigned(r.component_of$)?0:r.discount_amount$)
+            const apply=posting.guarded(f,()=>[f.banquet$.ref_guid_$,f.total$,f.payable$,f.discount_total$,
+                [...f.goods$.iterate()].map(r=>[r.line_key$,r.component_of$,r.gross_total$,r.discount_amount$])])
+            let payable=total
+            if(!isEmptyRef$(f.banquet$)){
+                const banquet=await f.banquet$.get_object_$().then(available)
+                const advances=await posting.readPosting("banquetAdvance",{...posting.scope(f),basis:f.banquet$.ref_guid_$})
+                if(!banquet.posted$||advances.length!==banquet.payments$.length)throw Error("Check posted banquet payments.")
+                payable=round(total-advances.reduce((sum,row)=>sum+row.amount,0))
+                if(payable<0)throw Error("Banquet payments exceed the sale amount.")
+            }
+            await apply("Copy gross amount?",[money(f.total$)+" → "+money(total),"Payable "+money(payable)],()=>{
+                f.total$=total
+                f.payable$=payable
+                f.discount_total$=discount
+            })
+        })}/>
+        <Resolve$ command$={formCommand$("Map item", async()=>{
+            const r=Goods$.current_data$,value=r?.partner_sku$
+            if(!r||!value||isEmptyRef$(value))throw Error("Choose an item first.")
+            const mapped=value instanceof rest_partner_sku?await rest_partner_sku.getRef$(value.ref_guid_$).get_object_$().then(available):undefined
+            const sku=mapped?.sku$??rest_sku.getRef$(value.ref_guid_$)
+            const item=await sku.get_object_$().then(available)
+            if(mapped&&!isEmptyRef$(f.partner$)){
+                const partner=await f.partner$.get_object_$().then(available)
+                if(!sameRef$(partner.default_catalog$,mapped.owner$))throw Error("Different partner catalog.")
+            }
+            await preview(f,"Apply stock item and VAT?",[item.description$],()=>{r.stock_sku$=sku;r.uom$=mapped?.base_unit$??item.uom$;r.vat_rate$=mapped?.vat_rate$??item.vat_rate$;f.modified$=true})
+        })}/>
+        <SuggestDate$ command$={formCommand$("Payment terms", async()=>{
+            if(isEmptyRef$(f.partner$))throw Error("Choose a partner.")
+            const partner=await f.partner$.get_object_$().then(available)
+            const date=shiftDay(f.date$,partner.payment_days$)
+            await preview(f,"Set due date?",[date.toISOString().slice(0,10)],()=>{f.due_date$=date;f.modified$=true})
+        })}/></Commands$>
+        <Header1$ horizontal_stretch$ >
+        <Code$ data_path$={p.code$}/>
+        <Date$ data_path$={p.date$}/>
+        <Operation$ data_path$={p.operation$}/>
+        </Header1$>
+        <Header2$ horizontal_stretch$ >
+        <Enterprise$ data_path$={p.enterprise$}/>
+        <Organization$ list_choice_mode$ data_path$={p.organization$}/>
+        <EntityNotice$/>
+        <Partner$ data_path$={p.partner$}/>
+        </Header2$>
+        <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+        <PartnerInput$ data_path$={p.partner_input$}/>
+        <Warehouse$ data_path$={p.warehouse$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_warehouse,path$:path<typeof rest_warehouse>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
+        <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
+        </Header3$>
+        <Pages$ vertical_stretch$ horizontal_stretch$>
+            <GoodsPage$ title$="Goods" vertical_stretch$ horizontal_stretch$ >
+            <Goods$ data_path$={p.goods$} use_alternation_row_color$ height_in_table_rows$={8} initial_tree_view_level$={3}  on_row_editor_open$={preserveKey} on_before_add_row$={e=>{sourceGoods=e.clone$?Goods$.current_data$:undefined}} on_start_edit$={e=>startGoods(e.new_row$,e.clone$)} on_before_delete_row$={e=>{if(stock.dependencies(familyGoods())){e.cancel$=true;StockStatus$.title$="Remove linked series, conversions or components first."}}}>
+            <GoodsBar$ command_source$={Goods$}><GoodsSerial$ command$={formCommand$("Series", ()=>showGoods())}/></GoodsBar$>
+            <GoodsStockSku$ data_path$={Goods$.rowPath_$.stock_sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="Stock SKU"/>
+            <GoodsPartnerSku$ data_path$={Goods$.rowPath_$.partner_sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <GoodsUom$ data_path$={Goods$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:Goods$.rowPath_$.stock_sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="Unit"/>
+            <GoodsQuantity$ data_path$={Goods$.rowPath_$.quantity$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsIssueMethod$ data_path$={Goods$.rowPath_$.issue_method$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={18} title$="Issue method"/>
+            <GoodsNetPrice$ on_change$={editedPrice} data_path$={Goods$.rowPath_$.net_price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsGrossPrice$ on_change$={editedPrice} data_path$={Goods$.rowPath_$.gross_price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsNetTotal$ data_path$={Goods$.rowPath_$.net_total$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsGrossTotal$ data_path$={Goods$.rowPath_$.gross_total$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsCost$ data_path$={Goods$.rowPath_$.cost$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsDiscount$ data_path$={Goods$.rowPath_$.discount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <GoodsVatRate$ data_path$={Goods$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <GoodsVat$ data_path$={Goods$.rowPath_$.vat$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsDiscountAmount$ data_path$={Goods$.rowPath_$.discount_amount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsDiscountedPrice$ data_path$={Goods$.rowPath_$.discounted_price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            </Goods$>
+            </GoodsPage$>
+            <BarcodesPage$ title$="Barcodes" vertical_stretch$ horizontal_stretch$>
+                <Barcodes$ data_path$={records(rest_barcode)} automatic_object_commands$={false} read_only$ vertical_stretch$ horizontal_stretch$>
+                    <BarcodeBar$ command_source$={Barcodes$}><SelectBarcode$ command$={formCommand$("Add selected item",pickBarcode)}/></BarcodeBar$>
+                </Barcodes$>
+            </BarcodesPage$>
+            <LotsPage$ title$="Series" vertical_stretch$ horizontal_stretch$ >
+            <Allocations$ data_path$={p.allocations$} visible$={false}/>
+            <LotSku$ data_path$={p.lot_sku$} read_only$/>
+            <LotActions$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <PrevLot$ command$={formCommand$("Previous", ()=>stock.select(stock.current(),-1))}/>
+            <NextLot$ command$={formCommand$("Next", ()=>stock.select(stock.current(),1))}/>
+            <AddLot$ command$={formCommand$("Add allocation", addLot)}/>
+            <RemoveLot$ command$={formCommand$("Remove allocation", removeLot)}/>
+            <NewLot$ command$={formCommand$("New series", newSeries)}/>
+            <BookStock$ command$={formCommand$("Book stock",async()=>{await withObjectCommandErrors$(f,()=>posting.stockValue(f,stockLines()),"Fill")})}/>
+            <PickStock$ command$={formCommand$("Available lots",async()=>{await withObjectCommandErrors$(f,()=>posting.pickLot(f,stock.current,()=>Allocations$.current_data$),"Fill")})}/>
+            <LinkLot$ command$={formCommand$("Link source line",linkLot)}/>
+            <BackLot$ command$={formCommand$("Back to line", ()=>{if(origin)Pages$.current_page$=origin})}/>
+            </LotActions$>
+            <LotFields$ horizontal_stretch$>
+            <LotRow1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <LotSeries$ data_path$={Allocations$.path$.current_data$!.series$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_series,path$:path<typeof rest_series>().owner$}},source$:p.lot_sku$,change_mode$:"DontChange"}]}/>
+            <LotQuantity$ data_path$={Allocations$.path$.current_data$!.quantity$}/>
+            </LotRow1$>
+            <LotRow2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <LotUom$ data_path$={Allocations$.path$.current_data$!.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:p.lot_sku$,change_mode$:"DontChange"}]} title$="Unit"/>
+            <LotWarehouse$ data_path$={Allocations$.path$.current_data$!.warehouse$}/>
+            </LotRow2$>
+            <LotRow3$ horizontal_stretch$ >
+            <LotSourceDocument$ data_path$={Allocations$.path$.current_data$!.source_document$}/>
+            <LotSourceSection$ data_path$={Allocations$.path$.current_data$!.source_section$}/>
+            </LotRow3$>
+            <LotRow4$ horizontal_stretch$ >
+            <LotSourceSeries$ data_path$={Allocations$.path$.current_data$!.source_series$}/>
+            </LotRow4$>
+            </LotFields$>
+            </LotsPage$>
+            <DiscountsPage$ title$="Discounts" vertical_stretch$ horizontal_stretch$ >
+            <Discounts$ data_path$={p.discounts$} use_alternation_row_color$ height_in_table_rows$={8} >
+            <DiscountsBar$ command_source$={Discounts$}></DiscountsBar$>
+            <DiscountsDiscount$ data_path$={Discounts$.rowPath_$.discount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            </Discounts$>
+            </DiscountsPage$>
+            <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
+            <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <Posted$ data_path$={p.posted$} read_only$/>
+            <OriginBanquet$ data_path$={p.banquet$}/>
+            <Currency$ data_path$={p.currency$}/>
+            <Supervisor$ data_path$={p.supervisor$}/>
+            </Detail1$>
+            <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <DueDate$ data_path$={p.due_date$}/>
+            <Seller$ data_path$={p.seller$}/>
+            <DishDiscounts$ data_path$={p.dish_discounts$}/>
+            </Detail2$>
+            <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <IncomeItem$ data_path$={p.income_item$}/>
+            <ExpenseItem$ data_path$={p.expense_item$}/>
+            <IncludesVat$ data_path$={p.includes_vat$}/>
+            </Detail3$>
+            <Detail4$ horizontal_stretch$ >
+            <Total$ data_path$={p.total$}/>
+            <Payable$ data_path$={p.payable$}/>
+            <DiscountTotal$ data_path$={p.discount_total$}/>
+            </Detail4$>
+            <Detail5$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <SpecifyCost$ data_path$={p.specify_cost$}/>
+            <SpecifyDiscounts$ data_path$={p.specify_discounts$}/>
+            <ApplyVat$ data_path$={p.apply_vat$}/>
+            </Detail5$>
+            </DetailsPage$>
+            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
+            <Extra1$ horizontal_stretch$ >
+            <Author$ data_path$={p.author$}/>
+            <ExternalCode$ data_path$={p.external_code$}/>
+            </Extra1$>
+            <Extra2$ horizontal_stretch$ >
+            <ExternalSystem$ data_path$={p.external_system$}/>
+            <Editor$ data_path$={p.editor$}/>
+            </Extra2$>
+            <Extra3$ horizontal_stretch$ >
+            <Comment$ data_path$={p.comment$}/>
+            </Extra3$>
+            </AdditionalPage$>
+            <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
+            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
+            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
+            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            </AttachmentRelated$>
+            </AttachmentRelatedPage$>
+        </Pages$>
+        <Invoice$/>
+        <StockStatus$/>
+    </Form$>
+}

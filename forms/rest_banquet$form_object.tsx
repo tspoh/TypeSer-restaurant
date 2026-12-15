@@ -1,0 +1,245 @@
+import {entitySelector} from "../shared-ui/entities";
+import * as application from "../md";
+import {md_form, sys_include_in_interface, attr_ref} from "typeser";
+import type {MdModelClassSpec, SpecStatic, SpecStaticValues, SpecFields} from "typeser/types";
+import type {FForm} from "typeser/ui";
+import {type Ref, sameRef$, isEmptyRef$} from "typeser/ref";
+import {formCommand$} from "typeser/commands";
+import {path} from "typeser/metadata/path";
+import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_button, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_group_pages} from "typeser/ui-items";
+import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
+import {Decoration} from "typeser/ui/decoration";
+import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
+import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
+import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
+import {records, preview, profileDefaults} from "../shared-ui/records";
+import {available, makeReader, compatible, money} from "../shared-ui/cost";
+import {ingredientsFor} from "../shared-ui/stock";
+import {sum, priceChanges, round} from "../shared-ui/lines";
+import {rest_banquet, app_site, rest_department, rest_recipe, rest_vat_rate, rest_partner_sku, rest_sku, rest_uom, rest_attachment, rest_attachment_owner} from "../md";
+
+// auto code here:
+/*<<MD*/
+export type Form = typeof rest_banquet$form_object
+export class rest_banquet$form_object extends md_form {
+    declare static readonly owner$: typeof rest_banquet
+    declare static readonly render_form_$: typeof FormJSX
+    declare selected_recipe$: Ref<rest_recipe>
+    static spec_$: MdModelClassSpec<Form> = {
+        static$: () => ({owner$: rest_banquet, render_form_$: FormJSX} as const satisfies SpecStatic<Form>),
+        staticFieldValues$: () => ({include_in_interface$: sys_include_in_interface.no$, sites$: [app_site.app$], main_object_form$: true, code$: 459, description$: "Banquet"} as const satisfies SpecStaticValues<Form>),
+        instanceFields$: () => ({
+            selected_recipe$: {role: attr_ref, type: rest_recipe, code$: 1, description$: "Recipe"},
+        } as const satisfies SpecFields<Form>),
+    } as const satisfies MdModelClassSpec<Form>
+}
+/*MD>>*/
+
+// custom code here:
+export interface rest_banquet$form_object extends rest_banquet {
+    parameters$: Sys_ui_form_parameters & {main$: rest_banquet}
+}
+
+function FormJSX(f: FForm<Form>) {
+    const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {Commands$, GoodsBar$, InputsBar$, EquipmentBar$, StaffBar$, PaymentsBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
+    const {Code$, Date$, Enterprise$, Organization$, Partner$, Department$, Currency$}=items(sys_ui_f_field_input)
+    const {Version$, GoodsStockSku$, GoodsPartnerSku$, GoodsUom$, GoodsQuantity$, GoodsNetPrice$, GoodsGrossPrice$}=items(sys_ui_f_field_input)
+    const {GoodsNetTotal$, GoodsGrossTotal$, GoodsPartnerItemUnit$, GoodsVatRate$, GoodsVat$, GoodsFactor$, GoodsComment$}=items(sys_ui_f_field_input)
+    const {InputsSku$, InputsQuantity$, InputsCost$, InputsUnitCost$, InputsWarehouse$, EquipmentSku$, EquipmentQuantity$}=items(sys_ui_f_field_input)
+    const {EquipmentRemaining$, EquipmentLoss$, StaffEmployee$, StaffPosition$, StaffRate$, StaffBanquetPercent$, PaymentsPaymentDocument$}=items(sys_ui_f_field_input)
+    const {EventDate$, Guests$, Venue$, CostRatio$, Duration$, PlannedCost$, Discount$}=items(sys_ui_f_field_input)
+    const {Status$, Total$, BanquetTotal$, Author$, Editor$, Comment$}=items(sys_ui_f_field_input)
+    const {PartnerInput$, Posted$, IncludesVat$, ApplyVat$}=items(sys_ui_f_field_check_box)
+    const {Header1$, Header2$, Header3$, Need$, Detail1$, Detail2$, Detail3$}=items(sys_ui_f_group_usual)
+    const {Detail4$, Extra1$, Extra2$}=items(sys_ui_f_group_usual)
+    const {Demand$, TotalGoods$, Resolve$, AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
+    const {Budget$, Invoice$}=items(Decoration)
+    const {Goods$}=items(sys_ui_f_table_view<typeof f.goods$>)
+    const {GoodsPage$, InputsPage$, EquipmentPage$, StaffPage$, PaymentsPage$, DetailsPage$, AdditionalPage$}=items(sys_ui_f_group_page)
+    const {AttachmentRelatedPage$}=items(sys_ui_f_group_page)
+    const {Inputs$}=items(sys_ui_f_table_view<typeof f.inputs$>)
+    const {Equipment$}=items(sys_ui_f_table_view<typeof f.equipment$>)
+    const {Staff$}=items(sys_ui_f_table_view<typeof f.staff$>)
+    const {Payments$}=items(sys_ui_f_table_view<typeof f.payments$>)
+    const {AttachmentRelated$}=items(sys_ui_f_dynamic_view)
+    const {Pages$}=items(sys_ui_f_group_pages)
+    let revision=0
+    async function budget(){
+        const seq=++revision
+        Budget$.title$="Checking payments…"
+        try{
+            const refs=new Set([...f.payments$].map(r=>r.payment_document$).filter(r=>!isEmptyRef$(r)))
+            const docs=await Promise.all([...refs].map(ref=>ref.get_object_$().then(available)))
+            if(seq===revision)Budget$.title$="Planned "+money(f.planned_cost$)+" · Order "+money(f.banquet_total$)+" · Paid "+money(sum(docs,r=>r.total$))
+        }catch{if(seq===revision)Budget$.title$="Payments unavailable."}
+    }
+    void budget()
+    f.use$(p.payments$.ver,p.planned_cost$,p.banquet_total$)(budget)
+    const prices=priceChanges(rest_vat_rate)
+    function reconcile(){
+        prices(f.goods$.iterate(),f.includes_vat$,f.apply_vat$)
+        const goods=sum(f.goods$.iterate(),r=>r.gross_total$)
+        const tax=sum(f.goods$.iterate(),r=>r.vat$)
+        const extra=0
+        Invoice$.title$="Goods "+money(goods)+" · VAT "+money(tax)+" · Extra "+money(extra)+" · Document "+money(f.total$)+" · Difference "+money(goods+extra-f.total$)
+        return goods+extra
+    }
+    reconcile()
+    f.use$(p.goods$.ver,p.total$)(reconcile)
+    const syncAttachmentRelated=()=>{
+        AttachmentRelatedPage$.visible$=!isEmptyRef$(rest_banquet.getRef$(f.parameters$.main$.ref$.ref_guid_$))
+        if(AttachmentRelatedPage$.visible$) AttachmentRelated$.data_path$=records(rest_attachment,rest_attachment.fields_$.owner$,rest_banquet.getRef$(f.parameters$.main$.ref$.ref_guid_$))
+    }
+    syncAttachmentRelated()
+    f.use$(p.ref$)(syncAttachmentRelated)
+    const {Profile$}=items(sys_ui_f_button)
+    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
+    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
+    const {EntityNotice$}=items(Decoration)
+    const entities=entitySelector(application,f,Organization$,EntityNotice$,()=>isEmptyRef$(f.parameters$.main$.ref$))
+    f.use$(p.enterprise$,p.organization$,p.ref$)(entities.refresh)
+    return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        const problem=await entities.check()
+        if(problem)event.report_error_$(p.enterprise$,problem)
+        if(!isEmptyRef$(f.department$)&&!isEmptyRef$(f.enterprise$)&&!sameRef$((await f.department$.get_object_$().then(available)).owner$,f.enterprise$))event.report_error_$(p.department$,"Different enterprise.")
+    }}>
+        <Commands$>
+            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:true,organization:true,warehouse:false,source:false},application))}/>
+            <TotalGoods$ command$={formCommand$("Update total", async()=>{const amount=reconcile();await preview(f,"Copy gross amount?",[money(f.total$)+" → "+money(amount)],()=>{f.total$=round(amount);f.modified$=true})})}/>
+        <Resolve$ command$={formCommand$("Map item", async()=>{
+            const r=Goods$.current_data$,value=r?.partner_sku$
+            if(!r||!value||isEmptyRef$(value))throw Error("Choose an item first.")
+            const mapped=value instanceof rest_partner_sku?await rest_partner_sku.getRef$(value.ref_guid_$).get_object_$().then(available):undefined
+            const sku=mapped?.sku$??rest_sku.getRef$(value.ref_guid_$)
+            const item=await sku.get_object_$().then(available)
+            if(mapped&&!isEmptyRef$(f.partner$)){
+                const partner=await f.partner$.get_object_$().then(available)
+                if(!sameRef$(partner.default_catalog$,mapped.owner$))throw Error("Different partner catalog.")
+            }
+            await preview(f,"Apply stock item and VAT?",[item.description$],()=>{r.stock_sku$=sku;r.uom$=mapped?.base_unit$??item.uom$;r.vat_rate$=mapped?.vat_rate$??item.vat_rate$;f.modified$=true})
+        })}/></Commands$>
+        <Header1$ horizontal_stretch$ >
+        <Code$ data_path$={p.code$}/>
+        <Date$ data_path$={p.date$}/>
+        <Enterprise$ data_path$={p.enterprise$}/>
+        </Header1$>
+        <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+        <Organization$ list_choice_mode$ data_path$={p.organization$}/>
+        <EntityNotice$/>
+        <Partner$ data_path$={p.partner$}/>
+        <PartnerInput$ data_path$={p.partner_input$}/>
+        </Header2$>
+        <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+        <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
+        <Currency$ data_path$={p.currency$}/>
+        <Posted$ data_path$={p.posted$} read_only$/>
+        </Header3$>
+        <Need$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+        <Version$ data_path$={p.selected_recipe$}/><Demand$ command$={formCommand$("Add demand", async()=>{
+            const selected=Goods$.current_data$
+            if(!selected)throw Error("Choose a dish.")
+            const parts=await ingredientsFor(f.selected_recipe$,{sku$:selected.stock_sku$,uom$:selected.uom$,quantity$:selected.quantity$})
+            const reader=makeReader()
+            const base=await Promise.all(parts.map(async r=>{
+                const u=await reader.unit(r.uom$)
+                return {sku$:r.sku$,quantity$:Number((r.quantity$*compatible(r.sku$,u)).toFixed(3))}
+            }))
+            await preview(f,"Append raw materials in storage units?",base.map(r=>r.quantity$+" × "+r.sku$),()=>{for(const r of base)f.inputs$.addLast({sku$:r.sku$,quantity$:r.quantity$});f.modified$=true})
+        })}/>
+        </Need$>
+        <Pages$ vertical_stretch$ horizontal_stretch$>
+            <GoodsPage$ title$="Goods" vertical_stretch$ horizontal_stretch$ >
+            <Goods$ data_path$={p.goods$} use_alternation_row_color$ height_in_table_rows$={8} >
+            <GoodsBar$ command_source$={Goods$}></GoodsBar$>
+            <GoodsStockSku$ data_path$={Goods$.rowPath_$.stock_sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="Stock SKU"/>
+            <GoodsPartnerSku$ data_path$={Goods$.rowPath_$.partner_sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <GoodsUom$ data_path$={Goods$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:Goods$.rowPath_$.stock_sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="Unit"/>
+            <GoodsQuantity$ data_path$={Goods$.rowPath_$.quantity$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsNetPrice$ data_path$={Goods$.rowPath_$.net_price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsGrossPrice$ data_path$={Goods$.rowPath_$.gross_price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsNetTotal$ data_path$={Goods$.rowPath_$.net_total$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsGrossTotal$ data_path$={Goods$.rowPath_$.gross_total$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsPartnerItemUnit$ data_path$={Goods$.rowPath_$.partner_item_unit$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:Goods$.rowPath_$.stock_sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <GoodsVatRate$ data_path$={Goods$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <GoodsVat$ data_path$={Goods$.rowPath_$.vat$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsFactor$ data_path$={Goods$.rowPath_$.factor$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <GoodsComment$ data_path$={Goods$.rowPath_$.comment$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            </Goods$>
+            </GoodsPage$>
+            <InputsPage$ title$="Inputs" vertical_stretch$ horizontal_stretch$ >
+            <Inputs$ data_path$={p.inputs$} use_alternation_row_color$ height_in_table_rows$={8} >
+            <InputsBar$ command_source$={Inputs$}></InputsBar$>
+            <InputsSku$ data_path$={Inputs$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="SKU"/>
+            <InputsQuantity$ data_path$={Inputs$.rowPath_$.quantity$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <InputsCost$ data_path$={Inputs$.rowPath_$.cost$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <InputsUnitCost$ data_path$={Inputs$.rowPath_$.unit_cost$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <InputsWarehouse$ data_path$={Inputs$.rowPath_$.warehouse$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            </Inputs$>
+            </InputsPage$>
+            <EquipmentPage$ title$="Equipment" vertical_stretch$ horizontal_stretch$ >
+            <Equipment$ data_path$={p.equipment$} use_alternation_row_color$ height_in_table_rows$={8} >
+            <EquipmentBar$ command_source$={Equipment$}></EquipmentBar$>
+            <EquipmentSku$ data_path$={Equipment$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="SKU"/>
+            <EquipmentQuantity$ data_path$={Equipment$.rowPath_$.quantity$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <EquipmentRemaining$ data_path$={Equipment$.rowPath_$.remaining$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <EquipmentLoss$ data_path$={Equipment$.rowPath_$.loss$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            </Equipment$>
+            </EquipmentPage$>
+            <StaffPage$ title$="Staff" vertical_stretch$ horizontal_stretch$ >
+            <Staff$ data_path$={p.staff$} use_alternation_row_color$ height_in_table_rows$={8} >
+            <StaffBar$ command_source$={Staff$}></StaffBar$>
+            <StaffEmployee$ data_path$={Staff$.rowPath_$.employee$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <StaffPosition$ data_path$={Staff$.rowPath_$.position$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <StaffRate$ data_path$={Staff$.rowPath_$.rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            <StaffBanquetPercent$ data_path$={Staff$.rowPath_$.banquet_percent$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
+            </Staff$>
+            </StaffPage$>
+            <PaymentsPage$ title$="Payments" vertical_stretch$ horizontal_stretch$ >
+            <Payments$ data_path$={p.payments$} use_alternation_row_color$ height_in_table_rows$={8} >
+            <PaymentsBar$ command_source$={Payments$}></PaymentsBar$>
+            <PaymentsPaymentDocument$ data_path$={Payments$.rowPath_$.payment_document$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            </Payments$>
+            </PaymentsPage$>
+            <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
+            <Detail1$ horizontal_stretch$ >
+            <EventDate$ data_path$={p.event_date$}/>
+            <Guests$ data_path$={p.guests$}/>
+            <Venue$ data_path$={p.venue$}/>
+            </Detail1$>
+            <Detail2$ horizontal_stretch$ >
+            <CostRatio$ data_path$={p.cost_ratio$}/>
+            <Duration$ data_path$={p.duration$}/>
+            <PlannedCost$ data_path$={p.planned_cost$}/>
+            </Detail2$>
+            <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <Discount$ data_path$={p.discount$}/>
+            <Status$ data_path$={p.status$}/>
+            <IncludesVat$ data_path$={p.includes_vat$}/>
+            </Detail3$>
+            <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <Total$ data_path$={p.total$}/>
+            <BanquetTotal$ data_path$={p.banquet_total$}/>
+            <ApplyVat$ data_path$={p.apply_vat$}/>
+            </Detail4$>
+            </DetailsPage$>
+            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
+            <Extra1$ horizontal_stretch$ >
+            <Author$ data_path$={p.author$}/>
+            <Editor$ data_path$={p.editor$}/>
+            </Extra1$>
+            <Extra2$ horizontal_stretch$ >
+            <Comment$ data_path$={p.comment$}/>
+            </Extra2$>
+            </AdditionalPage$>
+            <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
+            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
+            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
+            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            </AttachmentRelated$>
+            </AttachmentRelatedPage$>
+        </Pages$>
+        <Budget$/>
+        <Invoice$/>
+    </Form$>
+}

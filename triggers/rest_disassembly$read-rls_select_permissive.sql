@@ -1,0 +1,11 @@
+--<<MD
+-- Trigger type: rls_select_permissive
+DROP POLICY IF EXISTS a_rls_26 ON rest_disassembly;
+CREATE POLICY a_rls_26
+ON rest_disassembly
+AS PERMISSIVE
+FOR SELECT
+TO r1_runtime
+--MD>>
+
+USING (enterprise$=ANY((SELECT rest_enterprises(a_current_user_ref(),false))::uuid[]));
