@@ -205,7 +205,8 @@ export function demoPlan(m:Model): Entry[] {
     const specials=new Set(["101","108","112","107","109","111","106","104","113"])
     const cards:Record<string,{item:Item,recipe:string,ingredients:Part[],price:number}>={}
     function dish(key:string,name:string,grams:number,price:number,ingredients:Part[],basis:string,method:string,station=department) {
-        const item=product(key,name,"product","dishes",station===bar?"bar":Number(key)<107?"bakery":"hot","srv","none",
+        // Bar drinks consume recipe ingredients on demand. The kitchen issues prepared portions from stock.
+        const item=product(key,name,"product",station===bar?"bundle":"dishes",station===bar?"bar":Number(key)<107?"bakery":"hot","srv","none",
             {unit_weight:grams/1000,preparation_type:station===bar?espresso:prep})
         const recipe=doc("recipe",key,1,"05:15",{...item,input_norm:1,input_weight:grams/1000,print_enterprise:enterprise,
             print_organization:organization,department:station,print_warehouse:warehouse,estimator:chef,ingredients,method,
@@ -245,7 +246,7 @@ export function demoPlan(m:Model): Entry[] {
         "Lunch • soup bowl","Roast the squash until caramelized. Soften onion and garlic in butter. Add water, simmer with the squash, blend smooth and finish with cream.")
     dish("108","Wild mushroom risotto",340,16,
         [rice(80),mushroom(100,32),onion(25,20),water(180,30),butter(15),parmesan(22),garlic(3),parsley(4),salt(2)],
-        "Lunch • made to order","Sauté the mushrooms separately. Toast the rice with onion and garlic, adding hot water a ladle at a time. Fold in the mushrooms, butter and Parmesan. Garnish with parsley.")
+        "Lunch • batch preparation","Sauté the mushrooms separately. Toast the rice with onion and garlic, adding hot water a ladle at a time. Fold in the mushrooms, butter and Parmesan. Garnish with parsley.")
     dish("109","Lemon chicken with squash purée",385,18.5,
         [chicken(200,25),pumpkin(185,20),cream(30),butter(12),lemon(22,25),garlic(4),oil(10,25),parsley(5),salt(2),onion(12,16.67)],
         "Lunch • roast chicken","Roast the squash and onion and purée with cream. Sear the chicken, finish it in the oven and rest. Reduce lemon and garlic in the pan and whisk in butter. Spoon the sauce over the sliced chicken.")
@@ -324,12 +325,12 @@ export function demoPlan(m:Model): Entry[] {
 
     const parts=(key:string,n:number,ingredients:Part[])=>ingredients.map((p,j)=>({
         line_key:line(key+"/"+j),part:{sku:p.sku,uom:p.uom,quantity:p.quantity*n}}))
-    // Each day has a wholesale order, a counter shift and a kitchen issue based on that shift.
+    // Each day has a wholesale order and a counter shift, each with its own output.
     for (let i=0;i<2;i++) {
         const day=i+2
         if (i===0) receipt("CV-8112",day,"06:10",partner,fresh)
         const dish=cards[i?"108":"101"]
-        const qty=i?7:8
+        const qty=i?7:8, returned=i?0:1, sold=qty-returned
         doc("preparation","lunch"+day,day,"07:10",{...scope,source_warehouse:warehouse,destination_warehouse:warehouse,
             outputs:[{...dish.item,quantity:qty+1,line_key:line("lunch"+day),recipe:dish.recipe,
                 inputs:parts("kitchen"+day,qty+1,dish.ingredients)}]})
@@ -337,9 +338,9 @@ export function demoPlan(m:Model): Entry[] {
         const total=cents(qty*dish.price)
         const sale=doc("sale","catering"+day,day,"10:30",{...store,department,currency,partner:buyer,seller:person,income_item,
             operation:pre("sale_operation","customer_sale"),total,payable:total,goods:[goods(dish.item,qty,dish.price,"order"+day)]})
-        if (!i) doc("customer_return","short",day,"10:45",{...store,department,currency,partner:buyer,sale,total:dish.price,
-            goods:[goods(dish.item,1,dish.price,"cancel")],comment:"One unopened breakfast box returned by the inn"})
-        pay("order"+day,day,"11:00",true,sale,buyer,cents(total-(i?0:dish.price)))
+        if (returned) doc("customer_return","short",day,"10:45",{...store,department,currency,partner:buyer,sale,total:cents(returned*dish.price),
+            goods:[goods(dish.item,returned,dish.price,"cancel")],comment:"One unopened breakfast box returned by the inn"})
+        pay("order"+day,day,"11:00",true,sale,buyer,cents(sold*dish.price))
         const drink=cards[i?"106":"112"]
         const count=6+i, amount=cents(count*drink.price)
         const orders=Array.from({length:count},(_,j)=>({
@@ -353,6 +354,10 @@ export function demoPlan(m:Model): Entry[] {
         doc("output","bar"+day,day,"13:05",{...store,department:bar,shift,pooled:true,
             outputs:[{...drink.item,line_key:line("drinks"+day),quantity:count,recipe:drink.recipe}],
             inputs:parts("drinks"+day,count,drink.ingredients).map(p=>({...p,warehouse}))})
+        // Returns before the issue reduce demand. Preparation has already consumed the ingredients.
+        doc("output","kitchen"+day,day,"13:10",{...store,department,sale,
+            outputs:[{...dish.item,line_key:line("sold"+day),quantity:sold,
+                inputs:[{warehouse,line_key:line("portions"+day),part:{...dish.item,quantity:sold}}]}]})
         doc("write_off","waste"+day,day,"13:45",{...store,department,expense_item:loss,comment:"End of service · unsold portion",
             goods:[{...dish.item,quantity:1,line_key:line("waste"+day)}]})
     }
@@ -384,6 +389,24 @@ export function demoPlan(m:Model): Entry[] {
             outputs:[{...item,quantity,line_key:line("event"+key),recipe,inputs:parts("event"+key,quantity,ingredients)}],
             comment:"Alder Street lunch"},false)
     }
+
+    // The two sites share a legal entity. The kiosk draft gives the second writer scope a visible document.
+    const kioskDivision=card("organization_department","market","Market branch",{owner:organization})
+    const kiosk=card("enterprise","market","The Quay • Market kiosk",{prefix:"E2",organizations:[{organization,division:kioskDivision}]})
+    const counter=card("department","market","Market counter",{owner:kiosk})
+    const pantry=card("warehouse","market","Kiosk supplies",{owner:kiosk,department:counter})
+    const supplier=card("partner","packaging","Harbor Paper Supply",{currency,enterprise:kiosk,supplier:true,by_document:true,
+        payment_days:14,legal_status:true})
+    doc("receipt","market",12,"08:30",{enterprise:kiosk,organization,warehouse:pantry,partner:supplier,currency,
+        incoming_number:"HP-1212",source_number:"HP-1212",total:12,
+        goods:[{...goods(cup,100,0.12,"market-cups"),book_quantity:100,book_cost:12}],
+        comment:"Market kiosk · check cup delivery before posting"},false)
+
+    const readers=card("access_group","reader","Coffee & Kitchen readers",{active:true})
+    const writers=card("access_group","mixed","Market kiosk writers",{active:true})
+    card("access_group","editor","Reference editors",{active:true,edit_reference:true})
+    reg("access_grant","reader",{access_group:readers,enterprise,permission:pre("access_permission","enterprise_read")})
+    reg("access_grant","mixed",{access_group:writers,enterprise:kiosk,permission:pre("access_permission","enterprise_write")})
     return rows
 }
 

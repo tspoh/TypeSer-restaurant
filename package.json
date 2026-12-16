@@ -1,6 +1,6 @@
 {
   "name": "@typeser/restaurant",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -10,6 +10,7 @@
   },
   "files": [
     "LICENSE",
+    "README.md",
     "md.tsx",
     "md-forms.tsx",
     "tsconfig.json",
@@ -38,9 +39,9 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "vite": "8.4.4"
   }
 }

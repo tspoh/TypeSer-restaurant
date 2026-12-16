@@ -22,39 +22,45 @@ BEGIN
     IF input_value.since$ > input_value.until$ THEN PERFORM a_raise_error('Check the report period.'); END IF;
     SELECT jsonb_object_agg(rtrim(key,'$'),value) INTO args FROM jsonb_each(to_jsonb(input_value));
     CASE kind
-        WHEN 'profit$' THEN statement:=$tree$
-            WITH totals AS (
+        WHEN 'profit$', 'cost_trace$' THEN
+            -- Both screens use the same posted sales, returns and cost movements.
+            statement:=$tree$
+            WITH facts AS (
+                WITH sales AS (
+                        SELECT CASE WHEN r.ref$ IS NULL THEN 'Sales'
+                                    WHEN m.quantity$ > 0 THEN 'Return loss' ELSE 'Return' END AS source$,
+                               m.recorder$, m.rn$, m.period$, m.enterprise$, m.department$, m.sku$, m.modified_dish$,
+                               CASE WHEN r.ref$ IS NOT NULL AND m.quantity$ > 0 THEN 0 ELSE m.quantity$ END AS sold$,
+                               0 AS produced$, CASE WHEN r.ref$ IS NOT NULL AND m.quantity$ > 0 THEN m.quantity$ ELSE 0 END AS loss$,
+                               m.amount$, m.cost$
+                        FROM rest_sales m
+                        LEFT JOIN rest_customer_return r ON r.ref$=m.recorder$
+                        WHERE m.active$ AND (r.ref$ IS NOT NULL OR EXISTS (SELECT FROM rest_sale s WHERE s.ref$=m.recorder$)
+                            OR EXISTS (SELECT FROM rest_shift h WHERE h.ref$=m.recorder$))
+                        UNION ALL
+                        SELECT 'Production', m.recorder$, m.rn$, m.period$, m.enterprise$, m.department$, m.sku$, m.modified_dish$,
+                               0, m.quantity$, 0, 0, m.cost$
+                        FROM rest_sales_cost m JOIN rest_output h ON h.ref$=m.recorder$
+                        WHERE m.active$
+                    )
+                    SELECT m.source$,m.recorder$ AS document$,m.rn$::integer AS line$,m.period$ AS moment$,m.enterprise$,m.department$,m.sku$,s.uom$ AS units$,m.modified_dish$,
+                           m.sold$,m.produced$,m.loss$,m.amount$ AS revenue$,m.cost$,m.amount$-m.cost$ AS profit$
+                    FROM sales m JOIN rest_sku s ON s.ref$=m.sku$
+                    WHERE m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp
+                      AND ((CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END) IS NULL OR m.enterprise$=(CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END))
+                      AND ((CASE WHEN ($2->>'sku')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'sku')::uuid END) IS NULL OR m.sku$=(CASE WHEN ($2->>'sku')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'sku')::uuid END))
+            )
+            $tree$;
+            IF kind='profit$' THEN
+                statement:=statement||$tree$
+            , totals AS (
                 SELECT enterprise$, department$, sku$, source$,
                        CASE WHEN grouping(source$)=0 THEN 4 WHEN grouping(sku$)=0 THEN 3 WHEN grouping(department$)=0 THEN 2 WHEN grouping(enterprise$)=0 THEN 1 END AS depth$,
                        sum(revenue$) AS revenue$, sum(cost$) AS cost$, sum(profit$) AS profit$,
                        CASE WHEN grouping(sku$)=0 THEN sum(sold$) END AS sold$,
                        CASE WHEN grouping(sku$)=0 THEN sum(produced$) END AS produced$,
                        CASE WHEN grouping(sku$)=0 THEN sum(loss$) END AS loss$
-                FROM (
-WITH sales AS (
-        SELECT CASE WHEN r.ref$ IS NULL THEN 'Sales'
-                    WHEN m.quantity$ > 0 THEN 'Return loss' ELSE 'Return' END AS source$,
-               m.recorder$, m.rn$, m.period$, m.enterprise$, m.department$, m.sku$, m.modified_dish$,
-               CASE WHEN r.ref$ IS NOT NULL AND m.quantity$ > 0 THEN 0 ELSE m.quantity$ END AS sold$,
-               0 AS produced$, CASE WHEN r.ref$ IS NOT NULL AND m.quantity$ > 0 THEN m.quantity$ ELSE 0 END AS loss$,
-               m.amount$, m.cost$
-        FROM rest_sales m
-        LEFT JOIN rest_customer_return r ON r.ref$=m.recorder$
-        WHERE m.active$ AND (r.ref$ IS NOT NULL OR EXISTS (SELECT FROM rest_sale s WHERE s.ref$=m.recorder$)
-            OR EXISTS (SELECT FROM rest_shift h WHERE h.ref$=m.recorder$))
-        UNION ALL
-        SELECT 'Production', m.recorder$, m.rn$, m.period$, m.enterprise$, m.department$, m.sku$, m.modified_dish$,
-               0, m.quantity$, 0, 0, m.cost$
-        FROM rest_sales_cost m JOIN rest_output h ON h.ref$=m.recorder$
-        WHERE m.active$
-    )
-    SELECT m.source$,m.recorder$ AS document$,m.rn$::integer AS line$,m.period$ AS moment$,m.enterprise$,m.department$,m.sku$,s.uom$ AS units$,m.modified_dish$,
-           m.sold$,m.produced$,m.loss$,m.amount$ AS revenue$,m.cost$,m.amount$-m.cost$ AS profit$
-    FROM sales m JOIN rest_sku s ON s.ref$=m.sku$
-    WHERE m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp
-      AND ((CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END) IS NULL OR m.enterprise$=(CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END))
-      AND ((CASE WHEN ($2->>'sku')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'sku')::uuid END) IS NULL OR m.sku$=(CASE WHEN ($2->>'sku')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'sku')::uuid END))
-                ) facts
+                FROM facts
                 GROUP BY GROUPING SETS ((enterprise$), (enterprise$, department$), (enterprise$, department$, sku$), (enterprise$, department$, sku$, source$))
             ), paths AS (
                 SELECT t.*, (ARRAY[coalesce(enterprise$::text,''),coalesce(department$::text,''),coalesce(sku$::text,''),coalesce(source$::text,'')])[1:depth$] AS route FROM totals t
@@ -72,7 +78,67 @@ WITH sales AS (
                 LEFT JOIN rest_sku s ON s.ref$=n.sku$
                 ORDER BY n.pos
             )
-        $tree$;
+            $tree$;
+            ELSE
+                statement:=statement||$tree$
+            , movements AS (
+                SELECT f.enterprise$, f.department$, f.sku$, f.document$,
+                       CASE WHEN f.source$='Production' THEN 'Output'
+                            WHEN f.source$='Sales' THEN CASE WHEN h.ref$ IS NULL THEN 'Sale' ELSE 'Shift' END
+                            ELSE f.source$ END AS source$,
+                       sum(f.sold$) AS sold$, sum(f.produced$) AS produced$,
+                       sum(f.revenue$) AS revenue$, sum(f.cost$) AS cost$
+                FROM facts f LEFT JOIN rest_shift h ON h.ref$=f.document$
+                GROUP BY f.enterprise$, f.department$, f.sku$, f.document$, f.source$, h.ref$
+            ), stock AS (
+                SELECT m.enterprise$, m.sku$, m.recorder$ AS document$, m.is_debit$,
+                       sum(m.quantity$) AS qty, sum(m.cost$) AS cost$
+                FROM rest_stock_cost m
+                WHERE m.active$ AND m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp
+                GROUP BY m.enterprise$,m.sku$,m.recorder$,m.is_debit$
+            ), batches AS (
+                SELECT * FROM movements WHERE source$='Output'
+                UNION ALL
+                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Prep', 0, s.qty, 0, s.cost$
+                FROM stock s JOIN rest_preparation p ON p.ref$=s.document$ WHERE s.is_debit$
+            ), activity AS (
+                SELECT * FROM movements WHERE source$<>'Output'
+                UNION ALL
+                SELECT * FROM batches
+                UNION ALL
+                -- Inputs belong to a document, even when several dishes share a batch.
+                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Input', 0, s.qty, 0, s.cost$
+                FROM stock s WHERE NOT s.is_debit$ AND EXISTS (
+                    SELECT FROM batches b WHERE b.document$=s.document$ AND b.enterprise$=s.enterprise$)
+                UNION ALL
+                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Write-off', 0, s.qty, 0, s.cost$
+                FROM stock s JOIN rest_write_off w ON w.ref$=s.document$ WHERE NOT s.is_debit$
+                UNION ALL
+                SELECT s.enterprise$, NULL::uuid, s.sku$, NULL::uuid, 'Balance', 0,
+                       sum(CASE WHEN s.is_debit$ THEN s.qty ELSE -s.qty END), 0,
+                       sum(CASE WHEN s.is_debit$ THEN s.cost$ ELSE -s.cost$ END)
+                FROM stock s WHERE EXISTS (
+                    SELECT FROM movements m WHERE m.sku$=s.sku$ AND m.enterprise$=s.enterprise$)
+                GROUP BY s.enterprise$,s.sku$
+            ), lines AS (
+                SELECT a.*, CASE WHEN a.source$='Input'
+                           THEN concat_ws(' ',trim_scale(a.produced$),nullif(u.symbol$,''),'·',s.description$)
+                           ELSE s.description$ END AS caption$
+                FROM activity a JOIN rest_sku s ON s.ref$=a.sku$
+                LEFT JOIN rest_uom u ON u.ref$=s.uom$
+                UNION ALL
+                SELECT e.ref$, NULL::uuid, NULL::uuid, NULL::uuid, 'Branch', 0, 0, 0, 0, e.description$
+                FROM rest_enterprise e WHERE EXISTS (
+                    SELECT FROM activity a WHERE a.enterprise$=e.ref$ AND a.source$ NOT IN ('Write-off','Balance','Input'))
+            )
+            SELECT ARRAY(
+                SELECT jsonb_populate_record(NULL::rest_report_node,to_jsonb(n) || jsonb_build_object(
+                    'depth$',1, 'profit$',n.revenue$-n.cost$,
+                    'path_key$',concat_ws('/',n.enterprise$,n.department$,n.document$,n.sku$,n.source$)))
+                FROM lines n ORDER BY n.caption$,n.source$,n.document$,n.department$ LIMIT 2001
+            )
+                $tree$;
+            END IF;
         WHEN 'advances$' THEN statement:=$tree$
             WITH totals AS (
                 SELECT enterprise$, person$,

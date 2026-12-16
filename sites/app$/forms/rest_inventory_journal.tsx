@@ -158,9 +158,9 @@ function FormJSX(f:FForm<Form>) {
         <List$ data_path$={p.details$} read_only$ automatic_object_commands$={false}
             on_selection$={e=>{e.standard_processing$=false;void open()}}
             row_actions_show_type$={ui_enum_row_actions_show_type.dont_show$} horizontal_stretch$ vertical_stretch$>
-                <Document$ data_path$={List$.rowPath_$.document$} title$="Document" width$={21}/>
-                <Moment$ data_path$={List$.rowPath_$.moment$} title$="Date" width$={14}/>
                 <Number$ data_path$={List$.rowPath_$.number$} title$="Number" width$={14}/>
+                <Moment$ data_path$={List$.rowPath_$.moment$} title$="Date" width$={14}/>
+                <Document$ data_path$={List$.rowPath_$.document$} title$="Document" width$={21}/>
                 <Kind$ data_path$={List$.rowPath_$.kind$} title$="Kind" width$={14}/>
                 <State$ data_path$={List$.rowPath_$.state$} title$="State" width$={14}/>
                 <Enterprise$ data_path$={List$.rowPath_$.enterprise$} title$="Enterprise" width$={14}/>
