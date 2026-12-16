@@ -1,3 +1,4 @@
+import {ui_enum_child_form_items_group, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {FForm} from "typeser/ui";
 import {md_form, sys_include_in_interface} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues} from "typeser/types";
@@ -26,6 +27,7 @@ export interface rest_uom$form_object extends rest_uom {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$}=items(sys_ui_f_group_command_bar)
     const {Description$, Code$, Owner$, Symbol$, StandardUnit$, LegacyWeight$, LegacyVolume$}=items(sys_ui_f_field_input)
     const {Factor$, GrossWeight$, PackageWeight$}=items(sys_ui_f_field_input)
@@ -40,28 +42,32 @@ function FormJSX(f: FForm<Form>) {
         if(!(f.factor$>0)) event.report_error_$(p.factor$,"Enter a positive storage factor.")
     }}>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        <Code$ data_path$={p.code$}/>
-        <Owner$ data_path$={p.owner$}/>
-        </Header1$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+                <Code$ data_path$={p.code$}/>
+                <Owner$ data_path$={p.owner$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <Symbol$ data_path$={p.symbol$}/>
-            <StandardUnit$ data_path$={p.standard_unit$}/>
-            </Detail1$>
-            <Detail2$ horizontal_stretch$ >
-            <LegacyWeight$ data_path$={p.legacy_weight$}/>
-            <LegacyVolume$ data_path$={p.legacy_volume$}/>
-            </Detail2$>
-            <Detail3$ horizontal_stretch$ >
-            <Factor$ data_path$={p.factor$}/>
-            <GrossWeight$ data_path$={p.gross_weight$}/>
-            </Detail3$>
-            <Detail4$ horizontal_stretch$ >
-            <PackageWeight$ data_path$={p.package_weight$}/>
-            </Detail4$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Symbol$ data_path$={p.symbol$} horizontal_stretch$ auto_max_width$={false}/>
+                    <StandardUnit$ data_path$={p.standard_unit$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <LegacyWeight$ data_path$={p.legacy_weight$} horizontal_stretch$ auto_max_width$={false}/>
+                    <LegacyVolume$ data_path$={p.legacy_volume$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+                <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Factor$ data_path$={p.factor$} horizontal_stretch$ auto_max_width$={false}/>
+                    <GrossWeight$ data_path$={p.gross_weight$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail3$>
+                <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <PackageWeight$ data_path$={p.package_weight$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail4$>
+            </DetailFields$>
             </DetailsPage$>
         </Pages$>
         <Example$/>

@@ -1,3 +1,4 @@
+import {ui_enum_child_form_items_group, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import {md_form, sys_include_in_interface} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues} from "typeser/types";
 import type {FForm} from "typeser/ui";
@@ -28,6 +29,7 @@ export interface rest_transaction_template$form_object extends rest_transaction_
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$}=items(sys_ui_f_group_command_bar)
     const {Description$, Code$, Operation$, Enterprise$, Organization$, Parent$, CashItem$}=items(sys_ui_f_field_input)
     const {CashLocation$, Amount$, Partner$, Person$, OffsetLocation$, OffsetOrganization$, Comment$}=items(sys_ui_f_field_input)
@@ -80,36 +82,40 @@ function FormJSX(f: FForm<Form>) {
         if(!isEmptyRef$(f.cash_location$)&&sameRef$(f.cash_location$,f.offset_location$))event.report_error_$(p.offset_location$,"Select a different offset account.")
     }}>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        <Code$ data_path$={p.code$}/>
-        <Operation$ data_path$={p.operation$}/>
-        </Header1$>
-        <Header2$ horizontal_stretch$ >
-        <Enterprise$ data_path$={p.enterprise$}/>
-        <Organization$ data_path$={p.organization$}/>
-        </Header2$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+                <Code$ data_path$={p.code$}/>
+                <Operation$ data_path$={p.operation$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Enterprise$ data_path$={p.enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+                <Organization$ data_path$={p.organization$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header2$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <Parent$ data_path$={p.parent$}/>
-            <CashItem$ data_path$={p.cash_item$}/>
-            </Detail1$>
-            <Detail2$ horizontal_stretch$ >
-            <CashLocation$ data_path$={p.cash_location$}/>
-            <Amount$ data_path$={p.amount$}/>
-            </Detail2$>
-            <Detail3$ horizontal_stretch$ >
-            <Partner$ data_path$={p.partner$}/>
-            <Person$ data_path$={p.person$}/>
-            </Detail3$>
-            <Detail4$ horizontal_stretch$ >
-            <OffsetLocation$ data_path$={p.offset_location$}/>
-            <OffsetOrganization$ data_path$={p.offset_organization$}/>
-            </Detail4$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Parent$ data_path$={p.parent$} horizontal_stretch$ auto_max_width$={false}/>
+                    <CashItem$ data_path$={p.cash_item$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <CashLocation$ data_path$={p.cash_location$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Amount$ data_path$={p.amount$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+                <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Partner$ data_path$={p.partner$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Person$ data_path$={p.person$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail3$>
+                <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <OffsetLocation$ data_path$={p.offset_location$} horizontal_stretch$ auto_max_width$={false}/>
+                    <OffsetOrganization$ data_path$={p.offset_organization$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail4$>
+            </DetailFields$>
             </DetailsPage$>
             <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
+            <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
             <Comment$ data_path$={p.comment$}/>
             </Extra1$>
             </AdditionalPage$>

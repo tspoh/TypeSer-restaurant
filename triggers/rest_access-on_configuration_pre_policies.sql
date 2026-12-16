@@ -13,6 +13,10 @@ $$;
 REVOKE ALL ON FUNCTION rest_sync_members() FROM PUBLIC,r1_runtime;
 SELECT rest_sync_members();
 
+-- Stable identity of the first-install DEV group. Its name is editable.
+CREATE OR REPLACE FUNCTION rest_dev_admin_group() RETURNS uuid
+LANGUAGE sql IMMUTABLE AS $$ SELECT '1e9ad771-a5a1-5c50-8622-6f38199301ff'::uuid $$;
+
 CREATE OR REPLACE FUNCTION rest_admin() RETURNS boolean LANGUAGE plpgsql STABLE
 SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE c a_ctx;
@@ -136,8 +140,10 @@ CREATE OR REPLACE FUNCTION rest_setup_allowed(ctx a_ctx)
 RETURNS boolean LANGUAGE sql STABLE AS $$
     SELECT (ctx.email='1@localhost' AND a_reference_admin(ctx) AND a_runtime_write_refusal(ctx) IS NULL
         AND (current_setting('typeser.environment',true)='dev'
-            OR (current_setting('typeser.environment',true)='qa' AND ctx.request_mode='corp'
-                AND ctx.site=a_runtime_site_ref(2::smallint)))) IS TRUE;
+            OR (current_setting('typeser.environment',true)='qa' AND ctx.site=a_runtime_site_ref(2::smallint)
+                AND (ctx.request_mode='corp' OR
+                    (ctx.request_mode='dba' AND ctx.proc='conf-save-finalize' AND NOT a_configuration_is_published()
+                        AND ctx.current_user_ref=a_current_user_ref() AND ctx.real_user_ref=a_real_user_ref()))))) IS TRUE;
 $$;
 
 -- This mode is supplied only by the signed, server-side initial pack writer.

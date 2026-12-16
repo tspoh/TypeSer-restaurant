@@ -13,6 +13,7 @@ DECLARE
     key text; previous_marker text:=current_setting('restaurant.posting',true);
     affected_partners uuid[]; affected_staff uuid[];
     accrued_days jsonb; dependent_code text;
+    demo_load boolean:=rest_setup_write(ctx,write_ctx.load_mode,write_ctx.params);
     active_recipe_set rest_active_recipe[];
     advances_set rest_advances[];
     alcohol_movement_set rest_alcohol_movement[];
@@ -82,8 +83,15 @@ BEGIN
         IF kind='rest_transfer' AND rest_id(d,'receipt$') IS NOT NULL THEN
             PERFORM rest_require_basis(rest_id(d,'receipt$'),d);
         END IF;
-        IF d ? 'allocations$' THEN PERFORM rest_stock(kind,d); END IF;
-        IF kind IN ('rest_sale','rest_write_off','rest_output') THEN PERFORM rest_check_banquet_use(kind,d); END IF;
+        -- Sales and their reversals record turnover only. The output owns all consumption.
+        IF kind IN ('rest_sale','rest_shift','rest_customer_return') THEN
+            IF EXISTS (SELECT FROM rest_stock_cost WHERE recorder$=rec AND active$) THEN
+                PERFORM a_raise_error('Cancel the original stock posting before posting this document again');
+            END IF;
+        ELSIF d ? 'allocations$' THEN
+            PERFORM rest_stock(kind,d);
+        END IF;
+        IF kind IN ('rest_write_off','rest_output') THEN PERFORM rest_check_banquet_use(kind,d); END IF;
         IF kind IN ('rest_receipt','rest_supplier_return') THEN
             PERFORM rest_supplier_debt(kind,d,old_d);
         ELSE
@@ -116,28 +124,38 @@ BEGIN
     SELECT ARRAY(SELECT employee$ FROM rest_payroll_balance WHERE recorder$=rec
         UNION SELECT rest_id(data,'employee$') FROM pg_temp.rest_entries_work WHERE target='rest_payroll_balance') INTO affected_staff;
     PERFORM set_config('restaurant.posting',rec::text,true);
+    -- A schema install is one transaction. Avoid allocating temporary register tables
+    -- for empty-to-empty demo replacements. Always replace a recorder with existing rows.
     IF kind IN ('rest_recipe') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_active_recipe,entry) FROM rest_entries('rest_active_recipe',d))
             INTO active_recipe_set;
-        CALL a_call_save_register_set(ctx,result,rec,active_recipe_set,'replace');
+        IF NOT demo_load OR cardinality(active_recipe_set)>0 OR EXISTS(SELECT FROM rest_active_recipe WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,active_recipe_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_cash_in','rest_cash_out','rest_expense_report','rest_opening','rest_shift') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_advances,entry) FROM rest_entries('rest_advances',d))
             INTO advances_set;
-        CALL a_call_save_register_set(ctx,result,rec,advances_set,'replace');
+        IF NOT demo_load OR cardinality(advances_set)>0 OR EXISTS(SELECT FROM rest_advances WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,advances_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_customer_return','rest_disassembly','rest_inventory','rest_opening','rest_output','rest_preparation','rest_receipt','rest_sale','rest_supplier_return','rest_surplus','rest_write_off') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_alcohol_movement,entry) FROM rest_entries('rest_alcohol_movement',d))
             INTO alcohol_movement_set;
-        CALL a_call_save_register_set(ctx,result,rec,alcohol_movement_set,'replace');
+        IF NOT demo_load OR cardinality(alcohol_movement_set)>0 OR EXISTS(SELECT FROM rest_alcohol_movement WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,alcohol_movement_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_cash_in','rest_cash_out','rest_opening') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_currency_funds,entry) FROM rest_entries('rest_currency_funds',d))
             INTO currency_funds_set;
-        CALL a_call_save_register_set(ctx,result,rec,currency_funds_set,'replace');
+        IF NOT demo_load OR cardinality(currency_funds_set)>0 OR EXISTS(SELECT FROM rest_currency_funds WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,currency_funds_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_dismissal','rest_hiring') THEN
@@ -145,7 +163,9 @@ BEGIN
             INTO employee_set;
         -- The same staff locks serialize this comparison with payroll and timesheets.
         SELECT jsonb_agg(to_jsonb(x)) INTO accrued_days FROM rest_accrued_days(d,old_d) x;
-        CALL a_call_save_register_set(ctx,result,rec,employee_set,'replace');
+        IF NOT demo_load OR cardinality(employee_set)>0 OR EXISTS(SELECT FROM rest_employee WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,employee_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
         IF accrued_days IS NOT NULL THEN
             SELECT lost.day->>'payroll_code' INTO dependent_code FROM (
@@ -158,97 +178,129 @@ BEGIN
     IF kind IN ('rest_sale','rest_shift') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_employee_sales,entry) FROM rest_entries('rest_employee_sales',d))
             INTO employee_sales_set;
-        CALL a_call_save_register_set(ctx,result,rec,employee_sales_set,'replace');
+        IF NOT demo_load OR cardinality(employee_sales_set)>0 OR EXISTS(SELECT FROM rest_employee_sales WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,employee_sales_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_cash_in','rest_cash_out','rest_opening') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_funds,entry) FROM rest_entries('rest_funds',d))
             INTO funds_set;
-        CALL a_call_save_register_set(ctx,result,rec,funds_set,'replace');
+        IF NOT demo_load OR cardinality(funds_set)>0 OR EXISTS(SELECT FROM rest_funds WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,funds_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_inspection') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_inspection_history,entry) FROM rest_entries('rest_inspection_history',d))
             INTO inspection_history_set;
-        CALL a_call_save_register_set(ctx,result,rec,inspection_history_set,'replace');
+        IF NOT demo_load OR cardinality(inspection_history_set)>0 OR EXISTS(SELECT FROM rest_inspection_history WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,inspection_history_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_timesheet') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_labor_norm,entry) FROM rest_entries('rest_labor_norm',d))
             INTO labor_norm_set;
-        CALL a_call_save_register_set(ctx,result,rec,labor_norm_set,'replace');
+        IF NOT demo_load OR cardinality(labor_norm_set)>0 OR EXISTS(SELECT FROM rest_labor_norm WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,labor_norm_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_menu') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_menu_price,entry) FROM rest_entries('rest_menu_price',d))
             INTO menu_price_set;
-        CALL a_call_save_register_set(ctx,result,rec,menu_price_set,'replace');
+        IF NOT demo_load OR cardinality(menu_price_set)>0 OR EXISTS(SELECT FROM rest_menu_price WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,menu_price_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_cash_in','rest_cash_out','rest_customer_return','rest_dividends','rest_expense_report','rest_offset','rest_opening','rest_payroll','rest_receipt','rest_sale','rest_service_receipt','rest_shift','rest_supplier_return') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_partner_balance,entry) FROM rest_entries('rest_partner_balance',d))
             INTO partner_balance_set;
-        CALL a_call_save_register_set(ctx,result,rec,partner_balance_set,'replace');
+        IF NOT demo_load OR cardinality(partner_balance_set)>0 OR EXISTS(SELECT FROM rest_partner_balance WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,partner_balance_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_shift') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_payment_sales,entry) FROM rest_entries('rest_payment_sales',d))
             INTO payment_sales_set;
-        CALL a_call_save_register_set(ctx,result,rec,payment_sales_set,'replace');
+        IF NOT demo_load OR cardinality(payment_sales_set)>0 OR EXISTS(SELECT FROM rest_payment_sales WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,payment_sales_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_cash_out','rest_expense_report','rest_opening','rest_payroll','rest_write_off') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_payroll_balance,entry) FROM rest_entries('rest_payroll_balance',d))
             INTO payroll_balance_set;
-        CALL a_call_save_register_set(ctx,result,rec,payroll_balance_set,'replace');
+        IF NOT demo_load OR cardinality(payroll_balance_set)>0 OR EXISTS(SELECT FROM rest_payroll_balance WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,payroll_balance_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_customer_return','rest_sale','rest_shift') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_sales,entry) FROM rest_entries('rest_sales',d))
             INTO sales_set;
-        CALL a_call_save_register_set(ctx,result,rec,sales_set,'replace');
+        IF NOT demo_load OR cardinality(sales_set)>0 OR EXISTS(SELECT FROM rest_sales WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,sales_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_output') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_sales_cost,entry) FROM rest_entries('rest_sales_cost',d))
             INTO sales_cost_set;
-        CALL a_call_save_register_set(ctx,result,rec,sales_cost_set,'replace');
+        IF NOT demo_load OR cardinality(sales_cost_set)>0 OR EXISTS(SELECT FROM rest_sales_cost WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,sales_cost_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_customer_return','rest_disassembly','rest_inventory','rest_opening','rest_output','rest_preparation','rest_receipt','rest_sale','rest_shift','rest_supplier_return','rest_surplus','rest_transfer','rest_write_off') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_series_cost,entry) FROM rest_entries('rest_series_cost',d))
             INTO series_cost_set;
-        CALL a_call_save_register_set(ctx,result,rec,series_cost_set,'replace');
+        IF NOT demo_load OR cardinality(series_cost_set)>0 OR EXISTS(SELECT FROM rest_series_cost WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,series_cost_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_customer_return','rest_disassembly','rest_inventory','rest_opening','rest_output','rest_preparation','rest_receipt','rest_sale','rest_shift','rest_supplier_return','rest_surplus','rest_transfer','rest_write_off') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_series_stock,entry) FROM rest_entries('rest_series_stock',d))
             INTO series_stock_set;
-        CALL a_call_save_register_set(ctx,result,rec,series_stock_set,'replace');
+        IF NOT demo_load OR cardinality(series_stock_set)>0 OR EXISTS(SELECT FROM rest_series_stock WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,series_stock_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_recipe') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_sku_weight,entry) FROM rest_entries('rest_sku_weight',d))
             INTO sku_weight_set;
-        CALL a_call_save_register_set(ctx,result,rec,sku_weight_set,'replace');
+        IF NOT demo_load OR cardinality(sku_weight_set)>0 OR EXISTS(SELECT FROM rest_sku_weight WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,sku_weight_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_customer_return','rest_disassembly','rest_inventory','rest_opening','rest_output','rest_preparation','rest_receipt','rest_sale','rest_shift','rest_supplier_return','rest_surplus','rest_transfer','rest_write_off') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_stock_cost,entry) FROM rest_entries('rest_stock_cost',d))
             INTO stock_cost_set;
-        CALL a_call_save_register_set(ctx,result,rec,stock_cost_set,'replace');
+        IF NOT demo_load OR cardinality(stock_cost_set)>0 OR EXISTS(SELECT FROM rest_stock_cost WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,stock_cost_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_supplier_prices') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_supplier_price,entry) FROM rest_entries('rest_supplier_price',d))
             INTO supplier_price_set;
-        CALL a_call_save_register_set(ctx,result,rec,supplier_price_set,'replace');
+        IF NOT demo_load OR cardinality(supplier_price_set)>0 OR EXISTS(SELECT FROM rest_supplier_price WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,supplier_price_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF kind IN ('rest_timesheet') THEN
         SELECT ARRAY(SELECT jsonb_populate_record(NULL::rest_work_hours,entry) FROM rest_entries('rest_work_hours',d))
             INTO work_hours_set;
-        CALL a_call_save_register_set(ctx,result,rec,work_hours_set,'replace');
+        IF NOT demo_load OR cardinality(work_hours_set)>0 OR EXISTS(SELECT FROM rest_work_hours WHERE recorder$=rec) THEN
+            CALL a_call_save_register_set(ctx,result,rec,work_hours_set,'replace');
+        END IF;
         IF result.failed THEN RETURN; END IF;
     END IF;
     IF cardinality(affected_partners)>0 OR cardinality(affected_staff)>0 THEN
@@ -407,45 +459,6 @@ BEGIN
 END;
 $$;
 
--- Direct issue extends the original sales reversal. Value each returned part at
--- its position in the sale line, independently of the order in which it is reposted.
-CREATE OR REPLACE FUNCTION rest_return_costs(sid uuid)
-RETURNS TABLE(doc uuid,code text,row_id uuid,original uuid,lot uuid,units numeric,issued numeric,
-    value_issued numeric,prior numeric,claimed numeric) LANGUAGE sql STABLE AS $$
-    WITH stock AS (
-        SELECT line_key$,sku$,sum(quantity$) qty,sum(cost$) amount FROM rest_stock_cost
-        WHERE active$ AND NOT is_debit$ AND recorder$=sid GROUP BY line_key$,sku$
-    ), lots AS (
-        SELECT line_key$,sku$,series$,sum(quantity$) qty,
-            sum(sum(quantity$)) OVER (PARTITION BY line_key$,sku$ ORDER BY series$) ending
-        FROM rest_series_stock WHERE active$ AND NOT is_debit$ AND recorder$=sid
-        GROUP BY line_key$,sku$,series$
-    ), prices AS (
-        SELECT line_key$,sku$,series$,sum(allocated_quantity$) qty,sum(cost$) amount
-        FROM rest_series_cost WHERE active$ AND NOT is_debit$ AND recorder$=sid
-        GROUP BY line_key$,sku$,series$
-    ), parts AS (
-        SELECT b.ref$,b.code$,b.date$,g.line_key$,g.stock_sku$,
-            coalesce(rest_id(to_jsonb(g),'sale_line$'),a.source_line$) src,a.series$,
-            sum(rest_qty(g.stock_sku$,coalesce(a.uom$,g.uom$),coalesce(a.quantity$,g.quantity$))) q
-        FROM rest_customer_return b CROSS JOIN LATERAL unnest(b.goods$) g
-        LEFT JOIN LATERAL unnest(b.allocations$) a ON a.line_key$=g.line_key$
-        WHERE b.posted$ AND b.sale$=sid
-        GROUP BY b.ref$,b.code$,b.date$,g.line_key$,g.stock_sku$,coalesce(rest_id(to_jsonb(g),'sale_line$'),a.source_line$),a.series$
-    )
-    SELECT p.ref$,p.code$::text,p.line_key$,p.src,p.series$,p.q,
-        CASE m.predefined_name$ WHEN 'quantity_cost$' THEN c.qty WHEN 'quantity$' THEN l.qty ELSE t.qty END,
-        CASE m.predefined_name$ WHEN 'quantity_cost$' THEN c.amount
-          WHEN 'quantity$' THEN round(t.amount*l.ending/t.qty,2)-round(t.amount*(l.ending-l.qty)/t.qty,2)
-          ELSE t.amount END,
-        sum(p.q) OVER (key_ ORDER BY p.date$,p.ref$,p.line_key$)-p.q,sum(p.q) OVER key_
-    FROM parts p JOIN rest_sku s ON s.ref$=p.stock_sku$ JOIN rest_series_mode m ON m.ref$=s.series_mode$
-    LEFT JOIN stock t ON (t.line_key$,t.sku$)=(p.src,p.stock_sku$)
-    LEFT JOIN lots l ON (l.line_key$,l.sku$,l.series$)=(p.src,p.stock_sku$,p.series$)
-    LEFT JOIN prices c ON (c.line_key$,c.sku$,c.series$)=(p.src,p.stock_sku$,p.series$)
-    WINDOW key_ AS (PARTITION BY p.src,p.series$)
-$$;
-
 -- A stock leg is always expressed in storage units. Positive and negative legs
 -- of a transfer share a cost, but start different source histories.
 CREATE OR REPLACE FUNCTION rest_stock(kind text,d jsonb) RETURNS void LANGUAGE plpgsql AS $$
@@ -455,10 +468,10 @@ DECLARE
     rec uuid:=rest_id(d,'ref$'); stamp timestamp:=(d->>'date$')::timestamp;
     ent uuid:=rest_id(d,'enterprise$'); src uuid:=rest_id(d,'source_warehouse$'); dst uuid:=rest_id(d,'destination_warehouse$');
     v record; l jsonb; part jsonb; lot jsonb; leg record; key uuid; sec uuid; product uuid; unit_id uuid;
-    wh uuid; lot_id uuid; origin uuid; origin_line uuid; origin_section uuid; ref uuid;
+    wh uuid; lot_id uuid; origin uuid; origin_line uuid; origin_section uuid;
     mode text; debit boolean; qty numeric; allocated numeric; q numeric; money numeric; part_cost numeric;
     available numeric; basis_cost numeric; used numeric; lot_available numeric; payload jsonb; origin_data jsonb;
-    method text; returned numeric; basis jsonb; source_row jsonb; current_cost numeric;
+    basis jsonb; current_cost numeric;
 BEGIN
     CREATE TEMP TABLE IF NOT EXISTS rest_flow(
         section uuid, line_id uuid, sku uuid, place uuid, unit_id uuid, series uuid,
@@ -466,6 +479,20 @@ BEGIN
         qty numeric, amount numeric, source jsonb
     ) ON COMMIT DROP;
     TRUNCATE pg_temp.rest_flow;
+    IF kind='rest_supplier_return' THEN
+        -- Keep prices on separate goods rows, but reserve the combined physical quantity.
+        FOR v IN SELECT rest_id(g,'stock_sku$') item,
+                sum(rest_qty(rest_id(g,'stock_sku$'),rest_id(g,'uom$'),(g->>'book_quantity$')::numeric)) required
+            FROM rest_rows(d,'goods$') g GROUP BY 1 LOOP
+            SELECT coalesce(sum(CASE WHEN is_debit$ THEN quantity$ ELSE -quantity$ END),0)
+            INTO available FROM rest_stock_cost
+            WHERE enterprise$=ent AND warehouse$=rest_id(d,'warehouse$') AND sku$=v.item
+              AND active$ AND recorder$<>rec AND (period$,recorder$)<(stamp,rec);
+            IF v.required>available THEN
+                PERFORM a_raise_error(format('Supplier return %s: available %s, required %s',d->>'code$',available,v.required));
+            END IF;
+        END LOOP;
+    END IF;
     FOR v IN SELECT * FROM rest_lines(d) ORDER BY section,line->>'line_key$' LOOP
         l:=v.line; part:=coalesce(nullif(l->'part$','null'::jsonb),l);
         key:=rest_id(l,'line_key$'); product:=coalesce(rest_id(part,'sku$'),rest_id(part,'stock_sku$'));
@@ -473,22 +500,6 @@ BEGIN
         SELECT sm.predefined_name$,s.uom$ INTO STRICT mode,unit_id FROM rest_sku s JOIN rest_series_mode sm ON sm.ref$=s.series_mode$ WHERE s.ref$=product;
         wh:=coalesce(rest_id(l,'warehouse$'),CASE WHEN v.section='outputs$' THEN dst ELSE src END,rest_id(d,'warehouse$'));
         IF wh IS NULL THEN PERFORM a_raise_error(kind||': warehouse required'); END IF;
-        IF kind IN ('rest_sale','rest_shift') THEN
-            IF rest_id(l,'component_of$') IS NOT NULL THEN CONTINUE; END IF;
-            SELECT predefined_name$ INTO method FROM rest_issue_method WHERE ref$=rest_id(l,'issue_method$');
-            IF method IS NULL THEN
-                SELECT CASE WHEN t.predefined_name$='bundle$' THEN 'production$'
-                    WHEN t.predefined_name$='service$' THEN 'service$'
-                    WHEN t.predefined_name$='intermediate$' THEN NULL ELSE 'direct$' END
-                INTO method FROM rest_sku s JOIN rest_sku_type t ON t.ref$=s.sku_type$ WHERE s.ref$=product;
-            END IF;
-            IF method IS NULL THEN PERFORM a_raise_error(format('%s line %s: choose Direct issue or Through production',kind,key)); END IF;
-            IF method<>'direct$' THEN
-                IF EXISTS(SELECT FROM rest_rows(d,'allocations$') a WHERE rest_id(a,'line_key$')=key) THEN
-                    PERFORM a_raise_error('Move ingredient allocations to production'); END IF;
-                CONTINUE;
-            END IF;
-        END IF;
         IF kind='rest_receipt' AND (l->>'immediate_write_off$')::boolean THEN CONTINUE; END IF;
         IF kind='rest_output' AND v.section='outputs$' THEN CONTINUE; END IF;
         IF kind='rest_inventory' THEN
@@ -504,24 +515,13 @@ BEGIN
             debit:=qty>0; qty:=abs(qty);
         ELSE
             qty:=rest_qty(product,rest_id(part,'uom$'),coalesce((l->>'book_quantity$')::numeric,(part->>'quantity$')::numeric));
-            debit:=kind IN ('rest_receipt','rest_surplus','rest_customer_return','rest_opening') OR v.section='outputs$';
+            debit:=kind IN ('rest_receipt','rest_surplus','rest_opening') OR v.section='outputs$';
         END IF;
         IF qty<=0 THEN PERFORM a_raise_error(format('%s line %s: positive storage quantity required',kind,key)); END IF;
         money:=coalesce((l->>'book_cost$')::numeric,(l->>'amount$')::numeric,(l->>'cost$')::numeric,0);
         IF kind='rest_supplier_return' THEN
             basis:=rest_require_basis(rest_id(l,'receipt$'),d);
             IF rest_id(basis,'partner$') IS DISTINCT FROM rest_id(d,'partner$') THEN PERFORM a_raise_error('Supplier return: different supplier'); END IF;
-            ref:=coalesce(rest_id(l,'receipt_line$'),(SELECT rest_id(a,'source_line$') FROM rest_rows(d,'allocations$') a WHERE rest_id(a,'line_key$')=key LIMIT 1));
-            SELECT g INTO source_row FROM rest_rows(basis,'goods$') g WHERE rest_id(g,'line_key$')=ref AND rest_id(g,'stock_sku$')=product;
-            IF source_row IS NULL THEN PERFORM a_raise_error('Supplier return: choose the original receipt line'); END IF;
-            SELECT coalesce(sum(rest_qty(product,g.uom$,g.book_quantity$)),0) INTO used
-              FROM rest_supplier_return b CROSS JOIN LATERAL unnest(b.goods$) g WHERE b.ref$<>rec AND b.posted$ AND g.receipt$=rest_id(l,'receipt$')
-              AND (g.receipt_line$=ref OR EXISTS(SELECT FROM unnest(b.allocations$) a WHERE a.line_key$=g.line_key$ AND a.source_line$=ref));
-            SELECT used+coalesce(sum(f.qty),0) INTO used FROM pg_temp.rest_flow f
-                WHERE f.origin_line=ref OR rest_id(f.source,'receipt_line$')=ref;
-            IF used+qty>rest_qty(product,rest_id(source_row,'uom$'),(source_row->>'book_quantity$')::numeric) THEN
-                PERFORM a_raise_error('Supplier return exceeds original receipt line');
-            END IF;
         END IF;
         allocated:=0;
         FOR lot IN SELECT a FROM rest_rows(d,'allocations$') a WHERE rest_id(a,'line_key$')=key
@@ -534,7 +534,7 @@ BEGIN
             ELSE
                 IF lot_id IS NULL OR rest_id(lot,'warehouse$') IS DISTINCT FROM wh OR NOT EXISTS(
                     SELECT FROM rest_series WHERE ref$=lot_id AND owner$=product AND produced_at$<=stamp
-                    AND (kind IN ('rest_write_off','rest_supplier_return','rest_customer_return','rest_inventory') OR
+                    AND (kind IN ('rest_write_off','rest_supplier_return','rest_inventory') OR
                         expires_at$<='0001-01-01' OR expires_at$>=stamp)) THEN
                     PERFORM a_raise_error(format('%s line %s: incompatible warehouse, series or date',kind,key));
                 END IF;
@@ -542,7 +542,7 @@ BEGIN
                 IF q<=0 THEN PERFORM a_raise_error('Allocation quantity must be positive'); END IF;
                 IF NOT debit AND mode='quantity_cost$' AND (origin IS NULL OR origin_line IS NULL OR origin_section IS NULL OR rest_id(lot,'source_series$') IS DISTINCT FROM lot_id)
                     THEN PERFORM a_raise_error(format('Line %s: choose a source for this series',key)); END IF;
-                IF kind='rest_supplier_return' AND (origin IS DISTINCT FROM rest_id(l,'receipt$') OR origin_line IS DISTINCT FROM ref) THEN
+                IF kind='rest_supplier_return' AND (origin IS DISTINCT FROM rest_id(l,'receipt$')) THEN
                     PERFORM a_raise_error('Supplier return: receipt allocation mismatch'); END IF;
             END IF;
             part_cost:=round(money*(allocated+q)/qty,2)-round(money*allocated/qty,2);
@@ -570,7 +570,7 @@ BEGIN
                 SELECT coalesce(sum(f.qty),0) INTO used FROM pg_temp.rest_flow f WHERE f.sku=product AND f.place=wh AND NOT f.debit AND
                   (mode<>'quantity_cost$' OR (f.series,f.origin,f.origin_line,f.origin_section)=(lot_id,origin,origin_line,origin_section));
                 IF available<used+q THEN
-                    IF mode<>'none$' OR available<0 OR (SELECT prevent_negative_stock$ FROM rest_settings WHERE predefined_name$='value$') IS NOT FALSE
+                    IF kind='rest_supplier_return' OR mode<>'none$' OR available<0 OR (SELECT prevent_negative_stock$ FROM rest_settings WHERE predefined_name$='value$') IS NOT FALSE
                     THEN PERFORM a_raise_error(format('%s line %s: available %s, required %s',d->>'code$',key,available-used,q)); END IF;
                     -- Only an already posted, fully covering next receipt can value a shortfall.
                     SELECT sum(quantity$) AS units,sum(cost$) AS value INTO leg FROM rest_stock_cost
@@ -587,22 +587,6 @@ BEGIN
                 ELSE
                     part_cost:=round(basis_cost*(used+q)/available,2)-round(basis_cost*used/available,2);
                 END IF;
-            ELSIF kind='rest_customer_return' THEN
-                basis:=rest_require_basis(rest_id(d,'sale$'),d);
-                IF origin_line IS NOT NULL AND rest_id(l,'sale_line$') IS NOT NULL AND origin_line<>rest_id(l,'sale_line$')
-                    THEN PERFORM a_raise_error('Return: allocation differs from sale line'); END IF;
-                origin_line:=coalesce(origin_line,rest_id(l,'sale_line$'));
-                IF origin_line IS NULL OR rest_id(d,'partner$') IS DISTINCT FROM rest_id(basis,'partner$') OR
-                    (origin IS NOT NULL AND origin<>rest_id(d,'sale$')) THEN PERFORM a_raise_error('Return: choose the original sale line and customer'); END IF;
-                SELECT g INTO source_row FROM rest_rows(basis,'goods$') g WHERE rest_id(g,'line_key$')=origin_line AND rest_id(g,'stock_sku$')=product;
-                IF source_row IS NULL THEN PERFORM a_raise_error('Return: original sale line mismatch'); END IF;
-                SELECT x.issued,x.value_issued,x.prior,x.claimed INTO available,basis_cost,used,returned
-                FROM rest_return_costs(rest_id(d,'sale$')) x
-                WHERE x.doc=rec AND x.row_id=key AND x.original=origin_line AND x.lot IS NOT DISTINCT FROM lot_id;
-                IF available IS NULL OR returned>available THEN PERFORM a_raise_error('Return exceeds quantity of original sale and series'); END IF;
-                SELECT used+coalesce(sum(f.qty),0) INTO used FROM pg_temp.rest_flow f
-                    WHERE f.line_id=key AND f.origin_line=origin_line AND f.series IS NOT DISTINCT FROM lot_id;
-                part_cost:=round(basis_cost*(used+q)/available,2)-round(basis_cost*used/available,2);
             END IF;
             INSERT INTO pg_temp.rest_flow VALUES(sec,key,product,wh,unit_id,lot_id,origin,origin_line,origin_section,mode,debit,q,part_cost,l);
             IF kind='rest_transfer' THEN
@@ -617,7 +601,6 @@ BEGIN
         END IF;
     END LOOP;
     IF kind IN ('rest_preparation','rest_output','rest_disassembly') THEN PERFORM rest_produce(kind,d); END IF;
-    IF kind='rest_customer_return' AND (d->>'write_off$')::boolean THEN RETURN; END IF;
     FOR leg IN SELECT * FROM pg_temp.rest_flow LOOP
         payload:=jsonb_build_object('enterprise$',ent,'warehouse$',leg.place,'sku$',leg.sku,'is_debit$',leg.debit);
         IF kind<>'rest_transfer' THEN PERFORM rest_alcohol(kind,d,leg.source,leg.sku,leg.qty,leg.debit,leg.origin); END IF;
@@ -986,7 +969,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION rest_sell(kind text,d jsonb) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v record; l jsonb; p jsonb; data jsonb; enterprise uuid:=rest_id(d,'enterprise$'); employee uuid;
-    sku uuid; department uuid; amount numeric; value numeric; units numeric; op text; method text; sale_id uuid;
+    sku uuid; department uuid; amount numeric; units numeric; op text; method text; sale_id uuid;
     cash numeric:=0; card numeric:=0; credit numeric:=0; other numeric:=0; direction int:=CASE WHEN kind='rest_customer_return' THEN -1 ELSE 1 END;
 BEGIN
     IF kind='rest_sale' THEN
@@ -1015,6 +998,9 @@ BEGIN
             OR rest_id(data,'currency$') IS DISTINCT FROM rest_id(d,'currency$')
             OR rest_id(data,'partner$') IS DISTINCT FROM rest_id(d,'partner$') THEN
             PERFORM a_raise_error('Return: legal entity, currency and customer must match the sale');
+        END IF;
+        IF EXISTS(SELECT FROM rest_stock_cost WHERE recorder$=sale_id AND active$) THEN
+            PERFORM a_raise_error('The sale has already issued stock. Cancel its original posting first');
         END IF;
         SELECT r.movement INTO data FROM rest_return_debts(sale_id) r WHERE r.doc=rest_id(d,'ref$');
         IF data IS NULL THEN PERFORM a_raise_error('Return: original customer debt is missing'); END IF;
@@ -1049,17 +1035,22 @@ BEGIN
         l:=v.line;
         sku:=coalesce(rest_id(l,'stock_sku$'),rest_id(l,'sku$'));
         units:=rest_qty(sku,rest_id(l,'uom$'),(l->>'quantity$')::numeric);
+        IF EXISTS (SELECT FROM rest_rows(d,'allocations$') a WHERE rest_id(a,'line_key$')=rest_id(l,'line_key$')
+            HAVING count(*)>0 AND (bool_or(rest_id(a,'series$') IS NULL OR (a->>'quantity$')::numeric<=0
+              OR rest_id(a,'warehouse$') IS DISTINCT FROM rest_id(d,'warehouse$')
+              )
+              OR sum(rest_qty(sku,rest_id(a,'uom$'),(a->>'quantity$')::numeric))<>units))
+        THEN PERFORM a_raise_error('Sale or return: check lot quantities and warehouse'); END IF;
         department:=coalesce(rest_id(l,'department$'),rest_id(v.container,'department$'),rest_id(d,'department$'));
         employee:=coalesce(rest_id(v.container,'waiter$'),rest_id(d,'seller$'));
         amount:=(l->>'gross_total$')::numeric;
-        SELECT coalesce(sum(f.amount),0) INTO value FROM pg_temp.rest_flow f WHERE f.line_id=rest_id(l,'line_key$');
         data:=jsonb_build_object('enterprise$',enterprise,'department$',department,'sku$',sku,'income_item$',rest_id(d,'income_item$'),
             'discount$',rest_id(l,'discount$'),'discount_amount$',coalesce((l->>'discount_amount$')::numeric,0),
-            'expense_item$',rest_id(d,'expense_item$'),'quantity$',direction*units,'amount$',direction*amount,'cost$',direction*value);
+            'expense_item$',rest_id(d,'expense_item$'),'quantity$',direction*units,'amount$',direction*amount,'cost$',0);
         PERFORM rest_emit('rest_sales',data);
         IF direction<0 AND (d->>'write_off$')::boolean THEN
             IF rest_id(d,'expense_item$') IS NULL THEN PERFORM a_raise_error('Return loss: expense item required'); END IF;
-            PERFORM rest_emit('rest_sales',data||jsonb_build_object('amount$',0,'quantity$',units,'cost$',value));
+            PERFORM rest_emit('rest_sales',data||jsonb_build_object('amount$',0,'quantity$',units));
         END IF;
         IF employee IS NOT NULL AND direction>0 AND amount>0 AND coalesce(op,'customer_sale$')='customer_sale$' THEN
             PERFORM rest_emit('rest_employee_sales',jsonb_build_object('enterprise$',enterprise,'department$',department,'employee$',employee,'amount$',amount));
@@ -1442,12 +1433,12 @@ BEGIN
             IF NOT (source_doc->>'separate_acts$')::boolean OR rest_id(source_doc,'warehouse$')<>rest_id(d,'warehouse$') THEN
                 PERFORM a_raise_error('Inventory already adjusted or different warehouse'); END IF;
             FOR l IN SELECT * FROM rest_rows(d,'goods$') LOOP
-                SELECT ((x.line->>'actual_quantity$')::numeric-(x.line->>'book_quantity$')::numeric)*
+                SELECT sum((x.line->>'actual_quantity$')::numeric-(x.line->>'book_quantity$')::numeric)*
                     CASE WHEN kind='rest_surplus' THEN 1 ELSE -1 END INTO amount FROM rest_lines(source_doc) x
-                    WHERE rest_id(x.line,'line_key$')=rest_id(l,'source_line$') AND rest_id(x.line,'sku$')=rest_id(l,'sku$')
-                    AND rest_id(x.line,'uom$')=rest_id(l,'uom$') AND rest_counted_line(source_doc,x.section,x.line);
-                EXECUTE format('SELECT sum(g.quantity$) FROM %I t,unnest(t.goods$) g WHERE posted$ AND inventory$=$1 AND g.source_line$=$2',kind)
-                    INTO total USING rest_id(d,'inventory$'),rest_id(l,'source_line$');
+                    WHERE rest_id(x.line,'sku$')=rest_id(l,'sku$') AND rest_id(x.line,'uom$')=rest_id(l,'uom$')
+                    AND rest_counted_line(source_doc,x.section,x.line);
+                EXECUTE format('SELECT sum(g.quantity$) FROM %I t,unnest(t.goods$) g WHERE posted$ AND inventory$=$1 AND g.sku$=$2 AND g.uom$=$3',kind)
+                    INTO total USING rest_id(d,'inventory$'),rest_id(l,'sku$'),rest_id(l,'uom$');
                 IF amount IS NULL OR total>amount THEN PERFORM a_raise_error('Act exceeds inventory difference'); END IF;
             END LOOP;
             total:=(d->>'total$')::numeric;
@@ -1467,8 +1458,7 @@ BEGIN
     IF a IS NULL THEN RETURN; END IF;
     SELECT * INTO STRICT options FROM rest_settings WHERE predefined_name$='value$';
     IF NOT options.alcohol_declaration$ THEN RETURN; END IF;
-    IF kind='rest_shift' THEN PERFORM a_raise_error('Direct alcohol issue is not available for a shift'); END IF;
-    IF positive AND kind<>'rest_customer_return' THEN
+    IF positive THEN
         supplier:=coalesce(rest_id(l,'supplier$'),rest_id(d,'partner$'));
         IF supplier IS NULL OR rest_id(d,'organization$') IS NULL THEN PERFORM a_raise_error('Alcohol declaration: supplier and legal entity required'); END IF;
         info:=jsonb_build_object('enterprise$',ent,'organization$',rest_id(d,'organization$'),'supplier$',supplier,'manufacturer$',l->'manufacturer$',
@@ -1490,40 +1480,56 @@ $$;
 
 -- Lock on the sale/shift is already held. Validate fulfilment before stock, so
 -- competing outputs cannot consume the second check's ingredients.
--- The picker and the write path must agree about implicit direct issues.
+-- One output per physical sales quantity. Services and component details have no demand.
 CREATE OR REPLACE FUNCTION rest_needs_output(sold jsonb) RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT rest_id(sold,'component_of$') IS NULL AND coalesce(
-        (SELECT predefined_name$='production$' FROM rest_issue_method WHERE ref$=rest_id(sold,'issue_method$')),
-        (SELECT t.predefined_name$='bundle$' FROM rest_sku s JOIN rest_sku_type t ON s.sku_type$=t.ref$
-         WHERE s.ref$=coalesce(rest_id(sold,'sku$'),rest_id(sold,'stock_sku$'))),false)
+    SELECT rest_id(sold,'component_of$') IS NULL AND EXISTS (
+        SELECT FROM rest_sku s JOIN rest_sku_type t ON t.ref$=s.sku_type$
+        WHERE s.ref$=coalesce(rest_id(sold,'sku$'),rest_id(sold,'stock_sku$')) AND t.predefined_name$<>'service$')
 $$;
 
-CREATE OR REPLACE FUNCTION rest_output_reserved(sid uuid, sale_key uuid, product uuid, skip_id uuid)
+-- One demand per document and stock item, regardless of prices, units or check order.
+CREATE OR REPLACE FUNCTION rest_demand(body jsonb)
+RETURNS TABLE(product uuid,units numeric) LANGUAGE sql STABLE AS $$
+    SELECT item,sum(rest_qty(item,rest_id(line,'uom$'),(line->>'quantity$')::numeric))
+    FROM rest_lines(body)
+    CROSS JOIN LATERAL (SELECT coalesce(rest_id(line,'sku$'),rest_id(line,'stock_sku$')) item) k
+    WHERE rest_needs_output(line) GROUP BY item
+$$;
+
+-- A later refund does not undo ingredients already consumed.
+CREATE OR REPLACE FUNCTION rest_output_usage(sid uuid, product uuid, skip_id uuid)
+RETURNS TABLE(reserved numeric, at_last_output numeric) LANGUAGE sql STABLE AS $$
+    WITH issued AS (
+        SELECT max(h.date$) AS last_at, coalesce(sum(rest_qty(product,x.uom$,x.quantity$)),0) AS qty
+        FROM rest_output h,unnest(h.outputs$) x
+        WHERE h.posted$ AND h.ref$ IS DISTINCT FROM skip_id AND (h.sale$=sid OR h.shift$=sid) AND x.sku$=product
+    ), refunded AS (
+        SELECT h.date$ AS stamp,rest_qty(product,g.uom$,g.quantity$) AS qty
+        FROM rest_customer_return h,unnest(h.goods$) g
+        WHERE h.posted$ AND h.ref$ IS DISTINCT FROM skip_id AND h.sale$=sid AND NOT h.write_off$ AND g.stock_sku$=product
+    )
+    SELECT i.qty+coalesce(sum(r.qty),0),i.qty+coalesce(sum(r.qty) FILTER (WHERE r.stamp<=i.last_at),0)
+    FROM issued i LEFT JOIN refunded r ON true GROUP BY i.qty,i.last_at
+$$;
+
+CREATE OR REPLACE FUNCTION rest_output_reserved(sid uuid, product uuid, skip_id uuid)
 RETURNS numeric LANGUAGE sql STABLE AS $$
-    SELECT coalesce(sum(rest_qty(product,u,q)),0) FROM (
-        SELECT x.uom$ u,x.quantity$ q FROM rest_output h,unnest(h.outputs$) x
-        WHERE h.posted$ AND h.ref$ IS DISTINCT FROM skip_id AND (h.sale$=sid OR h.shift$=sid) AND x.sale_line$=sale_key
-        UNION ALL
-        SELECT g.uom$,g.quantity$ FROM rest_customer_return h,unnest(h.goods$) g
-        WHERE h.posted$ AND h.ref$ IS DISTINCT FROM skip_id AND h.sale$=sid AND g.sale_line$=sale_key
-    ) reservations
+    SELECT reserved FROM rest_output_usage(sid,product,skip_id)
 $$;
 
 CREATE OR REPLACE FUNCTION rest_output_limit(d jsonb) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE sid uuid:=coalesce(rest_id(d,'sale$'),rest_id(d,'shift$')); basis jsonb; row_data jsonb; sold jsonb;
-    product uuid; sale_key uuid; used numeric;
+DECLARE sid uuid:=coalesce(rest_id(d,'sale$'),rest_id(d,'shift$')); basis jsonb; item uuid; sold numeric; used numeric;
 BEGIN
     IF num_nonnulls(rest_id(d,'sale$'),rest_id(d,'shift$'))<>1 THEN PERFORM a_raise_error('Output: select one sale or shift'); END IF;
     basis:=rest_require_basis(sid,d);
-    FOR row_data IN SELECT * FROM rest_rows(d,'outputs$') LOOP
-        sale_key:=rest_id(row_data,'sale_line$');
-        product:=rest_id(row_data,'sku$');
-        SELECT line INTO sold FROM rest_lines(basis) WHERE rest_id(line,'line_key$')=sale_key;
-        IF sold IS NULL OR coalesce(rest_id(sold,'sku$'),rest_id(sold,'stock_sku$')) IS DISTINCT FROM product OR
-            NOT rest_needs_output(sold)
-        THEN PERFORM a_raise_error('Output: choose a production line of the source sale'); END IF;
-        used:=rest_output_reserved(sid,sale_key,product,NULL);
-        IF used>rest_qty(product,rest_id(sold,'uom$'),(sold->>'quantity$')::numeric) THEN PERFORM a_raise_error('Output exceeds sold quantity'); END IF;
+    IF EXISTS(SELECT FROM rest_stock_cost WHERE recorder$=sid AND active$) THEN
+        PERFORM a_raise_error('The source has already issued stock. Cancel its original posting first');
+    END IF;
+    FOR item IN SELECT DISTINCT rest_id(v,'sku$') FROM rest_rows(d,'outputs$') v LOOP
+        SELECT units INTO sold FROM rest_demand(basis) WHERE product=item;
+        IF sold IS NULL THEN PERFORM a_raise_error('Output: choose a production item of the source sale'); END IF;
+        SELECT at_last_output INTO used FROM rest_output_usage(sid,item,NULL);
+        IF used>sold THEN PERFORM a_raise_error('Output exceeds sold quantity'); END IF;
     END LOOP;
 END;
 $$;
@@ -1611,50 +1617,11 @@ BEGIN
     IF product IS NOT NULL THEN PERFORM a_raise_error(format('Recipe cycle for %s on %s',product,cycle_day)); END IF;
 END $$;
 
--- Unit prices remain those of the sale. Gross and net amounts carry the
--- residual cents from discounts and tax, even when unit price * units cannot.
+-- Refunds have their own prices. Recheck dependent settlements and production only.
 CREATE OR REPLACE FUNCTION rest_return_values(sid uuid) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE bad record;
 BEGIN
     IF sid IS NULL THEN RETURN; END IF;
-    -- Reject a backdated change instead of silently repricing another recorder.
-    WITH parts AS (
-        SELECT doc,code,row_id,lot,round(value_issued*(prior+units)/issued,2)-round(value_issued*prior/issued,2) cost
-        FROM rest_return_costs(sid)
-    ), expected AS (
-        SELECT doc,code,row_id,sum(cost) cost FROM parts GROUP BY doc,code,row_id
-    ), losses AS (
-        -- A write-off has no M17. Compare both M11 legs as multisets: there
-        -- is no line key and identical SKUs can occur more than once.
-        SELECT e.doc,b.enterprise$,b.department$,g.stock_sku$,b.expense_item$,
-            sign_*rest_qty(g.stock_sku$,g.uom$,g.quantity$) qty,
-            CASE WHEN sign_<0 THEN -g.gross_total$ ELSE 0 END amount,sign_*e.cost cost
-        FROM expected e JOIN rest_customer_return b ON b.ref$=e.doc CROSS JOIN LATERAL unnest(b.goods$) g
-        CROSS JOIN (VALUES (-1),(1)) signs(sign_) WHERE b.write_off$ AND g.line_key$=e.row_id
-    ), posted_losses AS (
-        SELECT m.recorder$,m.enterprise$,m.department$,m.sku$,m.expense_item$,m.quantity$,m.amount$,m.cost$
-        FROM rest_sales m JOIN rest_customer_return b ON b.ref$=m.recorder$
-        WHERE m.active$ AND b.sale$=sid AND b.write_off$ AND b.posted$
-    ), changed AS (
-        (TABLE losses EXCEPT ALL TABLE posted_losses) UNION ALL (TABLE posted_losses EXCEPT ALL TABLE losses)
-    )
-    SELECT e.doc,e.code,CASE WHEN NOT b.write_off$ THEN e.row_id END AS row_id
-    INTO bad FROM expected e JOIN rest_customer_return b ON b.ref$=e.doc
-    WHERE (b.write_off$ AND EXISTS(SELECT FROM changed WHERE doc=e.doc))
-       OR (NOT b.write_off$ AND (e.cost IS DISTINCT FROM
-        (SELECT sum(c.cost$) FROM rest_stock_cost c WHERE c.recorder$=e.doc AND c.line_key$=e.row_id AND c.active$)
-        OR EXISTS(SELECT FROM parts p JOIN rest_series_cost c
-            ON c.recorder$=p.doc AND c.line_key$=p.row_id AND c.series$=p.lot AND c.active$
-            WHERE p.doc=e.doc AND p.row_id=e.row_id GROUP BY p.lot,p.cost HAVING sum(c.cost$) IS DISTINCT FROM p.cost)))
-    ORDER BY b.date$,b.ref$,e.row_id LIMIT 1;
-    IF FOUND THEN
-        IF rest_doc_ref_allowed(a_current_user_ref(),bad.doc,false) THEN
-            -- M11 has no line key. A mismatch identifies the document only.
-            PERFORM a_raise_error(format('Cancel dependent return %s first: cost changes%s',bad.code,
-                CASE WHEN bad.row_id IS NULL THEN ' on write-off' ELSE ' on line '||bad.row_id END));
-        END IF;
-        PERFORM a_raise_error('Cancel dependent return first');
-    END IF;
     SELECT e.doc,h.code$ INTO bad FROM rest_return_debts(sid) e JOIN rest_customer_return h ON h.ref$=e.doc
     WHERE NOT EXISTS (SELECT FROM rest_partner_balance m WHERE m.active$ AND m.recorder$=e.doc AND to_jsonb(m) @> e.movement)
     ORDER BY h.date$,h.ref$ LIMIT 1;
@@ -1664,28 +1631,11 @@ BEGIN
         END IF;
         PERFORM a_raise_error('Cancel dependent return first');
     END IF;
-    WITH parts AS (
-        SELECT h.ref$,h.date$,h.code$,g.line_key$,g.stock_sku$,g.gross_total$,g.net_total$,g.vat$,g.vat_rate$,
-            rest_qty(g.stock_sku$,g.uom$,g.quantity$) q, g.gross_price$,g.net_price$,g.uom$,
-            coalesce(rest_id(to_jsonb(g),'sale_line$'),(SELECT a.source_line$ FROM unnest(h.allocations$) a
-                WHERE a.line_key$=g.line_key$ LIMIT 1)) AS original
-        FROM rest_customer_return h,unnest(h.goods$) g WHERE h.posted$ AND h.sale$=sid
-    ), totals AS (
-        SELECT p.*,sum(q) OVER(PARTITION BY original ORDER BY date$,ref$,line_key$) cumulative
-        FROM parts p
-    ), sold AS (
-        SELECT g.*,rest_qty(g.stock_sku$,g.uom$,g.quantity$) units FROM rest_sale s,unnest(s.goods$) g
-        WHERE s.ref$=sid AND s.posted$
-    )
-    SELECT t.code$,t.line_key$ INTO bad FROM totals t LEFT JOIN sold s ON t.original=s.line_key$ AND t.stock_sku$=s.stock_sku$
-    WHERE s.line_key$ IS NULL OR cumulative>units OR t.vat_rate$<>s.vat_rate$
-        OR t.vat$<>t.gross_total$-t.net_total$
-        OR t.gross_total$<>round(s.gross_total$*cumulative/units,2)-round(s.gross_total$*(cumulative-q)/units,2)
-        OR t.net_total$<>round(s.net_total$*cumulative/units,2)-round(s.net_total$*(cumulative-q)/units,2)
-        OR t.gross_price$<>round(s.gross_price$*rest_qty(t.stock_sku$,t.uom$,1)/rest_qty(s.stock_sku$,s.uom$,1),2)
-        OR t.net_price$<>round(s.net_price$*rest_qty(t.stock_sku$,t.uom$,1)/rest_qty(s.stock_sku$,s.uom$,1),2)
-    ORDER BY t.date$,t.ref$,t.line_key$ LIMIT 1;
-    IF FOUND THEN PERFORM a_raise_error('Return: sale amount, quantity or VAT mismatch'); END IF;
+    IF EXISTS (
+        SELECT FROM rest_sale s CROSS JOIN LATERAL rest_demand(to_jsonb(s)) d
+        CROSS JOIN LATERAL rest_output_usage(s.ref$,d.product,NULL) u
+        WHERE s.ref$=sid AND u.at_last_output>d.units
+    ) THEN PERFORM a_raise_error('Return before output: quantity already used by a later output'); END IF;
 END $$;
 
 -- Only protect worked days in an already used rate band. The payroll row does

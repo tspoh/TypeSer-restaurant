@@ -1,3 +1,4 @@
+import {round,vat,writeLine} from "./lines"
 import {entityProblem} from "./entities"
 import {doQueryBox$} from "src/platform/ui/form/system-forms"
 import {ui_enum_question_dialog_mode as buttons,ui_enum_dialog_return_code as answer} from "src/platform/ui/model/ui-enums"
@@ -18,13 +19,15 @@ type Position={
 type Balance={sku:string,unit:string,title:string,qty:number,cost:number}
 type Lot=Omit<Balance,"cost">&{series:string,doc:string|null,line:string|null,section:string|null,expires:string,supplier:string,cost:number|null}
 export type BanquetNeed={warehouse:string,title:string,version:string,sku:string,unit:string,qty:number,cost:number}
+export type PostingUse={key:string,output?:boolean,loss?:boolean,series?:string,qty:number,unit:string,doc:string}
 type Answers={
+    author:{id:string}
     entities:{id:string,title:string}
     receiptEntities:{id:string,code:string,organization:string|null,currency:string|null,currencyCode:string|null,returnCurrency:string|null,returnCode:string|null}
     authorize:never
     cashPlan:{id:string,title:string,income:boolean}
     profitPlan:{id:string,title:string,income:boolean}
-    supplied:{key:string,qty:number,unit:string}
+    supplied:{sku:string,qty:number,unit:string}
     production:{id:string,kind:"sale"|"shift",date:string,code:string}
     cost:{register:string,rn:number,title:string,qty:number,cost:number|null,direction:string,warehouse:string|null,
         series:string|null,line:string|null,origin:string|null,sourceLine:string|null}
@@ -42,10 +45,10 @@ type Answers={
     paid:{doc:string,amount:number}
     banquetNeeds:BanquetNeed
     banquetAdvance:{doc:string,amount:number}
-    used:{key:string,output?:boolean,series?:string,qty:number,unit:string,doc:string}
+    used:PostingUse
 }
 export type Scope={date:Date,target?:number,organization?:string,offset?:string,rec?:string,enterprise?:string,department?:string,warehouse?:string,partner?:string,currency?:string,basis?:string,items?:string[],start?:Date}
-type Domain=Pick<typeof import("../md"),"rest_accrual_type"|"rest_allocation"|"rest_customer_return"|"rest_disassembly"|"rest_inventory"|"rest_lookup"|"rest_opening"|"rest_person"|"rest_position"|"rest_preparation"|"rest_receipt"|"rest_sale"|"rest_series"|"rest_sku"|"rest_stock_document"|"rest_stock_section"|"rest_surplus"|"rest_timesheet"|"rest_transfer"|"rest_uom"|"rest_shift"|"rest_supplier_return"|"rest_cash_flow_item"|"rest_income_item"|"rest_expense_item"|"rest_settlement_item"|"rest_sku_category"|"rest_incoming_settlement"|"rest_outgoing_settlement"|"rest_service_receipt">&{trigger:Pick<typeof import("../md").trigger,"rest_lookup$">}
+type Domain=Pick<typeof import("../md"),"rest_vat_rate"|"rest_accrual_type"|"rest_allocation"|"rest_customer_return"|"rest_disassembly"|"rest_inventory"|"rest_lookup"|"rest_opening"|"rest_person"|"rest_position"|"rest_preparation"|"rest_receipt"|"rest_sale"|"rest_series"|"rest_sku"|"rest_stock_document"|"rest_stock_section"|"rest_surplus"|"rest_timesheet"|"rest_transfer"|"rest_uom"|"rest_shift"|"rest_supplier_return"|"rest_cash_flow_item"|"rest_income_item"|"rest_expense_item"|"rest_settlement_item"|"rest_sku_category"|"rest_incoming_settlement"|"rest_outgoing_settlement"|"rest_service_receipt">&{trigger:Pick<typeof import("../md").trigger,"rest_lookup$">}
 type ReadPosting=<K extends keyof Answers>(action:K,params:Scope)=>Promise<Answers[K][]>
 export function postingTools(md:Domain,confirm=confirmObjectAction$,query?:ReadPosting){
     function scope(f:Position,writing=true):Scope {
@@ -202,24 +205,65 @@ export function postingTools(md:Domain,confirm=confirmObjectAction$,query?:ReadP
             if(existing!==false||r.gross_price$||r.net_price$)protectedPrices.add(r)
         }
     }
-    async function menuPrices(f:Position & Pick<md.rest_sale,"goods$">,current?:()=>md.rest_sale$goods|undefined){
+    function menuPrice(prices:Answers["menu"][],sku:string,rate:md.rest_sale$goods["vat_rate$"],applyVat:boolean){
+        const exact=prices.find(p=>p.sku===sku&&p.vat===rate.ref_guid_$)
+        if(exact||applyVat)return exact
+        // A menu without VAT and an exempt product both represent untaxed sales.
+        const empty=md.rest_vat_rate.getRef$()
+        if(!isEmptyRef$(rate)&&!sameRef$(rate,md.rest_vat_rate.exempt$))return
+        const other=isEmptyRef$(rate)?md.rest_vat_rate.exempt$:empty
+        return prices.find(p=>p.sku===sku&&p.vat===other.ref_guid_$)
+    }
+    // Only explicit SKU choices replace a price. Bulk fills still protect stored and manual values.
+    const selections=new WeakMap<object,object>()
+    function beginSelection(row:md.rest_sale$goods|md.rest_receipt$goods){
+        const revision={}
+        selections.set(row,revision)
+        manualPrices.delete(row)
+        protectedPrices.delete(row)
+        return ()=>selections.get(row)===revision&&!manualPrices.has(row)
+    }
+    async function selectedPrice(f:Position & Pick<md.rest_sale,"partner_input$"|"apply_vat$"|"includes_vat$"|"enterprise$"|"partner$">,
+                                 r:md.rest_sale$goods|md.rest_receipt$goods,menu:boolean,current:()=>boolean){
+        if(!current()||isEmptyRef$(r.stock_sku$)||menu&&"component_of$" in r&&assigned(r.component_of$))return
+        const key=()=>menu||!f.partner_input$?r.stock_sku$:r.partner_sku$
+        const sku=key()
+        if(!sku||isEmptyRef$(sku)||isEmptyRef$(menu?f.enterprise$:f.partner$)||f.date$.getFullYear()<=1)return
+        const snapshot=()=>JSON.stringify([scope(f),key()?.ref_guid_$,r.stock_sku$.ref_guid_$,r.uom$.ref_guid_$,
+            r.vat_rate$.ref_guid_$,f.apply_vat$,f.includes_vat$,f.partner_input$,r.gross_price$,r.net_price$])
+        const before=snapshot(),params={...scope(f),items:[sku.ref_guid_$]}
+        const valid=()=>!f.lifetime_signal_$.aborted&&current()&&before===snapshot()
+        if(menu){
+            const price=menuPrice(await readPosting("menu",params),sku.ref_guid_$,r.vat_rate$,f.apply_vat$)
+            if(!valid())return
+            const gross=price?.price??0
+            writeLine(r,{gross_price$:gross,net_price$:round(gross/(1+(f.apply_vat$?vat(md.rest_vat_rate,r.vat_rate$):0)))})
+        }else{
+            const price=(await readPosting("supplier",params)).find(p=>p.sku===sku.ref_guid_$&&p.unit===r.uom$.ref_guid_$)
+            if(!valid())return
+            writeLine(r,{gross_price$:price?.gross??0,net_price$:price?.net??0})
+        }
+    }
+    async function menuPrices(f:Position & Pick<md.rest_sale,"goods$"|"apply_vat$"|"includes_vat$">,current?:()=>md.rest_sale$goods|undefined){
         const lines=()=>[...f.goods$.iterate()].filter(l=>!assigned(l.component_of$)&&!isEmptyRef$(l.stock_sku$))
-        const apply=guarded(f,()=>lines().map(r=>[current?.()===r,protectedPrices.has(r),manualPrices.has(r),r.line_key$,r.stock_sku$.ref_guid_$,r.vat_rate$.ref_guid_$,r.gross_price$,r.quantity$,r.discount_amount$]))
+        const apply=guarded(f,()=>[f.apply_vat$,f.includes_vat$,lines().map(r=>[current?.()===r,protectedPrices.has(r),manualPrices.has(r),
+            r.line_key$,r.stock_sku$.ref_guid_$,r.uom$.ref_guid_$,r.vat_rate$.ref_guid_$,r.gross_price$,r.net_price$,r.quantity$,r.discount_amount$])])
         const items=lines().map(r=>r.stock_sku$.ref_guid_$)
         const prices=await readPosting("menu",{...scope(f),items})
         const changes=lines().flatMap(r=>{
-            const p=prices.find(x=>x.sku===r.stock_sku$.ref_guid_$&&x.vat===r.vat_rate$.ref_guid_$)
+            const p=menuPrice(prices,r.stock_sku$.ref_guid_$,r.vat_rate$,f.apply_vat$)
             if(!p||p.price===r.gross_price$||(current?r!==current():protectedPrices.has(r)||r.gross_price$!==0||r.net_price$!==0))return []
             return [{r,p}]
         })
         if(!current&&!changes.length&&lines().length&&lines().every(r=>manualPrices.has(r)))return
         await apply(current?"Replace selected menu price?":"Fill missing menu prices?",changes.map(({r,p})=>r.stock_sku$+" · "+money(r.gross_price$)+" → "+money(p.price)+" · "+p.date.slice(0,10)),()=>{
-            for(const {r,p} of changes)r.gross_price$=p.price
+            for(const {r,p} of changes)writeLine(r,{gross_price$:p.price})
         })
     }
-    async function supplierPrices(f:Position & Pick<md.rest_receipt,"goods$"|"partner_input$">,current?:()=>md.rest_receipt$goods|undefined){
+    async function supplierPrices(f:Position & Pick<md.rest_receipt,"goods$"|"partner_input$"|"apply_vat$"|"includes_vat$">,current?:()=>md.rest_receipt$goods|undefined){
         const lines=()=>[...f.goods$.iterate()]
-        const apply=guarded(f,()=>lines().map(r=>[current?.()===r,protectedPrices.has(r),manualPrices.has(r),r.line_key$,r.partner_sku$?.ref_guid_$,r.stock_sku$.ref_guid_$,r.uom$.ref_guid_$,r.gross_price$,r.net_price$,f.partner_input$]))
+        const apply=guarded(f,()=>[f.partner_input$,f.apply_vat$,f.includes_vat$,lines().map(r=>[current?.()===r,protectedPrices.has(r),manualPrices.has(r),
+            r.line_key$,r.partner_sku$?.ref_guid_$,r.stock_sku$.ref_guid_$,r.uom$.ref_guid_$,r.vat_rate$.ref_guid_$,r.gross_price$,r.net_price$,r.quantity$])])
         const key=(r:ReturnType<typeof lines>[number])=>(f.partner_input$?r.partner_sku$:r.stock_sku$)?.ref_guid_$
         const prices=await readPosting("supplier",{...scope(f),items:lines().map(key).filter((id):id is string=>!!id)})
         const changes=lines().flatMap(r=>{
@@ -229,7 +273,7 @@ export function postingTools(md:Domain,confirm=confirmObjectAction$,query?:ReadP
         })
         if(!current&&!changes.length&&lines().length&&lines().every(r=>manualPrices.has(r)))return
         await apply(current?"Replace selected supplier prices?":"Fill missing supplier prices?",changes.map(({r,p})=>r.stock_sku$+" · "+money(r.net_price$)+" / "+money(r.gross_price$)+" → "+money(p.net)+" / "+money(p.gross)),()=>{
-            for(const {r,p} of changes){r.net_price$=p.net;r.gross_price$=p.gross}
+            for(const {r,p} of changes)writeLine(r,{net_price$:p.net,gross_price$:p.gross})
         })
     }
 
@@ -313,13 +357,6 @@ export function postingTools(md:Domain,confirm=confirmObjectAction$,query?:ReadP
             }
         })
     }
-    async function actual(f:Position){
-        const rows=await readPosting("cost",scope(f,false))
-        const report=rows.map(r=>[r.register+" #"+r.rn,r.direction,r.title,r.warehouse,r.series,r.qty+" units",
-            r.cost===null?null:money(r.cost),r.line&&"Line "+r.line,r.origin&&"Source "+r.origin,r.sourceLine].filter(Boolean).join(" · "))
-        if(!f.lifetime_signal_$.aborted)await doQueryBox$(report.join("\n")||"No posted movements.",
-            buttons.ok$,0,undefined,"Posted cost by register",undefined,{owner$:f})
-    }
     function settlementItem(id:string){
         const type=id&&[md.rest_expense_item,md.rest_income_item,md.rest_sku_category].find(t=>t.code$===parseInt(id.slice(-4),16))
         return type?md.rest_settlement_item.adjust_value$(type.getRef$(id)):undefined
@@ -357,5 +394,5 @@ export function postingTools(md:Domain,confirm=confirmObjectAction$,query?:ReadP
             if(!f.total$)f.total$=Number([...f.payment_details$].reduce((v,l)=>v+l.payment_amount$,0).toFixed(2))
         })
     }
-    return {timesheetLines,appendTimesheet,addTimesheetLines,countAction,preservePrices,settlementItem,plan,actual,settlements,readPosting,scope,guarded,inventory,activeStaff,menuPrices,supplierPrices,pickLot,stockValue}
+    return {timesheetLines,appendTimesheet,addTimesheetLines,countAction,preservePrices,beginSelection,selectedPrice,settlementItem,plan,settlements,readPosting,scope,guarded,inventory,activeStaff,menuPrices,supplierPrices,pickLot,stockValue}
 }

@@ -32,7 +32,7 @@ BEGIN
                        CASE WHEN grouping(sku$)=0 THEN sum(loss$) END AS loss$
                 FROM (
 WITH sales AS (
-        SELECT CASE WHEN r.ref$ IS NULL THEN 'Direct sales'
+        SELECT CASE WHEN r.ref$ IS NULL THEN 'Sales'
                     WHEN m.quantity$ > 0 THEN 'Return loss' ELSE 'Return' END AS source$,
                m.recorder$, m.rn$, m.period$, m.enterprise$, m.department$, m.sku$, m.modified_dish$,
                CASE WHEN r.ref$ IS NOT NULL AND m.quantity$ > 0 THEN 0 ELSE m.quantity$ END AS sold$,
@@ -233,7 +233,9 @@ WITH sales AS (
         $tree$;
         WHEN 'recipe$' THEN
             -- Both snapshots use the enterprise checks in rest_lookup. The client never supplies prices.
-            FOR mark IN SELECT DISTINCT d FROM (VALUES (input_value.since$),(input_value.until$)) t(d) LOOP
+            -- An open start is a range sentinel, not a stock valuation date.
+            FOR mark IN SELECT DISTINCT d FROM (VALUES (input_value.since$),(input_value.until$)) t(d)
+                WHERE d>'0001-01-01'::timestamp LOOP
                 lookup_request.request$:=jsonb_build_object('action','stock','enterprise',input_value.enterprise$,
                     'warehouse',input_value.warehouse$,'date',mark)::text;
                 CALL event_rest_lookup(ctx,lookup_request,result,balance);
@@ -285,8 +287,8 @@ WITH sales AS (
                 SELECT jsonb_populate_record(NULL::rest_report_node, to_jsonb(n) || jsonb_build_object(
                     'parent_id$', parent.pos, 'path_key$',($2->>'variant')||'/'||n.route::text,
                     'caption$', coalesce(CASE n.depth$ WHEN 1 THEN e.description$ WHEN 2 THEN s.description$ WHEN 3 THEN to_char(n.month$,'YYYY-MM-DD') WHEN 4 THEN 'Recipe '||r.code$ WHEN 5 THEN ing.description$ END,'(Unassigned)')
-                        ||CASE WHEN n.depth$>=3 AND missing_stock THEN ' · no stock price' ELSE '' END
-                        ||CASE WHEN n.depth$>=3 AND missing_price THEN ' · missing list price' ELSE '' END
+                        ||CASE WHEN n.depth$>=3 AND n.missing_stock THEN ' · no stock price' ELSE '' END
+                        ||CASE WHEN n.depth$>=3 AND n.missing_price THEN ' · missing list price' ELSE '' END
                 ))
                 FROM numbered n LEFT JOIN numbered parent ON parent.route=n.route[1:n.depth$-1]
                 JOIN rest_enterprise e ON e.ref$=n.enterprise$

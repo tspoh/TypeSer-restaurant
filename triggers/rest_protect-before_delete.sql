@@ -13,7 +13,15 @@ BEGIN
     IF result.failed THEN RETURN; END IF;
     EXECUTE format('SELECT to_jsonb(t) FROM %s t',write_ctx.old_data_rel) INTO STRICT d;
     SELECT type_name INTO STRICT kind FROM a_type_map WHERE id=write_ctx.type_id;
-    PERFORM rest_check_change(ctx,kind,NULL,d);
+    -- Report files are server-owned. The installer authorizes just its own report
+    -- in the transaction that checked the complete installed set.
+    IF kind='rest_report_content' AND write_ctx.load_mode IS TRUE THEN
+        IF NOT rest_setup_allowed(ctx) OR NOT EXISTS (
+            SELECT FROM rest_demo_state WHERE singleton AND removing_report=write_ctx.ref
+        ) THEN PERFORM a_raise_error('Write access required'); END IF;
+    ELSE
+        PERFORM rest_check_change(ctx,kind,NULL,d);
+    END IF;
     IF (d->>'posted$')::boolean THEN PERFORM a_raise_error('Cancel posting before deleting '||(d->>'code$')); END IF;
     PERFORM rest_catalog_history(kind,NULL,d,true);
     PERFORM rest_referenced(kind,write_ctx.ref);

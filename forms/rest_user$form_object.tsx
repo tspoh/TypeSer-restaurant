@@ -4,7 +4,7 @@ import type {FForm} from "typeser/ui";
 import {sameRef$, isEmptyRef$} from "typeser/ref";
 import {path} from "typeser/metadata/path";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_field_check_box, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
+import {ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
 import {available} from "../shared-ui/cost";
 import {rest_user, app_site, rest_user$contacts, rest_department, rest_warehouse} from "../md";
@@ -29,6 +29,7 @@ export interface rest_user$form_object extends rest_user {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, ContactsBar$, ContactsFieldsBar$}=items(sys_ui_f_group_command_bar)
     const {Description$, ContactsCategory$, ContactsKind$, ContactsRepresentation$, ContactsCountry$, ContactsRegion$, ContactsCity$}=items(sys_ui_f_field_input)
     const {ContactsEmail$, ContactsDomain$, ContactsPhoneNumber$, ContactsLocalPhone$, ContactsFieldsName$, ContactsFieldsValue$, DatabaseUser$}=items(sys_ui_f_field_input)
@@ -48,27 +49,31 @@ function FormJSX(f: FForm<Form>) {
         }
     }}>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        </Header1$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <DatabaseUser$ read_only$ data_path$={p.database_user$}/>
-            <ServiceUser$ read_only$ data_path$={p.service_user$}/>
-            </Detail1$>
-            <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <Invalid$ data_path$={p.invalid$}/>
-            <Service$ data_path$={p.service$}/>
-            </Detail2$>
-            <Detail3$ horizontal_stretch$ >
-            <DefaultEnterprise$ data_path$={p.default_enterprise$}/>
-            <DefaultOrganization$ data_path$={p.default_organization$}/>
-            </Detail3$>
-            <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <DefaultDepartment$ data_path$={p.default_department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.default_enterprise$,change_mode$:"DontChange"}]}/>
-            <DefaultWarehouse$ data_path$={p.default_warehouse$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_warehouse,path$:path<typeof rest_warehouse>().owner$}},source$:p.default_enterprise$,change_mode$:"DontChange"}]}/>
-            </Detail4$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <DatabaseUser$ read_only$ data_path$={p.database_user$} horizontal_stretch$ auto_max_width$={false}/>
+                    <ServiceUser$ read_only$ data_path$={p.service_user$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Invalid$ data_path$={p.invalid$}/>
+                    <Service$ data_path$={p.service$}/>
+                </Detail2$>
+                <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <DefaultEnterprise$ data_path$={p.default_enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+                    <DefaultOrganization$ data_path$={p.default_organization$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail3$>
+                <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <DefaultDepartment$ data_path$={p.default_department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.default_enterprise$,change_mode$:"DontChange"}]}/>
+                    <DefaultWarehouse$ data_path$={p.default_warehouse$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_warehouse,path$:path<typeof rest_warehouse>().owner$}},source$:p.default_enterprise$,change_mode$:"DontChange"}]}/>
+                </Detail4$>
+            </DetailFields$>
             </DetailsPage$>
             <ContactsPage$ title$="Contacts" vertical_stretch$ horizontal_stretch$ >
             <Contacts$ data_path$={p.contacts$} use_alternation_row_color$ height_in_table_rows$={5} >

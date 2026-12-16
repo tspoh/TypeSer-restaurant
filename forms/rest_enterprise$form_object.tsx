@@ -4,7 +4,7 @@ import type {FForm} from "typeser/ui";
 import {isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_group_usual, sys_ui_f_button, sys_ui_f_group_page, sys_ui_f_table_view, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_column_edit_mode} from "typeser/ui-enums";
+import {ui_enum_column_edit_mode, ui_enum_child_form_items_group, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
 import {records} from "../shared-ui/records";
@@ -30,6 +30,7 @@ export interface rest_enterprise$form_object extends rest_enterprise {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, DepartmentRelatedBar$, WarehouseRelatedBar$, LegalProfileRelatedBar$, OrganizationsBar$}=items(sys_ui_f_group_command_bar)
     const {Description$, Code$, OrganizationsOrganization$, OrganizationsDivision$, PhysicalAddress$, Prefix$}=items(sys_ui_f_field_input)
     const {Header1$, Detail1$}=items(sys_ui_f_group_usual)
@@ -58,16 +59,20 @@ function FormJSX(f: FForm<Form>) {
     f.use$(p.ref$)(syncLegalProfileRelated)
     return <Form$ auto_fill_check$>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        <Code$ data_path$={p.code$}/>
-        </Header1$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+                <Code$ data_path$={p.code$}/>
+            </Header1$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <PhysicalAddress$ data_path$={p.physical_address$}/>
-            <Prefix$ data_path$={p.prefix$}/>
-            </Detail1$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <PhysicalAddress$ data_path$={p.physical_address$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Prefix$ data_path$={p.prefix$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+            </DetailFields$>
             </DetailsPage$>
             <DepartmentRelatedPage$ title$="Departments" vertical_stretch$ horizontal_stretch$ >
 

@@ -5,7 +5,7 @@ import type {attr_tree_wrapper} from "typeser/tree-wrappers";
 import {type Ref, isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {sys_ui_f_button, sys_ui_f_field, sys_ui_f_field_input, sys_ui_f_field_period, sys_ui_f_group_command_bar, sys_ui_f_group_usual, sys_ui_f_tree_view} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_row_actions_show_type} from "typeser/ui-enums";
+import {ui_enum_child_form_items_group, ui_enum_row_actions_show_type, ui_enum_form_item_title_location} from "typeser/ui-enums";
 import {Decoration} from "typeser/ui/decoration";
 import {type DynamicViewResultRow, md_dynamic_view, q_dynamic_list_key_type, q_dynamic_query_language} from "src/platform/query/dynamic-view";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
@@ -82,7 +82,7 @@ export class rest_sales_journal extends md_form {
     declare details$: md_dynamic_view<DynamicViewResultRow<ReturnType<typeof details$>>>
     static spec_$: MdModelClassSpec<Form> = {
         static$: () => ({render_form_$: FormJSX} as const satisfies SpecStatic<Form>),
-        staticFieldValues$: () => ({code$: 525, description$: "Sales journal", route_path$: "sales-journal", include_in_interface$: sys_include_in_interface.yes$, sub_system$: rest_subsystems.sales$, sites$: [app_site.app$]} as const satisfies SpecStaticValues<Form>),
+        staticFieldValues$: () => ({code$: 525, description$: "Sales journal", route_path$: "sales-journal", include_in_interface$: sys_include_in_interface.yes$, sub_system$: rest_subsystems.sales_documents$, sites$: [app_site.app$]} as const satisfies SpecStaticValues<Form>),
         instanceFields$: () => ({
             period$: {role: attr_unknown, type: null, code$: 1, description$: "Period"},
             enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, description$: "Enterprise"},
@@ -131,7 +131,7 @@ function FormJSX(f:FForm<Form>) {
     apply()
     f.use$(p.period$,p.enterprise$)(()=>void refresh())
     return <Form$ title$="Sales journal" auto_title$={false}>
-        <Filters$ group$={ui_enum_child_form_items_group.horizontal_if_possible$}>
+        <Filters$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$ group$={ui_enum_child_form_items_group.horizontal_if_possible$}>
             <Period$ data_path$={p.period$} title$="Period" empty_caption$="All time"/>
             <EnterpriseFilter$ data_path$={p.enterprise$} title$="Enterprise" />
         </Filters$>

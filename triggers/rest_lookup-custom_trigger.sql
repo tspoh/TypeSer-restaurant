@@ -15,6 +15,14 @@ DECLARE q jsonb:=input_value.request$::jsonb; data jsonb; rec uuid:=rest_id(q,'r
     party uuid:=rest_id(q,'partner'); src uuid:=rest_id(q,'basis'); skus uuid[]; stop_id uuid; return_currency uuid; banquet jsonb;
 BEGIN
     IF result.failed THEN RETURN; END IF;
+    -- A document author is a business profile, never an inferred access grant.
+    IF q->>'action'='author' THEN
+        SELECT CASE WHEN count(*)=1 THEN jsonb_agg(jsonb_build_object('id',ref$))::text ELSE '[]' END
+        INTO output_value.answer$ FROM rest_user
+        WHERE database_user$=subject AND NOT (is_deleted$ OR invalid$ OR service$);
+        output_value.request$:='';
+        RETURN;
+    END IF;
     IF q->>'action'='entities' THEN
         SELECT coalesce(jsonb_agg(jsonb_build_object('id',o.ref$,'title',o.description$)
                     ORDER BY o.description$,o.ref$),'[]'::jsonb)::text INTO output_value.answer$
@@ -99,10 +107,9 @@ BEGIN
         )
         SELECT jsonb_agg(jsonb_build_object('id',ref$,'date',date$,'code',code$,'kind',kind) ORDER BY date$,ref$)
         INTO data FROM sources h WHERE EXISTS (
-            SELECT FROM rest_lines(body) l
-            CROSS JOIN LATERAL (SELECT coalesce(rest_id(line,'sku$'),rest_id(line,'stock_sku$')) product) product_key
-            WHERE rest_needs_output(line) AND rest_output_reserved(h.ref$,rest_id(line,'line_key$'),product,NULL)
-                < rest_qty(product,rest_id(line,'uom$'),(line->>'quantity$')::numeric)
+            SELECT FROM rest_demand(body) demand
+            WHERE NOT EXISTS(SELECT FROM rest_stock_cost legacy WHERE legacy.active$ AND legacy.recorder$=h.ref$)
+              AND rest_output_reserved(h.ref$,demand.product,NULL)<demand.units
         );
     WHEN 'cost' THEN
         WITH movements AS (
@@ -231,24 +238,21 @@ BEGIN
             JOIN rest_change_reason r ON r.ref$=reason$ WHERE r.predefined_name$='hiring$' AND (dep IS NULL OR department$=dep);
         END IF;
     WHEN 'supplied' THEN
-        SELECT jsonb_agg(jsonb_build_object('key',line,'qty',amount,'unit',unit)) INTO data FROM (
-            SELECT g.source_line$ line,g.quantity$ amount,g.uom$ unit FROM rest_surplus d,unnest(d.goods$) g
+        SELECT jsonb_agg(jsonb_build_object('sku',sku,'qty',amount,'unit',unit)) INTO data FROM (
+            SELECT g.sku$ sku,g.quantity$ amount,g.uom$ unit FROM rest_surplus d,unnest(d.goods$) g
             WHERE d.posted$ AND d.enterprise$=ANY(rest_enterprises(subject,false)) AND d.inventory$=src AND d.ref$ IS DISTINCT FROM rec
-            UNION ALL SELECT g.source_line$,g.quantity$,g.uom$ FROM rest_write_off d,unnest(d.goods$) g
+            UNION ALL SELECT g.sku$,-g.quantity$,g.uom$ FROM rest_write_off d,unnest(d.goods$) g
             WHERE d.posted$ AND d.enterprise$=ANY(rest_enterprises(subject,false)) AND d.inventory$=src AND d.ref$ IS DISTINCT FROM rec
         ) used;
     WHEN 'used' THEN
         SELECT jsonb_agg(line) INTO data FROM (
-            SELECT jsonb_build_object('key',g.sale_line$,'qty',g.quantity$,'unit',g.uom$,'doc',h.ref$,'output',true) line
+            SELECT jsonb_build_object('key',g.sku$,'qty',g.quantity$,'unit',g.uom$,'doc',h.ref$,'output',true) line
             FROM rest_output h,unnest(h.outputs$) g WHERE h.posted$ AND h.enterprise$=ANY(rest_enterprises(subject,false)) AND h.ref$ IS DISTINCT FROM rec AND (h.sale$=src OR h.shift$=src)
-            UNION ALL SELECT jsonb_build_object('key',a.source_line$,'series',a.series$,'qty',a.quantity$,'unit',a.uom$,'doc',h.ref$)
-            FROM rest_customer_return h,unnest(h.allocations$) a WHERE h.posted$ AND h.enterprise$=ANY(rest_enterprises(subject,false)) AND h.ref$ IS DISTINCT FROM rec AND h.sale$=src
-            UNION ALL SELECT jsonb_build_object('key',g.sale_line$,'qty',g.quantity$,'unit',g.uom$,'doc',h.ref$)
-            FROM rest_customer_return h,unnest(h.goods$) g WHERE h.posted$ AND h.enterprise$=ANY(rest_enterprises(subject,false)) AND h.ref$ IS DISTINCT FROM rec AND h.sale$=src
-              AND NOT EXISTS(SELECT FROM unnest(h.allocations$) a WHERE a.line_key$=g.line_key$)
-            UNION ALL SELECT jsonb_build_object('key',coalesce(rest_id(to_jsonb(g),'receipt_line$'),(SELECT a.source_line$ FROM unnest(h.allocations$) a WHERE a.line_key$=g.line_key$ LIMIT 1)),
-                'qty',g.book_quantity$,'unit',g.uom$,'doc',h.ref$)
-            FROM rest_supplier_return h,unnest(h.goods$) g WHERE h.posted$ AND h.enterprise$=ANY(rest_enterprises(subject,false)) AND h.ref$ IS DISTINCT FROM rec AND g.receipt$=src
+            UNION ALL SELECT jsonb_build_object('key',g.stock_sku$,'series',a.series$,
+                'qty',coalesce(a.quantity$,g.quantity$),'unit',coalesce(a.uom$,g.uom$),'doc',h.ref$,'loss',h.write_off$)
+            FROM rest_customer_return h CROSS JOIN LATERAL unnest(h.goods$) g
+            LEFT JOIN LATERAL unnest(h.allocations$) a ON a.line_key$=g.line_key$
+            WHERE h.posted$ AND h.enterprise$=ANY(rest_enterprises(subject,false)) AND h.ref$ IS DISTINCT FROM rec AND h.sale$=src
         ) u;
     WHEN 'wages' THEN
         SELECT jsonb_agg(jsonb_build_object('employee',employee$,'department',department$,'month',accrual_period$,'amount',due)) INTO data

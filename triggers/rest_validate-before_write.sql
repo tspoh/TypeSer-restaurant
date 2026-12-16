@@ -99,7 +99,8 @@ LANGUAGE sql IMMUTABLE AS $$
         CROSS JOIN LATERAL rest_rows(d,k) l
     UNION ALL SELECT 'inputs$',i,o FROM rest_rows(d,'outputs$') o CROSS JOIN LATERAL rest_rows(o,'inputs$') i
     UNION ALL SELECT 'outputs$',o,i FROM rest_rows(d,'inputs$') i CROSS JOIN LATERAL rest_rows(i,'outputs$') o
-    UNION ALL SELECT 'lines$',l,c FROM rest_rows(d,'operations$') c CROSS JOIN LATERAL rest_rows(c,'lines$') l
+    UNION ALL SELECT 'lines$',l,c||jsonb_build_object('check_index',n)
+        FROM rest_rows(d,'operations$') WITH ORDINALITY checks(c,n) CROSS JOIN LATERAL rest_rows(c,'lines$') l
 $$;
 
 CREATE OR REPLACE FUNCTION rest_check_money(kind text,d jsonb) RETURNS void LANGUAGE plpgsql AS $$
@@ -131,8 +132,11 @@ BEGIN
             location:=format('%s goods %s',d->>'code$',l->>'line_key$');
             n:=round((l->>'quantity$')::numeric*(l->>'gross_price$')::numeric,2)-coalesce((l->>'discount_amount$')::numeric,0);
             IF rest_id(l,'component_of$') IS NOT NULL THEN n:=0; END IF;
-            -- A partial customer return is checked against cumulative original amounts under the sale lock.
+            -- A copied sale may include a discount. Its refund carries its own net and gross amounts.
             IF kind='rest_customer_return' THEN
+                IF (l->>'gross_total$')::numeric IS DISTINCT FROM (l->>'net_total$')::numeric+(l->>'vat$')::numeric THEN
+                    PERFORM a_raise_error(location||' VAT mismatch');
+                END IF;
                 due:=due+(l->>'gross_total$')::numeric;
                 CONTINUE;
             END IF;
@@ -391,17 +395,6 @@ BEGIN
     IF kind IN ('rest_transfer','rest_supplier_return') THEN
         PERFORM rest_check_receipts(kind,d);
     END IF;
-    IF kind='rest_shift' THEN
-        FOR r IN SELECT op,n FROM rest_rows(d,'operations$') WITH ORDINALITY checks(op,n) LOOP
-            k:=rest_id(r.op,'line_key$');
-            IF k IS NULL OR k=ANY(seen) THEN
-                PERFORM a_raise_error(format('Shift check %s (%s): %s operation key',r.n,
-                    coalesce(nullif(r.op->>'operation_number$',''),'unnumbered'),
-                    CASE WHEN k IS NULL THEN 'missing' ELSE 'duplicate' END));
-            END IF;
-            seen:=array_append(seen,k);
-        END LOOP;
-    END IF;
     IF posting AND d ? 'allocations$' AND NOT EXISTS(SELECT FROM rest_lines(d)) AND
         NOT (kind='rest_opening' AND rest_id(d,'operation$') IS NOT NULL) THEN PERFORM a_raise_error(kind||': no stock lines'); END IF;
     FOR r IN SELECT * FROM rest_lines(d) LOOP
@@ -411,7 +404,7 @@ BEGIN
         k:=rest_id(r.line,'line_key$');
         IF r.line ? 'line_key$' THEN
             IF k IS NULL OR rows_by_key ? k::text THEN PERFORM a_raise_error(location||': missing or duplicate key'); END IF;
-            rows_by_key:=rows_by_key||jsonb_build_object(k::text,jsonb_build_object('section',r.section,'sku',sku,'op',rest_id(r.container,'line_key$'),
+            rows_by_key:=rows_by_key||jsonb_build_object(k::text,jsonb_build_object('section',r.section,'sku',sku,'op',r.container->>'check_index',
                 'component',rest_id(r.line,'component_of$')));
         END IF;
         IF sku IS NOT NULL AND NOT EXISTS(SELECT FROM rest_sku WHERE ref$=sku AND NOT is_group$ AND NOT is_deleted$) THEN
@@ -435,7 +428,7 @@ BEGIN
     END LOOP;
     FOR r IN SELECT * FROM rest_lines(d) WHERE rest_id(line,'component_of$') IS NOT NULL LOOP
         child:=rest_id(r.line,'component_of$');
-        IF NOT (rows_by_key ? child::text) OR rows_by_key->child::text->>'op' IS DISTINCT FROM rest_id(r.container,'line_key$')::text
+        IF NOT (rows_by_key ? child::text) OR rows_by_key->child::text->>'op' IS DISTINCT FROM (r.container->>'check_index')
            OR rows_by_key->child::text->>'component' IS NOT NULL
         THEN PERFORM a_raise_error(kind||': invalid component_of or foreign check'); END IF;
     END LOOP;
@@ -452,7 +445,7 @@ BEGIN
                 INTO STRICT location
                 FROM (SELECT d AS doc) header
                 LEFT JOIN LATERAL rest_rows(d,'operations$') WITH ORDINALITY op(data,n)
-                    ON rest_id(op.data,'line_key$')=(p->>'op')::uuid
+                    ON op.n=(p->>'op')::bigint
                 CROSS JOIN LATERAL rest_rows(coalesce(op.data,header.doc),p->>'section') WITH ORDINALITY g(item,n)
                 WHERE rest_id(g.item,'line_key$')=k;
             PERFORM a_raise_error(location||': remove allocations from the component');

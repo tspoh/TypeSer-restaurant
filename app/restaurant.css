@@ -1,0 +1,198 @@
+/* Restaurant uses the same surfaces for generated forms, authored forms and pickers.
+   Keep the platform's theme switch, focus model and measured grid heights. */
+html:root {
+    font-family: Tahoma, "Segoe UI", sans-serif;
+    font-size: 14px;
+    --v-bg: light-dark(#f2eed9, #262724);
+    --v-bg-base: light-dark(#fbf9ed, #30312d);
+    --v-text-color: light-dark(#302d23, #f2efdf);
+    --v-border-color: light-dark(#c1b99b, #676759);
+    --v-t-bg: light-dark(#fff, #21231f);
+    --v-tb: 1px solid light-dark(#e7e4d9, #41433a);
+    --header-bg: light-dark(#f3efd8, #424337);
+    --v-button-bg: light-dark(#f5f1de, #424338);
+    --v-button-hover-bg: light-dark(#fff0b0, #625537);
+    --v-button-default-bg: light-dark(#ffe295, #826223);
+    --v-button-default-hover-bg: light-dark(#ffd46a, #956d1b);
+    --v-button-default-border: light-dark(#bb8328, #dfaf54);
+    --v-bg-active: light-dark(#ffedb4, #5c5032);
+    --v-bg-impotant: light-dark(#fff1bd, #604e22);
+    --v-row-active-bg: light-dark(#ffdb7b, #947435);
+    --v-row-active-color: light-dark(#272313, #fff9de);
+    --v-focus-color: light-dark(#99701c, #f3c35e);
+    --v-focus-shadow: 0 0 0 1px var(--v-focus-color);
+    --form-tab-padding: .38rem .85rem;
+    --rest-heading: light-dark(#875807, #ffcf74);
+    --rest-link: light-dark(#154675, #afd6ff);
+    --rest-edge: light-dark(#afa583, #82806c);
+    --rest-shine: linear-gradient(light-dark(#ffffff91, #ffffff0d), transparent);
+}
+
+/* Floating editors, selection windows and workspace tabs. */
+body section:has(> [data-form-content]) {
+    border-color: var(--rest-edge);
+    border-radius: .32rem;
+    box-shadow: 0 .6rem 1.8rem #18140930, 0 1px 3px #18140926;
+}
+
+body section:has(> [data-form-content]) > header {
+    padding: .32rem .65rem;
+    background: var(--rest-shine), var(--v-bg);
+    color: var(--rest-heading);
+    font-size: 1.12rem;
+}
+
+[data-form-content] :is(h1, h2, h3),
+[data-separation] > :is(button, div):first-child:not(:only-child) {
+    color: var(--rest-heading);
+}
+
+[data-form-host] [role="tablist"] > button[role="tab"] {
+    border-radius: .3rem .3rem 0 0;
+    color: var(--v-text-color);
+    background-image: var(--rest-shine);
+}
+
+[data-form-host] [role="tablist"] > button[aria-selected="true"] {
+    box-shadow: inset 0 2px var(--v-button-default-border);
+    background-color: var(--v-bg-base);
+    color: var(--rest-heading);
+}
+
+/* Only command bars, not field buttons, menus, sort handles or row editors. */
+[data-form-host] [aria-label="Form commands"] button {
+    border-radius: .2rem;
+    background-image: var(--rest-shine);
+}
+
+[data-form-host] [aria-label="Form commands"] button[data-default]:enabled {
+    color: light-dark(#422c0b, #fff8e8);
+    background-color: var(--v-button-default-bg);
+    border-color: var(--v-button-default-border);
+}
+
+[data-form-host] [aria-label="Form commands"] button[data-default]:enabled:hover {
+    background-color: var(--v-button-default-hover-bg);
+}
+
+[data-form-content] :is(input, textarea, select),
+[data-form-content] [data-editor-height] > span:has(> :is(input, textarea)) {
+    background-color: var(--v-t-bg);
+    border-radius: .14rem;
+}
+
+[data-form-content] [data-editor-height] > span:has(> :is(input, textarea)):not([data-active], [data-invalid]) {
+    border-color: var(--rest-edge);
+}
+
+[data-form-content] [data-editor-height] > span:has(> input[readonly]) {
+    background-color: color-mix(in srgb, var(--v-bg) 45%, var(--v-t-bg));
+}
+
+[data-form-content] [data-editor-height] input[readonly] {
+    color: var(--v-text-color);
+    background-color: transparent;
+    opacity: .9;
+}
+
+/* The renderer supplies intrinsic widths in inline styles. Paired fields need
+   equal tracks even when their source types have different string lengths.
+   Keep each field's own minimum, button reservation and caption measurement. */
+[data-form-content] div:has(> [data-title-location="left"]):not([data-form-host]) {
+    flex-wrap: wrap !important;
+    column-gap: 1rem !important;
+}
+
+/* Narrow recipe groups switch to a column. Let the renderer size them vertically. */
+@media (min-width: 1001px) {
+    [data-form-content] div:has(> [data-title-location="left"] + [data-title-location="left"])
+        > [data-title-location="left"] {
+        flex-basis: 18rem !important;
+    }
+}
+
+/* Auto-generated editors have no explicit title position. Use a single
+   caption column only for direct fields, leaving grid editors untouched. */
+@media (min-width: 700px) {
+    [data-form-content] [data-form-host] > label[data-editor-height]:not([data-title-location], [data-grid-editor], [data-markdown]):has(> span + span) {
+        grid-template-columns: min(35%, 11rem) minmax(0, 1fr);
+        align-items: center;
+        column-gap: .5rem;
+        width: 37rem !important;
+        max-width: 100% !important;
+    }
+    [data-form-content] [data-form-host] > label[data-editor-height]:not([data-title-location], [data-grid-editor], [data-markdown]):has(> span + span) > span:first-child {
+        color: var(--v-text-color);
+        white-space: normal;
+    }
+}
+
+[data-form-content] [data-title-location="left"] > span:first-child {
+    color: var(--v-text-color);
+}
+
+[data-form-content] [data-title-location="left"] > span:first-child::after {
+    content: ":";
+}
+
+[data-form-content] [data-form-host] > [role="status"]:has(> strong:only-child) {
+    padding: .15rem .5rem;
+    border-inline-start: .22rem solid var(--v-button-default-border);
+    background: var(--v-bg);
+    color: var(--rest-heading);
+}
+
+[data-form-content] [data-field-buttons] > button {
+    background-image: var(--rest-shine);
+    min-width: 1.6rem;
+    padding: .17rem;
+}
+
+[data-form-content] table {
+    font-variant-numeric: tabular-nums;
+}
+
+[data-form-content] table thead th {
+    background: var(--rest-shine), var(--header-bg);
+}
+
+[data-form-content] table tbody tr[aria-rowindex]:not([aria-selected="true"]):hover {
+    background-color: color-mix(in srgb, var(--v-bg-active) 48%, var(--v-t-bg));
+}
+
+[data-form-host] table[aria-label="Application navigation"] {
+    --v-tb: 1px solid transparent;
+    --v-t-bg: var(--v-bg);
+}
+
+/* The tree owns the common row height. Only group labels change typography. */
+[data-form-host] table[aria-label="Application navigation"] tr[aria-expanded] td span {
+    font-family: Roboto, "Segoe UI", sans-serif;
+    font-weight: 500;
+    color: light-dark(#625c4c, #d3d1c4);
+}
+
+[data-form-host] table[aria-label="Application navigation"] tr[aria-expanded][aria-level="1"] td span {
+    font-size: 1.07rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: var(--rest-heading);
+}
+
+[data-form-host] table[aria-label="Application navigation"] tr[aria-expanded][aria-level="1"] td span > svg {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+[data-form-host] table[aria-label="Application navigation"] tr[aria-expanded][aria-selected="true"] td span {
+    color: var(--v-row-active-color);
+}
+
+[data-form-host] table[aria-label="Application navigation"] a {
+    color: var(--rest-link);
+}
+
+@media (pointer: coarse) {
+    html:root { font-size: 16px; --form-tab-padding: .7rem 1rem; }
+    [data-form-content] [data-field-buttons] > button { min-width: 2.5rem; }
+}

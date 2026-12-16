@@ -1,3 +1,7 @@
+import * as application from "../md";
+import {keyNames$} from "src/platform/core/key-names";
+import {afterRowEdit, documentEdits} from "../shared-ui/document";
+import {ui_enum_row_actions_show_type, ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_form_item_title_location, ui_enum_usual_group_representation, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import {md_form, sys_include_in_interface} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues} from "typeser/types";
 import type {FForm} from "typeser/ui";
@@ -5,12 +9,10 @@ import {sameRef$, isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {path} from "typeser/metadata/path";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_button, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
-import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
-import {records, preview, profileDefaults} from "../shared-ui/records";
-import {available, money} from "../shared-ui/cost";
+import {records} from "../shared-ui/records";
+import {available} from "../shared-ui/cost";
 import {rest_hiring, app_site, rest_department, rest_attachment, rest_attachment_owner} from "../md";
 
 // auto code here:
@@ -33,57 +35,77 @@ export interface rest_hiring$form_object extends rest_hiring {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {Accept$, Save$, Post$}=items(sys_ui_f_button)
+    const edits=documentEdits(f,application)
+    const rowEdit=afterRowEdit()
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, EmployeesBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
     const {Code$, Date$, Enterprise$, Partner$, Department$, EmployeesPerson$, EmployeesPosition$}=items(sys_ui_f_field_input)
     const {EmployeesHourlyRate$, EmployeesSalary$, EmployeesEmployeeNumber$, EmployeesBonusScale$, HireDate$, Person$, Author$}=items(sys_ui_f_field_input)
     const {Editor$, Comment$}=items(sys_ui_f_field_input)
     const {Posted$, ExternalStaff$}=items(sys_ui_f_field_check_box)
     const {Header1$, Header2$, Detail1$, Extra1$, Extra2$}=items(sys_ui_f_group_usual)
-    const {Rates$, AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
+    const {AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
     const {Employees$}=items(sys_ui_f_table_view<typeof f.employees$>)
-    const {EmployeesPage$, DetailsPage$, AdditionalPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
+    const {EmployeesPage$, DetailsPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
     const {AttachmentRelated$}=items(sys_ui_f_dynamic_view)
     const {Pages$}=items(sys_ui_f_group_pages)
     function employer(){Partner$.visible$=f.external_staff$}
     employer()
     f.use$(p.external_staff$)(employer)
+    function positionChanged(){
+        const row=Employees$.current_data$
+        if(!row||isEmptyRef$(row.position$))return
+        const position=row.position$,salary=row.salary$,rate=row.hourly_rate$
+        void edits.run("Position",async()=>{
+            const terms=await position.get_object_$().then(available)
+            if(f.lifetime_signal_$.aborted||![...f.employees$].includes(row)||!sameRef$(row.position$,position))return
+            if(row.salary$===salary)row.salary$=terms.salary$
+            if(row.hourly_rate$===rate)row.hourly_rate$=terms.rate$
+        })
+    }
     const syncAttachmentRelated=()=>{
         AttachmentRelatedPage$.visible$=!isEmptyRef$(rest_hiring.getRef$(f.parameters$.main$.ref$.ref_guid_$))
         if(AttachmentRelatedPage$.visible$) AttachmentRelated$.data_path$=records(rest_attachment,rest_attachment.fields_$.owner$,rest_hiring.getRef$(f.parameters$.main$.ref$.ref_guid_$))
     }
     syncAttachmentRelated()
     f.use$(p.ref$)(syncAttachmentRelated)
-    const {Profile$}=items(sys_ui_f_button)
-    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
-    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
+    const applyAuthor=edits.author({target:f,fields:{department:true,organization:false,warehouse:false,source:false}})
     return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        if(!await edits.finish()){event.report_error_$(p.code$,"Check the changed fields before saving.");return}
         if(f.external_staff$&&isEmptyRef$(f.partner$))event.report_error_$(p.partner$,"Choose employer.")
         if(!isEmptyRef$(f.department$)&&!isEmptyRef$(f.enterprise$)&&!sameRef$((await f.department$.get_object_$().then(available)).owner$,f.enterprise$))event.report_error_$(p.department$,"Different enterprise.")
     }}>
-        <Commands$>
-            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:true,organization:false,warehouse:false,source:false}))}/>
-            <Rates$ command$={formCommand$("Position terms", async()=>{
-            const r=Employees$.current_data$
-            if(!r||isEmptyRef$(r.position$))throw Error("Select a position.")
-            const pos=await r.position$.get_object_$().then(available)
-            await preview(f,"Apply terms?",["Salary "+money(pos.salary$),"Hourly "+money(pos.rate$)],()=>{r.salary$=pos.salary$;r.hourly_rate$=pos.rate$;f.modified$=true})
-        })}/></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Code$ data_path$={p.code$}/>
-        <Date$ data_path$={p.date$}/>
-        <Enterprise$ data_path$={p.enterprise$}/>
-        </Header1$>
-        <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-        <Partner$ data_path$={p.partner$}/>
-        <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
-        <Posted$ data_path$={p.posted$} read_only$/>
-        </Header2$>
+        <Commands$ all_actions_text$="More">
+            <Accept$ command_source$={Form$} standard_command_key$={keyNames$.accept_object$} default_button$/>
+            <Save$ command_source$={Form$} standard_command_key$={keyNames$.save_object$}/>
+            <Post$ command_source$={Form$} standard_command_key$={keyNames$.post_object$}/>
+        </Commands$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Code$ data_path$={p.code$} title$="Number"/>
+                <Date$ data_path$={p.date$} width$={20}/>
+                <Enterprise$ data_path$={p.enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Partner$ data_path$={p.partner$} horizontal_stretch$ auto_max_width$={false}/>
+                <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]} horizontal_stretch$ auto_max_width$={false}/>
+                <Posted$ data_path$={p.posted$} read_only$/>
+            </Header2$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <EmployeesPage$ title$="Employees" vertical_stretch$ horizontal_stretch$ >
-            <Employees$ data_path$={p.employees$} use_alternation_row_color$ height_in_table_rows$={8} >
+            <Employees$ data_path$={p.employees$} on_row_editor_open$={()=>{
+                const row=Employees$.current_data$
+                if(!row)return
+                const position=row.position$,salary=row.salary$,rate=row.hourly_rate$
+                rowEdit.watch(()=>{
+                    if(!sameRef$(position,row.position$)&&salary===row.salary$&&rate===row.hourly_rate$)positionChanged()
+                })
+            }} on_edit_end$={rowEdit.end} use_alternation_row_color$ height_in_table_rows$={8} >
             <EmployeesBar$ command_source$={Employees$}></EmployeesBar$>
             <EmployeesPerson$ data_path$={Employees$.rowPath_$.person$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
-            <EmployeesPosition$ data_path$={Employees$.rowPath_$.position$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <EmployeesPosition$ on_change$={positionChanged} data_path$={Employees$.rowPath_$.position$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
             <EmployeesHourlyRate$ data_path$={Employees$.rowPath_$.hourly_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <EmployeesSalary$ data_path$={Employees$.rowPath_$.salary$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <EmployeesEmployeeNumber$ data_path$={Employees$.rowPath_$.employee_number$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
@@ -91,27 +113,33 @@ function FormJSX(f: FForm<Form>) {
             </Employees$>
             </EmployeesPage$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <ExternalStaff$ data_path$={p.external_staff$}/>
-            <HireDate$ data_path$={p.hire_date$}/>
-            <Person$ data_path$={p.person$}/>
-            </Detail1$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <ExternalStaff$ data_path$={p.external_staff$}/>
+                    <HireDate$ data_path$={p.hire_date$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Person$ data_path$={p.person$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+            </DetailFields$>
             </DetailsPage$>
-            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
-            <Author$ data_path$={p.author$}/>
-            <Editor$ data_path$={p.editor$}/>
-            </Extra1$>
-            <Extra2$ horizontal_stretch$ >
-            <Comment$ data_path$={p.comment$}/>
-            </Extra2$>
-            </AdditionalPage$>
             <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
-            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
-            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
-            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            <AttachmentRelated$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$
+                row_actions_show_type$={ui_enum_row_actions_show_type.dont_show$}
+                on_create_object$={draft=>{
+                    if(draft instanceof rest_attachment)draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$)
+                }}>
+                <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}>
+                    <AttachmentRelatedNew$ command_source$={AttachmentRelated$} standard_command_key$={keyNames$.add_catalog$} title$="Add"/>
+                    <AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/>
+                </AttachmentRelatedBar$>
             </AttachmentRelated$>
             </AttachmentRelatedPage$>
         </Pages$>
+        <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} child_items_width$={ui_enum_child_form_items_width.equal$} representation$={ui_enum_usual_group_representation.normal_separation$} horizontal_stretch$>
+            <Author$ on_change$={applyAuthor} data_path$={p.author$} horizontal_stretch$/>
+            <Editor$ data_path$={p.editor$} horizontal_stretch$/>
+        </Extra1$>
+        <Extra2$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
+            <Comment$ data_path$={p.comment$} horizontal_stretch$ auto_max_width$={false}/>
+        </Extra2$>
     </Form$>
 }

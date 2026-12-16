@@ -1,4 +1,4 @@
-import {sys_standard_period} from "src/platform/ui/field/field-period/standard-period";
+import {sys_standard_period, sys_standard_period_variant} from "src/platform/ui/field/field-period/standard-period";
 import {attr_dynamic_view, attr_ref, attr_ref_union, attr_scalar, attr_tree, attr_unknown, md_form, sys_include_in_interface, sys_integer, sys_string, sys_timestamp} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues, SpecFields, RU} from "typeser/types";
 import type {FForm} from "typeser/ui";
@@ -6,7 +6,7 @@ import type {attr_tree_wrapper} from "typeser/tree-wrappers";
 import {type Ref, isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {sys_ui_f_button, sys_ui_f_field, sys_ui_f_field_input, sys_ui_f_field_period, sys_ui_f_group_command_bar, sys_ui_f_group_usual, sys_ui_f_tree_view} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_row_actions_show_type} from "typeser/ui-enums";
+import {ui_enum_child_form_items_group, ui_enum_row_actions_show_type, ui_enum_form_item_title_location} from "typeser/ui-enums";
 import {Decoration} from "typeser/ui/decoration";
 import {type DynamicViewResultRow, md_dynamic_view, q_dynamic_list_key_type, q_dynamic_query_language} from "src/platform/query/dynamic-view";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
@@ -14,7 +14,7 @@ import {keyNames$} from "src/platform/core/key-names";
 import {openReferenceObject$, referenceWindow$} from "src/platform/ui/form/reference-tools";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
 import {app_site, rest_subsystems, rest_decimal_6, rest_enterprise, rest_recipe, rest_report_document, rest_report_node, rest_report_request, rest_report_variant, rest_sku, rest_uom, rest_warehouse, rest_active_recipe} from "../md";
-import {printDetails, allTime, interval, reportController, describe, margin, type Drill} from "../shared-ui/reports";
+import {printDetails, interval, reportController, describe, margin, type Drill} from "../shared-ui/reports";
 
 // auto code here:
 /*<<MD*/
@@ -89,7 +89,7 @@ export class rest_recipe_costs extends md_form {
     declare details$: md_dynamic_view<DynamicViewResultRow<ReturnType<typeof details$>>>
     static spec_$: MdModelClassSpec<Form> = {
         static$: () => ({render_form_$: FormJSX} as const satisfies SpecStatic<Form>),
-        staticFieldValues$: () => ({code$: 540, description$: "Recipe estimates · shared stock and supplier prices", route_path$: "recipe-costs", include_in_interface$: sys_include_in_interface.yes$, sub_system$: rest_subsystems.production$, sites$: [app_site.app$]} as const satisfies SpecStaticValues<Form>),
+        staticFieldValues$: () => ({code$: 540, description$: "Recipe estimates · shared stock and supplier prices", route_path$: "recipe-costs", include_in_interface$: sys_include_in_interface.yes$, sub_system$: rest_subsystems.production_reports$, sites$: [app_site.app$]} as const satisfies SpecStaticValues<Form>),
         instanceFields$: () => ({
             period$: {role: attr_unknown, type: null, code$: 1, description$: "Period"},
             enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, description$: "Enterprise"},
@@ -120,12 +120,19 @@ function FormJSX(f:FForm<Form>) {
     const {Source$, Document$, Line$, Moment$, Enterprise$, Sku$, Ingredient$, Units$, Sold$, YieldQty$, Status$, Average$, Cost$}=items(sys_ui_f_field)
     const {NodeCaption$, NodeStock$, NodeCost$, Margin$}=items(sys_ui_f_field)
     const pinned=f.parameters$.drill
-    f.period$=pinned?.period ?? f.parameters$.period ?? allTime()
+    const today=()=>sys_standard_period.adjust_value$({variant$:sys_standard_period_variant.today$})
+    f.period$=pinned?.period ?? f.parameters$.period ?? today()
     f.enterprise$=pinned?.request.enterprise$ ?? f.parameters$.enterprise ?? f.enterprise$
     f.variant$=pinned?.request.variant$ ?? rest_report_variant.getRef$(rest_report_variant.recipe$.ref$.ref_guid_$)
     f.sku$ = pinned?.request.sku$ ?? f.parameters$.sku ?? f.sku$
     f.warehouse$ = pinned?.request.warehouse$ ?? f.parameters$.warehouse ?? f.warehouse$
-    const request=()=>rest_report_request.adjust_value$({...interval(f.period$),enterprise$:f.enterprise$,variant$:f.variant$,sku$: f.sku$, warehouse$: f.warehouse$})
+    const request=()=>{
+        const range=interval(f.period$)
+        if(range.until$.getUTCFullYear()===9999)range.until$=interval(today()).until$
+        if(range.since$.getUTCFullYear()===1||range.since$.toISOString().slice(0,10)===range.until$.toISOString().slice(0,10))
+            range.since$=range.until$
+        return rest_report_request.adjust_value$({...range,enterprise$:f.enterprise$,variant$:f.variant$,sku$:f.sku$,warehouse$:f.warehouse$})
+    }
     const control=reportController(f,Tree$,List$,Notice$,Totals$,request,(node,q)=>{
         f.details$.set_parameter$("enterprise",q.enterprise$)
         f.details$.set_parameter$("since",q.since$)
@@ -169,8 +176,8 @@ function FormJSX(f:FForm<Form>) {
     }
     void control.generate()
     return <Form$ title$={pinned?"Details":"Recipe estimates · shared stock and supplier prices"} auto_title$={false}>
-        <Filters$ visible$={!pinned} group$={ui_enum_child_form_items_group.horizontal_if_possible$}>
-            <Period$ data_path$={p.period$} title$="Period" empty_caption$="All time"/>
+        <Filters$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$ visible$={!pinned} group$={ui_enum_child_form_items_group.horizontal_if_possible$}>
+            <Period$ data_path$={p.period$} title$="Period" empty_caption$="Today"/>
             <EnterpriseFilter$ data_path$={p.enterprise$} title$="Enterprise" />
             <SkuFilter$ data_path$={p.sku$} title$="SKU" />
             <WarehouseFilter$ data_path$={p.warehouse$} title$="Warehouse" />
