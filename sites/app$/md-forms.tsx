@@ -1,5 +1,6 @@
 /*<<MD*/
 import {rest_home} from "./forms/rest_home";
+import {rest_demo_data} from "./forms/rest_demo_data";
 import {rest_series_path} from "./forms/rest_series_path";
 import {rest_recipe_costs} from "./forms/rest_recipe_costs";
 import {rest_staff_inspections} from "./forms/rest_staff_inspections";
@@ -44,9 +45,11 @@ import {rest_cash_plan$form_object} from "./forms/rest_cash_plan$form_object";
 import {rest_profit_plan$form_object} from "./forms/rest_profit_plan$form_object";
 import {rest_supplier_prices$form_object} from "./forms/rest_supplier_prices$form_object";
 import {rest_hiring$form_object} from "./forms/rest_hiring$form_object";
+import {rest_inspection$form_object} from "./forms/rest_inspection$form_object";
 import {rest_timesheet$form_object} from "./forms/rest_timesheet$form_object";
 import {rest_recipe$form_object} from "./forms/rest_recipe$form_object";
 import {rest_recipe$form_list} from "./forms/rest_recipe$form_list";
+import {rest_dismissal$form_object} from "./forms/rest_dismissal$form_object";
 import {rest_expense_report$form_object} from "./forms/rest_expense_report$form_object";
 import {rest_output$form_object} from "./forms/rest_output$form_object";
 import {rest_preparation$form_object} from "./forms/rest_preparation$form_object";
@@ -69,6 +72,7 @@ import {rest_write_off$form_object} from "./forms/rest_write_off$form_object";
 
 export const forms = [
     rest_home,
+    rest_demo_data,
     rest_series_path,
     rest_recipe_costs,
     rest_staff_inspections,
@@ -113,9 +117,11 @@ export const forms = [
     rest_profit_plan$form_object,
     rest_supplier_prices$form_object,
     rest_hiring$form_object,
+    rest_inspection$form_object,
     rest_timesheet$form_object,
     rest_recipe$form_object,
     rest_recipe$form_list,
+    rest_dismissal$form_object,
     rest_expense_report$form_object,
     rest_output$form_object,
     rest_preparation$form_object,

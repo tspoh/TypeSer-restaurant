@@ -1,3 +1,4 @@
+import {ui_enum_child_form_items_group, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {FForm} from "typeser/ui";
 import {md_form, sys_include_in_interface} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues} from "typeser/types";
@@ -25,6 +26,7 @@ export interface rest_series$form_object extends rest_series {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$}=items(sys_ui_f_group_command_bar)
     const {Description$, Code$, Owner$, ProducedAt$, ExpiresAt$, SupplierNumber$}=items(sys_ui_f_field_input)
     const {Header1$, Detail1$, Detail2$}=items(sys_ui_f_group_usual)
@@ -34,20 +36,24 @@ function FormJSX(f: FForm<Form>) {
         if(f.expires_at$<=f.produced_at$)event.report_error_$(p.expires_at$,"Expiry must follow production.")
     }}>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        <Code$ data_path$={p.code$}/>
-        <Owner$ data_path$={p.owner$}/>
-        </Header1$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+                <Code$ data_path$={p.code$}/>
+                <Owner$ data_path$={p.owner$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <ProducedAt$ data_path$={p.produced_at$}/>
-            <ExpiresAt$ data_path$={p.expires_at$}/>
-            </Detail1$>
-            <Detail2$ horizontal_stretch$ >
-            <SupplierNumber$ data_path$={p.supplier_number$}/>
-            </Detail2$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <ProducedAt$ data_path$={p.produced_at$} horizontal_stretch$ auto_max_width$={false}/>
+                    <ExpiresAt$ data_path$={p.expires_at$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <SupplierNumber$ data_path$={p.supplier_number$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+            </DetailFields$>
             </DetailsPage$>
         </Pages$>
     </Form$>

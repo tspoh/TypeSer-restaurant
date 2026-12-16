@@ -1,3 +1,7 @@
+import * as application from "../md";
+import {keyNames$} from "src/platform/core/key-names";
+import {documentEdits} from "../shared-ui/document";
+import {ui_enum_row_actions_show_type, ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_item_vertical_align, ui_enum_form_item_title_location, ui_enum_usual_group_behavior, ui_enum_usual_group_representation, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {FForm} from "typeser/ui";
 import {md_form, sys_include_in_interface, attr_ref, attr_scalar, attr_tree, sys_integer, sys_bool, sys_data_time} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues, SpecFields} from "typeser/types";
@@ -7,17 +11,15 @@ import {formCommand$} from "typeser/commands";
 import {errorMessage$} from "typeser/utils";
 import {path} from "typeser/metadata/path";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_button, sys_ui_f_group_page, sys_ui_f_tree_view, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_item_vertical_align, ui_enum_form_item_title_location, ui_enum_usual_group_behavior} from "typeser/ui-enums";
 import {Decoration} from "typeser/ui/decoration";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
-import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
 import {openReferenceObject$} from "src/platform/ui/form/reference-tools";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
 import {records, preview, metrics, type EstimateRequest} from "../shared-ui/records";
 import {available, calculate, type Node, type Choice, makeReader, compatible, money, losses, summary, difference} from "../shared-ui/cost";
 import {rest_recipe, rest_sku_type, app_site, rest_uom, rest_receipt, rest_supplier_prices, rest_preparation, rest_enterprise, rest_warehouse, rest_quantity, rest_amount, rest_norm, rest_production_part, rest_stock_section, rest_partner_sku, rest_attachment, rest_attachment_owner} from "../md";
+import {suggestUnits} from "../shared-ui/lines";
 
-import {suggestUnits} from "../shared-ui/lines"
 
 // auto code here:
 /*<<MD*/
@@ -71,6 +73,10 @@ export interface rest_recipe$form_object extends rest_recipe {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {Accept$, Save$, Post$}=items(sys_ui_f_button)
+    const {IngredientsAdd$}=items(sys_ui_f_button)
+    const edits=documentEdits(f,application)
+    const {DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, IngredientsBar$, RecipeRelatedBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
     const {Code$, Date$, Sku$, Uom$, InputNorm$, InputWeight$, IngredientsSku$}=items(sys_ui_f_field_input)
     const {IngredientsUom$, IngredientsQuantity$, IngredientsProcessingOne$, IngredientsNetWeight$, IngredientsProcessingTwo$, IngredientsYieldQuantity$, IngredientsYieldWeight$}=items(sys_ui_f_field_input)
@@ -88,7 +94,7 @@ function FormJSX(f: FForm<Form>) {
     const {Weigh$, CopyWeight$, ShowBranch$, SetPurchase$, SetPriceList$, SetPreparation$, SetSourceRecipe$}=items(sys_ui_f_button)
     const {SetManual$, OpenSource$, ClearChoice$, Remember$, Compare$, Other$, RecipeRelatedOpen$}=items(sys_ui_f_button)
     const {AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
-    const {CompositionPage$, EstimatePage$, ComparePage$, TechnologyPage$, RecipeRelatedPage$, DetailsPage$, AdditionalPage$}=items(sys_ui_f_group_page)
+    const {CompositionPage$, EstimatePage$, ComparePage$, TechnologyPage$, RecipeRelatedPage$, DetailsPage$}=items(sys_ui_f_group_page)
     const {AttachmentRelatedPage$}=items(sys_ui_f_group_page)
     const {CompareSelected$,TogglePreview$}=items(sys_ui_f_button)
     const {PreviewSku$,PreviewQuantity$,PreviewUnit$,PreviewAmount$,PreviewSource$}=items(sys_ui_f_field_input)
@@ -287,7 +293,9 @@ function FormJSX(f: FForm<Form>) {
     }
     syncAttachmentRelated()
     f.use$(p.ref$)(syncAttachmentRelated)
+    const applyAuthor=edits.author()
     return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        if(!await edits.finish()){event.report_error_$(p.code$,"Check the changed fields before saving.");return}
         try{compatible(f.sku$,await reader.unit(f.uom$))}catch{event.report_error_$(p.uom$,"Choose a compatible output unit.")}
         for(const row of f.ingredients$){
             if(!(row.quantity$>0))event.report_table_error_$(Ingredients$,row,IngredientsQuantity$,"Gross quantity must be positive.")
@@ -296,16 +304,20 @@ function FormJSX(f: FForm<Form>) {
         if(!(f.input_norm$>0))event.report_error_$(p.input_norm$,"Output norm must be positive.")
         for(const r of f.ingredients$)if(r.processing_one$>100||r.processing_two$>100||f.reverse_conversion$&&(r.processing_one$===100||r.processing_two$===100))event.report_table_error_$(Ingredients$,r,IngredientsProcessingOne$,"Check loss percentages.")
     }}>
-        <Commands$><TogglePreview$ command$={formCommand$("Toggle preview",()=>{QuickTree$.visible$=!QuickTree$.visible$})}/></Commands$>
+        <Commands$ all_actions_text$="More">
+            <Accept$ command_source$={Form$} standard_command_key$={keyNames$.accept_object$} default_button$/>
+            <Save$ command_source$={Form$} standard_command_key$={keyNames$.save_object$}/>
+            <Post$ command_source$={Form$} standard_command_key$={keyNames$.post_object$}/>
+        </Commands$>
         <RecipeHeader$ behavior$={small?ui_enum_usual_group_behavior.collapsible$:ui_enum_usual_group_behavior.usual$} title$="Recipe details" collapsed$={small}>
         <Header1$ group$={pairAxis} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$ >
-        <Code$ data_path$={p.code$}/>
-        <Date$ data_path$={p.date$}/>
+        <Code$ data_path$={p.code$} title$="Number"/>
+        <Date$ data_path$={p.date$} width$={20}/>
         <Posted$ data_path$={p.posted$} read_only$/>
         </Header1$>
         <Header2$ group$={pairAxis} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$ >
         <Sku$ data_path$={p.sku$} title$="SKU"/>
-        <Uom$ data_path$={p.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:p.sku$,change_mode$:"DontChange"}]} title$="Unit"/>
+        <Uom$ data_path$={p.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:p.sku$,change_mode$:"DontChange"}]} title$="Unit" horizontal_stretch$ auto_max_width$={false}/>
         <InputNorm$ data_path$={p.input_norm$} title$="Output norm"/>
         </Header2$>
         <Header3$ group$={pairAxis} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$ >
@@ -318,9 +330,12 @@ function FormJSX(f: FForm<Form>) {
             <CompositionPage$ title$="Ingredients" vertical_stretch$ horizontal_stretch$ >
             <SideBySide$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} vertical_stretch$ horizontal_stretch$>
             <Ingredients$ data_path$={p.ingredients$} use_alternation_row_color$ height_in_table_rows$={5} >
-            <IngredientsBar$ command_source$={Ingredients$}/>
-            <IngredientsSku$ data_path$={Ingredients$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="SKU"/>
-            <IngredientsUom$ data_path$={Ingredients$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:Ingredients$.rowPath_$.sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="Unit"/>
+            <IngredientsBar$ command_source$={Ingredients$}>
+                <IngredientsAdd$ command_source$={Ingredients$} standard_command_key$={keyNames$.add_row$}/>
+                <TogglePreview$ command$={formCommand$("Toggle preview",()=>{QuickTree$.visible$=!QuickTree$.visible$})}/>
+            </IngredientsBar$>
+            <IngredientsSku$ data_path$={Ingredients$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={28} title$="SKU"/>
+            <IngredientsUom$ data_path$={Ingredients$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:Ingredients$.rowPath_$.sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9} title$="Unit"/>
             <IngredientsQuantity$ data_path$={Ingredients$.rowPath_$.quantity$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11} title$="Gross"/>
             <IngredientsProcessingOne$ data_path$={Ingredients$.rowPath_$.processing_one$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11} title$="Loss 1 %"/>
             <IngredientsNetWeight$ data_path$={Ingredients$.rowPath_$.net_weight$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
@@ -425,35 +440,41 @@ function FormJSX(f: FForm<Form>) {
             </RecipeRelated$>
             </RecipeRelatedPage$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <PrintEnterprise$ data_path$={p.print_enterprise$}/>
-            <Department$ data_path$={p.department$}/>
-            <PrintOrganization$ data_path$={p.print_organization$}/>
-            </Detail1$>
-            <Detail2$ horizontal_stretch$ >
-            <PrintWarehouse$ data_path$={p.print_warehouse$}/>
-            <Estimator$ data_path$={p.estimator$}/>
-            <Supervisor$ data_path$={p.supervisor$}/>
-            </Detail2$>
-            <Detail3$ horizontal_stretch$ >
-            <PrintDate$ data_path$={p.print_date$}/>
-            </Detail3$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <PrintEnterprise$ data_path$={p.print_enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Department$ data_path$={p.department$} horizontal_stretch$ auto_max_width$={false}/>
+                    <PrintOrganization$ data_path$={p.print_organization$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <PrintWarehouse$ data_path$={p.print_warehouse$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Estimator$ data_path$={p.estimator$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Supervisor$ data_path$={p.supervisor$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+                <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <PrintDate$ data_path$={p.print_date$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail3$>
+            </DetailFields$>
             </DetailsPage$>
-            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
-            <Comment$ data_path$={p.comment$}/>
-            <Author$ data_path$={p.author$}/>
-            </Extra1$>
-            <Extra2$ horizontal_stretch$ >
-            <Editor$ data_path$={p.editor$}/>
-            </Extra2$>
-            </AdditionalPage$>
             <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
-            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
-            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
-            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            <AttachmentRelated$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$
+                row_actions_show_type$={ui_enum_row_actions_show_type.dont_show$}
+                on_create_object$={draft=>{
+                    if(draft instanceof rest_attachment)draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$)
+                }}>
+                <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}>
+                    <AttachmentRelatedNew$ command_source$={AttachmentRelated$} standard_command_key$={keyNames$.add_catalog$} title$="Add"/>
+                    <AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/>
+                </AttachmentRelatedBar$>
             </AttachmentRelated$>
             </AttachmentRelatedPage$>
         </Pages$>
+        <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} child_items_width$={ui_enum_child_form_items_width.equal$} representation$={ui_enum_usual_group_representation.normal_separation$} horizontal_stretch$>
+            <Author$ on_change$={applyAuthor} data_path$={p.author$} horizontal_stretch$/>
+            <Editor$ data_path$={p.editor$} horizontal_stretch$/>
+        </Extra1$>
+        <Extra2$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
+            <Comment$ data_path$={p.comment$} horizontal_stretch$ auto_max_width$={false}/>
+        </Extra2$>
     </Form$>
 }

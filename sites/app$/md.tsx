@@ -14,8 +14,6 @@ export class configuration extends md_metadata {
         staticFieldValues$: () => ({code$: 101, description$: "Restaurant — Restaurant"} as const satisfies SpecStaticValues<Configuration>),
         children$: () => ([
             rest_subsystems,
-            cmd_document_movements,
-            cmd_series_path,
             cmd_transfer_from_receipt,
             cmd_supplier_return_from_receipt,
             cmd_write_off_from_receipt,
@@ -44,6 +42,9 @@ export class configuration extends md_metadata {
             cmd_cash_out_from_customer_return,
             cmd_cash_in_from_supplier_return,
             cmd_preparation_from_recipe,
+            cmd_document_movements,
+            cmd_posted_cost,
+            cmd_series_path,
             rest_decimal_6,
             rest_quantity_unsigned,
             rest_quantity,
@@ -255,7 +256,6 @@ export class configuration extends md_metadata {
             rest_sale,
             rest_write_off$goods,
             rest_write_off,
-            rest_issue_method,
             rest_series_mode,
             rest_stock_section,
             rest_opening_operation,
@@ -333,37 +333,48 @@ export class configuration extends md_metadata {
 export type Rest_subsystems = typeof rest_subsystems
 export class rest_subsystems extends md_subsystem {
     declare static readonly enterprise$: rest_subsystems
+    declare static readonly enterprise_management$: rest_subsystems
+    declare static readonly enterprise_accounting$: rest_subsystems
+    declare static readonly enterprise_documents$: rest_subsystems
+    declare static readonly enterprise_settings$: rest_subsystems
     declare static readonly money$: rest_subsystems
+    declare static readonly money_catalogs$: rest_subsystems
+    declare static readonly money_documents$: rest_subsystems
+    declare static readonly money_reports$: rest_subsystems
+    declare static readonly money_registers$: rest_subsystems
     declare static readonly sales$: rest_subsystems
+    declare static readonly sales_catalogs$: rest_subsystems
+    declare static readonly sales_documents$: rest_subsystems
+    declare static readonly sales_reports$: rest_subsystems
+    declare static readonly sales_registers$: rest_subsystems
+    declare static readonly sales_orders$: rest_subsystems
     declare static readonly inventory$: rest_subsystems
+    declare static readonly inventory_catalogs$: rest_subsystems
+    declare static readonly inventory_documents$: rest_subsystems
+    declare static readonly inventory_reports$: rest_subsystems
+    declare static readonly inventory_registers$: rest_subsystems
     declare static readonly production$: rest_subsystems
+    declare static readonly production_catalogs$: rest_subsystems
+    declare static readonly production_documents$: rest_subsystems
+    declare static readonly production_reports$: rest_subsystems
+    declare static readonly production_registers$: rest_subsystems
     declare static readonly personnel$: rest_subsystems
+    declare static readonly personnel_catalogs$: rest_subsystems
+    declare static readonly personnel_documents$: rest_subsystems
+    declare static readonly personnel_reports$: rest_subsystems
+    declare static readonly personnel_registers$: rest_subsystems
     declare static readonly finance$: rest_subsystems
+    declare static readonly finance_documents$: rest_subsystems
+    declare static readonly finance_reports$: rest_subsystems
+    declare static readonly finance_registers$: rest_subsystems
     declare static readonly administration$: rest_subsystems
+    declare static readonly administration_exchange$: rest_subsystems
+    declare static readonly administration_access$: rest_subsystems
+    declare static readonly administration_content$: rest_subsystems
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 104, description$: "Restaurant sections"} as const satisfies SpecStaticValues<Rest_subsystems>),
-        values$: () => ({enterprise$: {description$: "Enterprise"}, money$: {description$: "Money"}, sales$: {description$: "Sales"}, inventory$: {description$: "Inventory"}, production$: {description$: "Production"}, personnel$: {description$: "Personnel"}, finance$: {description$: "Finance"}, administration$: {description$: "Administration"}} as const satisfies SpecValues<Rest_subsystems>),
+        values$: () => ({enterprise$: {description$: "Enterprise", picture$: "storefront-outline"}, enterprise_management$: {parent$: rest_subsystems.enterprise$, description$: "Management accounting"}, enterprise_accounting$: {parent$: rest_subsystems.enterprise$, description$: "Financial accounting"}, enterprise_documents$: {parent$: rest_subsystems.enterprise$, description$: "Documents"}, enterprise_settings$: {parent$: rest_subsystems.enterprise$, description$: "Settings"}, money$: {description$: "Money", picture$: "cash-register"}, money_catalogs$: {parent$: rest_subsystems.money$, description$: "Catalogs"}, money_documents$: {parent$: rest_subsystems.money$, description$: "Documents"}, money_reports$: {parent$: rest_subsystems.money$, description$: "Reports"}, money_registers$: {parent$: rest_subsystems.money$, description$: "Registers"}, sales$: {description$: "Sales", picture$: "cart-outline"}, sales_catalogs$: {parent$: rest_subsystems.sales$, description$: "Catalogs"}, sales_documents$: {parent$: rest_subsystems.sales$, description$: "Documents"}, sales_reports$: {parent$: rest_subsystems.sales$, description$: "Reports"}, sales_registers$: {parent$: rest_subsystems.sales$, description$: "Registers"}, sales_orders$: {parent$: rest_subsystems.sales$, description$: "Orders"}, inventory$: {description$: "Inventory", picture$: "warehouse"}, inventory_catalogs$: {parent$: rest_subsystems.inventory$, description$: "Catalogs"}, inventory_documents$: {parent$: rest_subsystems.inventory$, description$: "Documents"}, inventory_reports$: {parent$: rest_subsystems.inventory$, description$: "Reports"}, inventory_registers$: {parent$: rest_subsystems.inventory$, description$: "Registers"}, production$: {description$: "Production", picture$: "chef-hat"}, production_catalogs$: {parent$: rest_subsystems.production$, description$: "Catalogs"}, production_documents$: {parent$: rest_subsystems.production$, description$: "Documents"}, production_reports$: {parent$: rest_subsystems.production$, description$: "Reports"}, production_registers$: {parent$: rest_subsystems.production$, description$: "Registers"}, personnel$: {description$: "Personnel", picture$: "account-group-outline"}, personnel_catalogs$: {parent$: rest_subsystems.personnel$, description$: "Catalogs"}, personnel_documents$: {parent$: rest_subsystems.personnel$, description$: "Documents"}, personnel_reports$: {parent$: rest_subsystems.personnel$, description$: "Reports"}, personnel_registers$: {parent$: rest_subsystems.personnel$, description$: "Registers"}, finance$: {description$: "Finance", picture$: "chart-line"}, finance_documents$: {parent$: rest_subsystems.finance$, description$: "Documents"}, finance_reports$: {parent$: rest_subsystems.finance$, description$: "Reports"}, finance_registers$: {parent$: rest_subsystems.finance$, description$: "Registers"}, administration$: {description$: "Administration", picture$: "cog-outline"}, administration_exchange$: {parent$: rest_subsystems.administration$, description$: "Data exchange"}, administration_access$: {parent$: rest_subsystems.administration$, description$: "Application access"}, administration_content$: {parent$: rest_subsystems.administration$, description$: "Files and lists"}} as const satisfies SpecValues<Rest_subsystems>),
     } as const satisfies MdModelClassSpec<Rest_subsystems>
-}
-
-export type Cmd_document_movements = typeof cmd_document_movements
-export class cmd_document_movements extends md_command {
-    declare static readonly parameter_types$: attr_type_list_wrapper<typeof rest_transfer | typeof rest_banquet | typeof rest_menu | typeof rest_cash_plan | typeof rest_profit_plan | typeof rest_supplier_prices | typeof rest_hiring | typeof rest_inspection | typeof rest_timesheet | typeof rest_recipe | typeof rest_dismissal | typeof rest_expense_report | typeof rest_output | typeof rest_preparation | typeof rest_disassembly | typeof rest_opening | typeof rest_customer_return | typeof rest_supplier_return | typeof rest_cash_out | typeof rest_offset | typeof rest_inventory | typeof rest_shift | typeof rest_dividends | typeof rest_payroll | typeof rest_surplus | typeof rest_cash_in | typeof rest_receipt | typeof rest_service_receipt | typeof rest_sale | typeof rest_write_off>
-    declare static readonly parameter_usage_mode$: typeof sys_command_parameter_usage_mode.single_row$
-    static spec_$: any = {
-        staticFieldValues$: () => ({group$: sys_command_group.reports$, parameter_types$: [rest_transfer, rest_banquet, rest_menu, rest_cash_plan, rest_profit_plan, rest_supplier_prices, rest_hiring, rest_inspection, rest_timesheet, rest_recipe, rest_dismissal, rest_expense_report, rest_output, rest_preparation, rest_disassembly, rest_opening, rest_customer_return, rest_supplier_return, rest_cash_out, rest_offset, rest_inventory, rest_shift, rest_dividends, rest_payroll, rest_surplus, rest_cash_in, rest_receipt, rest_service_receipt, rest_sale, rest_write_off], parameter_usage_mode$: sys_command_parameter_usage_mode.single_row$, code$: 541, description$: "Document movements"} as const satisfies SpecStaticValues<Cmd_document_movements>),
-    } as const satisfies MdModelClassSpec<Cmd_document_movements>
-    static execute$: CommandHandler$<typeof cmd_document_movements> = async (ref,ctx)=>(await loadCommands()).openMovementReport(ref,ctx.form$)
-}
-
-export type Cmd_series_path = typeof cmd_series_path
-export class cmd_series_path extends md_command {
-    declare static readonly parameter_types$: attr_type_list_wrapper<typeof rest_series>
-    declare static readonly parameter_usage_mode$: typeof sys_command_parameter_usage_mode.single_row$
-    static spec_$: any = {
-        staticFieldValues$: () => ({group$: sys_command_group.reports$, parameter_types$: [rest_series], parameter_usage_mode$: sys_command_parameter_usage_mode.single_row$, code$: 542, description$: "Series trace"} as const satisfies SpecStaticValues<Cmd_series_path>),
-    } as const satisfies MdModelClassSpec<Cmd_series_path>
-    static execute$: CommandHandler$<typeof cmd_series_path> = async (ref,ctx)=>(await loadCommands()).openSeriesPath(ref,ctx.form$)
 }
 
 export type Cmd_transfer_from_receipt = typeof cmd_transfer_from_receipt
@@ -644,6 +655,36 @@ export class cmd_preparation_from_recipe extends md_command {
         staticFieldValues$: () => ({group$: sys_command_group.create_based_on$, parameter_types$: [rest_recipe], creation_target$: rest_preparation, parameter_usage_mode$: sys_command_parameter_usage_mode.single_row$, code$: 509, description$: "Preparation"} as const satisfies SpecStaticValues<Cmd_preparation_from_recipe>),
     } as const satisfies MdModelClassSpec<Cmd_preparation_from_recipe>
     static execute$: CommandHandler$<typeof cmd_preparation_from_recipe> = async (ref,ctx)=>(await basisCommands()).basedOn(ref,rest_preparation,ctx.form$)
+}
+
+export type Cmd_document_movements = typeof cmd_document_movements
+export class cmd_document_movements extends md_command {
+    declare static readonly parameter_types$: attr_type_list_wrapper<typeof rest_transfer | typeof rest_banquet | typeof rest_menu | typeof rest_cash_plan | typeof rest_profit_plan | typeof rest_supplier_prices | typeof rest_hiring | typeof rest_inspection | typeof rest_timesheet | typeof rest_recipe | typeof rest_dismissal | typeof rest_expense_report | typeof rest_output | typeof rest_preparation | typeof rest_disassembly | typeof rest_opening | typeof rest_customer_return | typeof rest_supplier_return | typeof rest_cash_out | typeof rest_offset | typeof rest_inventory | typeof rest_shift | typeof rest_dividends | typeof rest_payroll | typeof rest_surplus | typeof rest_cash_in | typeof rest_receipt | typeof rest_service_receipt | typeof rest_sale | typeof rest_write_off>
+    declare static readonly parameter_usage_mode$: typeof sys_command_parameter_usage_mode.single_row$
+    static spec_$: any = {
+        staticFieldValues$: () => ({group$: sys_command_group.reports$, parameter_types$: [rest_transfer, rest_banquet, rest_menu, rest_cash_plan, rest_profit_plan, rest_supplier_prices, rest_hiring, rest_inspection, rest_timesheet, rest_recipe, rest_dismissal, rest_expense_report, rest_output, rest_preparation, rest_disassembly, rest_opening, rest_customer_return, rest_supplier_return, rest_cash_out, rest_offset, rest_inventory, rest_shift, rest_dividends, rest_payroll, rest_surplus, rest_cash_in, rest_receipt, rest_service_receipt, rest_sale, rest_write_off], parameter_usage_mode$: sys_command_parameter_usage_mode.single_row$, code$: 541, description$: "Document movements"} as const satisfies SpecStaticValues<Cmd_document_movements>),
+    } as const satisfies MdModelClassSpec<Cmd_document_movements>
+    static execute$: CommandHandler$<typeof cmd_document_movements> = async (ref,ctx)=>(await loadCommands()).openMovementReport(ref,ctx.form$)
+}
+
+export type Cmd_posted_cost = typeof cmd_posted_cost
+export class cmd_posted_cost extends md_command {
+    declare static readonly parameter_types$: attr_type_list_wrapper<typeof rest_transfer | typeof rest_output | typeof rest_preparation | typeof rest_disassembly | typeof rest_opening | typeof rest_customer_return | typeof rest_supplier_return | typeof rest_inventory | typeof rest_shift | typeof rest_surplus | typeof rest_receipt | typeof rest_sale | typeof rest_write_off>
+    declare static readonly parameter_usage_mode$: typeof sys_command_parameter_usage_mode.single_row$
+    static spec_$: any = {
+        staticFieldValues$: () => ({group$: sys_command_group.reports$, parameter_types$: [rest_transfer, rest_output, rest_preparation, rest_disassembly, rest_opening, rest_customer_return, rest_supplier_return, rest_inventory, rest_shift, rest_surplus, rest_receipt, rest_sale, rest_write_off], parameter_usage_mode$: sys_command_parameter_usage_mode.single_row$, code$: 599, description$: "Posted cost"} as const satisfies SpecStaticValues<Cmd_posted_cost>),
+    } as const satisfies MdModelClassSpec<Cmd_posted_cost>
+    static execute$: CommandHandler$<typeof cmd_posted_cost> = async (ref,ctx)=>(await basisCommands()).openCostReport(ref,ctx.form$)
+}
+
+export type Cmd_series_path = typeof cmd_series_path
+export class cmd_series_path extends md_command {
+    declare static readonly parameter_types$: attr_type_list_wrapper<typeof rest_series>
+    declare static readonly parameter_usage_mode$: typeof sys_command_parameter_usage_mode.single_row$
+    static spec_$: any = {
+        staticFieldValues$: () => ({group$: sys_command_group.reports$, parameter_types$: [rest_series], parameter_usage_mode$: sys_command_parameter_usage_mode.single_row$, code$: 542, description$: "Series trace"} as const satisfies SpecStaticValues<Cmd_series_path>),
+    } as const satisfies MdModelClassSpec<Cmd_series_path>
+    static execute$: CommandHandler$<typeof cmd_series_path> = async (ref,ctx)=>(await loadCommands()).openSeriesPath(ref,ctx.form$)
 }
 
 export type Rest_decimal_6 = typeof rest_decimal_6
@@ -1301,18 +1342,13 @@ export class rest_report_result extends md_memory_object {
 
 export type Rest_setup = typeof rest_setup
 export class rest_setup extends md_memory_object {
-    declare large$: boolean
-    declare batch$: number
-    declare payload$: string
+    declare action$: string
     declare loaded$: number
-    declare planned$: number
     declare allowed$: boolean
-    declare revision$: string
     declare stage$: string
-    declare expected$: number
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 437, description$: "Initial setup request and progress"} as const satisfies SpecStaticValues<Rest_setup>),
-        instanceFields$: () => ({large$: {role: attr_scalar, type: sys_bool, code$: 1, description$: "Large"}, batch$: {role: attr_scalar, type: sys_number, code$: 2, description$: "Batch"}, payload$: {role: attr_scalar, type: sys_string, code$: 3, description$: "Payload"}, loaded$: {role: attr_scalar, type: sys_number, code$: 4, description$: "Loaded"}, planned$: {role: attr_scalar, type: sys_number, code$: 5, description$: "Planned"}, allowed$: {role: attr_scalar, type: sys_bool, code$: 6, description$: "Allowed"}, revision$: {role: attr_scalar, type: sys_string32, code$: 7, description$: "Revision"}, stage$: {role: attr_scalar, type: sys_string100, code$: 8, description$: "Stage"}, expected$: {role: attr_scalar, type: sys_number, code$: 9, description$: "Expected"}} as const satisfies SpecFields<Rest_setup>),
+        staticFieldValues$: () => ({code$: 437, description$: "Demo data"} as const satisfies SpecStaticValues<Rest_setup>),
+        instanceFields$: () => ({action$: {role: attr_scalar, type: sys_string32, code$: 10, description$: "Action"}, loaded$: {role: attr_scalar, type: sys_number, code$: 4, description$: "Loaded"}, allowed$: {role: attr_scalar, type: sys_bool, code$: 6, description$: "Allowed"}, stage$: {role: attr_scalar, type: sys_string100, code$: 8, description$: "Stage"}} as const satisfies SpecFields<Rest_setup>),
     } as const satisfies MdModelClassSpec<Rest_setup>
 }
 
@@ -1335,7 +1371,7 @@ export class rest_series extends md_catalog {
     declare expires_at$: Date
     declare supplier_number$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, code$: 108, description$: "Series"} as const satisfies SpecStaticValues<Rest_series>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, route_path$: "-", code$: 108, description$: "Series"} as const satisfies SpecStaticValues<Rest_series>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100, description$: "Series"}, code$: {role: attr_standard, type: sys_integer, description$: "Series number"}, owner$: {role: attr_standard, type: rest_sku, description$: "Item"}, produced_at$: {role: attr_scalar, type: sys_timestamp, code$: 1, description$: "Production date"}, expires_at$: {role: attr_scalar, type: sys_timestamp, code$: 2, description$: "Expiry date"}, supplier_number$: {role: attr_scalar, type: sys_string100, code$: 3, description$: "Supplier series number"}} as const satisfies SpecFields<Rest_series>),
     } as const satisfies MdModelClassSpec<Rest_series>
 }
@@ -1348,7 +1384,7 @@ export class rest_sku_kind extends md_catalog {
     declare static readonly material$: rest_sku_kind
     declare static readonly good$: rest_sku_kind
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, code$: 110, description$: "Item kinds"} as const satisfies SpecStaticValues<Rest_sku_kind>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, route_path$: "-", code$: 110, description$: "Item kinds"} as const satisfies SpecStaticValues<Rest_sku_kind>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100, description$: "Item kind", included_in_representation$: true}} as const satisfies SpecFields<Rest_sku_kind>),
         values$: () => ({ingredient$: {ref$: 1}, product$: {ref$: 2}, material$: {ref$: 3}, good$: {ref$: 4}} as const satisfies SpecValues<Rest_sku_kind>),
         static$: () => ({word_search_$: true} as const satisfies SpecStatic<Rest_sku_kind>)
@@ -1364,7 +1400,7 @@ export class rest_sku_kind_property extends md_catalog {
     declare static readonly product_origin$: rest_sku_kind_property
     declare static readonly product_organic$: rest_sku_kind_property
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, code$: 111, description$: "Properties by item kind"} as const satisfies SpecStaticValues<Rest_sku_kind_property>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, route_path$: "-", code$: 111, description$: "Properties by item kind"} as const satisfies SpecStaticValues<Rest_sku_kind_property>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100, description$: "Assignment name", included_in_representation$: true}, owner$: {role: attr_standard, type: rest_sku_kind, description$: "Item kind"}, property$: {role: attr_ref, type: rest_sku_property, code$: 1, description$: "Property"}} as const satisfies SpecFields<Rest_sku_kind_property>),
         values$: () => ({ingredient_life$: {ref$: 1}, product_origin$: {ref$: 2}, product_organic$: {ref$: 3}} as const satisfies SpecValues<Rest_sku_kind_property>),
     } as const satisfies MdModelClassSpec<Rest_sku_kind_property>
@@ -1377,7 +1413,7 @@ export class rest_report_content extends md_catalog {
 
     static folder_$ = "file_storage"
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration$, code$: 425, description$: "Report content"} as const satisfies SpecStaticValues<Rest_report_content>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration_content$, route_path$: "-", code$: 425, description$: "Report content"} as const satisfies SpecStaticValues<Rest_report_content>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, file$: {role: attr_scalar, type: rest_file, code$: 1, description$: "Content"}} as const satisfies SpecFields<Rest_report_content>),
     } as const satisfies MdModelClassSpec<Rest_report_content>
 }
@@ -1390,7 +1426,7 @@ export class rest_discount_content extends md_catalog {
 
     static folder_$ = "file_storage"
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration$, code$: 426, description$: "Discount lists"} as const satisfies SpecStaticValues<Rest_discount_content>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration_content$, route_path$: "-", code$: 426, description$: "Discount lists"} as const satisfies SpecStaticValues<Rest_discount_content>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, items$: {role: attr_scalar, type: rest_file, code$: 1, description$: "Items"}, cards$: {role: attr_scalar, type: rest_file, code$: 2, description$: "Cards"}} as const satisfies SpecFields<Rest_discount_content>),
     } as const satisfies MdModelClassSpec<Rest_discount_content>
 }
@@ -1408,7 +1444,7 @@ export class rest_attachment extends md_catalog {
 
     static folder_$ = "file_storage"
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration$, code$: 421, description$: "Attachment"} as const satisfies SpecStaticValues<Rest_attachment>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration_content$, route_path$: "-", code$: 421, description$: "Attachment"} as const satisfies SpecStaticValues<Rest_attachment>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, owner$: {role: attr_standard, type: rest_attachment_owner}, file$: {role: attr_scalar, type: rest_file, code$: 1, description$: "File"}, file_name$: {role: attr_scalar, type: rest_text_255, code$: 2, description$: "File name"}, created_by$: {role: attr_ref, type: rest_user, code$: 3, description$: "Created by"}, created_at$: {role: attr_scalar, type: sys_timestamp, code$: 4, description$: "Created at"}, updated_by$: {role: attr_ref, type: rest_user, code$: 5, description$: "Updated by"}, updated_at$: {role: attr_scalar, type: sys_timestamp, code$: 6, description$: "Updated at"}} as const satisfies SpecFields<Rest_attachment>),
     } as const satisfies MdModelClassSpec<Rest_attachment>
 }
@@ -1417,7 +1453,7 @@ export type Rest_contact_kind = typeof rest_contact_kind
 export class rest_contact_kind extends md_catalog {
     declare description$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, code$: 123, description$: "Contact kind"} as const satisfies SpecStaticValues<Rest_contact_kind>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_settings$, route_path$: "-", code$: 123, description$: "Contact kind"} as const satisfies SpecStaticValues<Rest_contact_kind>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_contact_kind>),
     } as const satisfies MdModelClassSpec<Rest_contact_kind>
 }
@@ -1432,8 +1468,9 @@ export class rest_bank_account extends md_catalog {
     declare currency$: Ref<rest_currency>
     declare bank$: Ref<rest_bank>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, code$: 130, description$: "Bank account"} as const satisfies SpecStaticValues<Rest_bank_account>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_accounting$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 130, description$: "Bank account"} as const satisfies SpecStaticValues<Rest_bank_account>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: sys_integer}, owner$: {role: attr_standard, type: rest_bank_account_owner}, is_deleted$: {role: attr_standard, type: sys_bool}, account_number$: {role: attr_scalar, type: rest_text_20, code$: 1, description$: "Account number"}, currency$: {role: attr_ref, type: rest_currency, code$: 2, description$: "Currency"}, bank$: {role: attr_ref, type: rest_bank, code$: 3, description$: "Bank"}} as const satisfies SpecFields<Rest_bank_account>),
+        static$: () => ({navigation_order_$: -20} as const satisfies SpecStatic<Rest_bank_account>)
     } as const satisfies MdModelClassSpec<Rest_bank_account>
 }
 
@@ -1455,7 +1492,7 @@ export class rest_bonus_scale extends md_catalog {
     declare is_deleted$: boolean
     declare tiers$: attr_table_wrapper<rest_bonus_scale$tiers>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, code$: 136, description$: "Bonus scale"} as const satisfies SpecStaticValues<Rest_bonus_scale>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 136, description$: "Bonus scale"} as const satisfies SpecStaticValues<Rest_bonus_scale>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, tiers$: {role: attr_table, type: rest_bonus_scale$tiers, code$: 1, description$: "Tiers"}} as const satisfies SpecFields<Rest_bonus_scale>),
     } as const satisfies MdModelClassSpec<Rest_bonus_scale>
 }
@@ -1468,7 +1505,7 @@ export class rest_alcohol_type extends md_catalog {
     declare product_code$: string
     declare license_kind$: Ref<rest_license_type>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, code$: 138, description$: "Alcohol type"} as const satisfies SpecStaticValues<Rest_alcohol_type>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 138, description$: "Alcohol type"} as const satisfies SpecStaticValues<Rest_alcohol_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, product_code$: {role: attr_scalar, type: rest_text_10, code$: 1, description$: "Product code"}, license_kind$: {role: attr_ref, type: rest_license_type, code$: 2, description$: "License kind"}} as const satisfies SpecFields<Rest_alcohol_type>),
     } as const satisfies MdModelClassSpec<Rest_alcohol_type>
 }
@@ -1481,7 +1518,7 @@ export class rest_accrual_type extends md_catalog {
     declare static readonly salary$: rest_accrual_type
     declare static readonly hourly_rate$: rest_accrual_type
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, code$: 139, description$: "Accrual type"} as const satisfies SpecStaticValues<Rest_accrual_type>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 139, description$: "Accrual type"} as const satisfies SpecStaticValues<Rest_accrual_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}} as const satisfies SpecFields<Rest_accrual_type>),
         values$: () => ({salary$: {ref$: 1}, hourly_rate$: {ref$: 2}} as const satisfies SpecValues<Rest_accrual_type>),
     } as const satisfies MdModelClassSpec<Rest_accrual_type>
@@ -1493,7 +1530,7 @@ export class rest_cash_receipt_type extends md_catalog {
     declare code$: string
     declare is_deleted$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, code$: 140, description$: "Cash receipt type"} as const satisfies SpecStaticValues<Rest_cash_receipt_type>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 140, description$: "Cash receipt type"} as const satisfies SpecStaticValues<Rest_cash_receipt_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}} as const satisfies SpecFields<Rest_cash_receipt_type>),
     } as const satisfies MdModelClassSpec<Rest_cash_receipt_type>
 }
@@ -1505,7 +1542,7 @@ export class rest_external_system extends md_catalog {
     declare is_deleted$: boolean
     declare enterprise$: Ref<rest_enterprise>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, code$: 150, description$: "External system"} as const satisfies SpecStaticValues<Rest_external_system>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 150, description$: "External system"} as const satisfies SpecStaticValues<Rest_external_system>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 1, description$: "Enterprise"}} as const satisfies SpecFields<Rest_external_system>),
     } as const satisfies MdModelClassSpec<Rest_external_system>
 }
@@ -1527,7 +1564,7 @@ export class rest_work_schedule extends md_catalog {
     declare rolling_schedule$: boolean
     declare days$: attr_table_wrapper<rest_work_schedule$days>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, code$: 152, description$: "Work schedule"} as const satisfies SpecStaticValues<Rest_work_schedule>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 152, description$: "Work schedule"} as const satisfies SpecStaticValues<Rest_work_schedule>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, rolling_schedule$: {role: attr_scalar, type: sys_bool, code$: 1, description$: "Rolling schedule"}, days$: {role: attr_table, type: rest_work_schedule$days, code$: 2, description$: "Days"}} as const satisfies SpecFields<Rest_work_schedule>),
     } as const satisfies MdModelClassSpec<Rest_work_schedule>
 }
@@ -1564,7 +1601,7 @@ export class rest_position extends md_catalog {
     declare checks$: attr_table_wrapper<rest_position$checks>
     declare expenses$: attr_table_wrapper<rest_position$expenses>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, code$: 156, description$: "Position"} as const satisfies SpecStaticValues<Rest_position>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 156, description$: "Position"} as const satisfies SpecStaticValues<Rest_position>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_position}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, rate$: {role: attr_scalar, type: rest_rate, code$: 1, description$: "Rate"}, salary$: {role: attr_scalar, type: rest_amount, code$: 2, description$: "Salary"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 3, description$: "Expense item"}, checks$: {role: attr_table, type: rest_position$checks, code$: 4, description$: "Checks"}, expenses$: {role: attr_table, type: rest_position$expenses, code$: 5, description$: "Expenses"}} as const satisfies SpecFields<Rest_position>),
     } as const satisfies MdModelClassSpec<Rest_position>
 }
@@ -1583,7 +1620,7 @@ export class rest_uom extends md_catalog {
     declare gross_weight$: number
     declare package_weight$: number
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, code$: 107, description$: "Uom"} as const satisfies SpecStaticValues<Rest_uom>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, route_path$: "-", code$: 107, description$: "Uom"} as const satisfies SpecStaticValues<Rest_uom>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_5}, owner$: {role: attr_standard, type: rest_sku}, is_deleted$: {role: attr_standard, type: sys_bool}, symbol$: {role: attr_scalar, type: sys_string100, code$: 1, description$: "Symbol"}, standard_unit$: {role: attr_ref, type: rest_unit, code$: 2, description$: "Standard unit"}, legacy_weight$: {role: attr_scalar, type: rest_quantity_unsigned, code$: 3, description$: "Legacy weight"}, legacy_volume$: {role: attr_scalar, type: rest_quantity_unsigned, code$: 4, description$: "Legacy volume"}, factor$: {role: attr_scalar, type: rest_quantity_unsigned, code$: 5, description$: "Factor"}, gross_weight$: {role: attr_scalar, type: rest_quantity_unsigned, code$: 6, description$: "Gross weight"}, package_weight$: {role: attr_scalar, type: rest_quantity_unsigned, code$: 7, description$: "Package weight"}} as const satisfies SpecFields<Rest_uom>),
     } as const satisfies MdModelClassSpec<Rest_uom>
 }
@@ -1598,8 +1635,9 @@ export class rest_till extends md_catalog {
     declare point_of_sale$: boolean
     declare organization$: Ref<rest_organization>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, code$: 160, description$: "Till"} as const satisfies SpecStaticValues<Rest_till>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_management$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, route_path$: "-", code$: 160, description$: "Till"} as const satisfies SpecStaticValues<Rest_till>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, owner$: {role: attr_standard, type: rest_enterprise}, is_deleted$: {role: attr_standard, type: sys_bool}, currency$: {role: attr_ref, type: rest_currency, code$: 1, description$: "Currency"}, point_of_sale$: {role: attr_scalar, type: sys_bool, code$: 2, description$: "Point of sale"}, organization$: {role: attr_ref, type: rest_organization, code$: 3, description$: "Legal entity"}} as const satisfies SpecFields<Rest_till>),
+        static$: () => ({navigation_order_$: -20} as const satisfies SpecStatic<Rest_till>)
     } as const satisfies MdModelClassSpec<Rest_till>
 }
 
@@ -1610,7 +1648,7 @@ export class rest_partner_catalog extends md_catalog {
     declare is_deleted$: boolean
     declare advance_item$: Ref<rest_partner_sku>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, code$: 161, description$: "Partner catalog"} as const satisfies SpecStaticValues<Rest_partner_catalog>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 161, description$: "Partner catalog"} as const satisfies SpecStaticValues<Rest_partner_catalog>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, advance_item$: {role: attr_ref, type: rest_partner_sku, code$: 1, description$: "Advance item"}} as const satisfies SpecFields<Rest_partner_catalog>),
     } as const satisfies MdModelClassSpec<Rest_partner_catalog>
 }
@@ -1625,7 +1663,7 @@ export class rest_sku_category extends md_catalog {
     declare alcohol$: boolean
     declare item$: Ref<rest_expense_item>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, code$: 162, description$: "Sku category"} as const satisfies SpecStaticValues<Rest_sku_category>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 162, description$: "Sku category"} as const satisfies SpecStaticValues<Rest_sku_category>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_sku_category}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, alcohol$: {role: attr_scalar, type: sys_bool, code$: 1, description$: "Alcohol"}, item$: {role: attr_ref, type: rest_expense_item, code$: 2, description$: "Item"}} as const satisfies SpecFields<Rest_sku_category>),
     } as const satisfies MdModelClassSpec<Rest_sku_category>
 }
@@ -1638,7 +1676,7 @@ export class rest_unit extends md_catalog {
     declare full_name$: string
     declare category$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: false, check_unique$: true, code$: 165, description$: "Unit"} as const satisfies SpecStaticValues<Rest_unit>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, auto_numbering$: false, check_unique$: true, route_path$: "-", code$: 165, description$: "Unit"} as const satisfies SpecStaticValues<Rest_unit>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_3}, is_deleted$: {role: attr_standard, type: sys_bool}, full_name$: {role: attr_scalar, type: sys_string100, code$: 1, description$: "Full name"}, category$: {role: attr_scalar, type: sys_string100, code$: 2, description$: "Category"}} as const satisfies SpecFields<Rest_unit>),
     } as const satisfies MdModelClassSpec<Rest_unit>
 }
@@ -1674,9 +1712,10 @@ export class rest_partner extends md_catalog {
     declare legal_status$: boolean
     declare static readonly retail_customer$: rest_partner
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, code$: 168, description$: "Partner"} as const satisfies SpecStaticValues<Rest_partner>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 168, description$: "Partner"} as const satisfies SpecStaticValues<Rest_partner>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_20}, parent$: {role: attr_standard, type: rest_partner}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, currency$: {role: attr_ref, type: rest_currency, code$: 1, description$: "Currency"}, by_document$: {role: attr_scalar, type: sys_bool, code$: 2, description$: "By document"}, identity_document$: {role: attr_scalar, type: rest_text_255, code$: 3, description$: "Identity document"}, tax_id$: {role: attr_scalar, type: rest_text_20, code$: 4, description$: "Tax id"}, statistics_code$: {role: attr_scalar, type: rest_text_12, code$: 5, description$: "Statistics code"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, registration_code$: {role: attr_scalar, type: rest_text_10, code$: 7, description$: "Registration code"}, default_catalog$: {role: attr_ref, type: rest_partner_catalog, code$: 8, description$: "Default catalog"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 9, description$: "Enterprise"}, role$: {role: attr_scalar, type: rest_number_3_0_unsigned, code$: 10, description$: "Role"}, buyer$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Buyer"}, supplier$: {role: attr_scalar, type: sys_bool, code$: 12, description$: "Supplier"}, enterprise_role$: {role: attr_scalar, type: sys_bool, code$: 13, description$: "Enterprise role"}, employee_role$: {role: attr_scalar, type: sys_bool, code$: 14, description$: "Employee role"}, founder_role$: {role: attr_scalar, type: sys_bool, code$: 15, description$: "Founder role"}, payment_days$: {role: attr_scalar, type: sys_number, code$: 16, description$: "Payment days"}, phone$: {role: attr_scalar, type: sys_string100, code$: 17, description$: "Phone"}, fax$: {role: attr_scalar, type: sys_string100, code$: 18, description$: "Fax"}, address$: {role: attr_scalar, type: rest_text_255, code$: 19, description$: "Address"}, person$: {role: attr_ref, type: rest_person, code$: 20, description$: "Person"}, legal_address$: {role: attr_scalar, type: rest_text_255, code$: 21, description$: "Legal address"}, legal_status$: {role: attr_scalar, type: sys_bool, code$: 22, description$: "Legal status"}} as const satisfies SpecFields<Rest_partner>),
         values$: () => ({retail_customer$: {ref$: 1}} as const satisfies SpecValues<Rest_partner>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_partner>)
     } as const satisfies MdModelClassSpec<Rest_partner>
 }
 
@@ -1686,7 +1725,7 @@ export class rest_venue extends md_catalog {
     declare code$: string
     declare is_deleted$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, code$: 169, description$: "Venue"} as const satisfies SpecStaticValues<Rest_venue>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 169, description$: "Venue"} as const satisfies SpecStaticValues<Rest_venue>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}} as const satisfies SpecFields<Rest_venue>),
     } as const satisfies MdModelClassSpec<Rest_venue>
 }
@@ -1714,8 +1753,9 @@ export class rest_sku extends md_catalog {
     declare details$: string
     declare activity$: Ref<rest_income_item>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, characteristic_columns$: true, auto_numbering$: true, check_unique$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, code$: 112, description$: "Sku"} as const satisfies SpecStaticValues<Rest_sku>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, characteristic_columns$: true, auto_numbering$: true, check_unique$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, route_path$: "-", code$: 112, description$: "Sku"} as const satisfies SpecStaticValues<Rest_sku>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_sku}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, kind$: {role: attr_ref, type: rest_sku_kind, code$: 1, description$: "Kind"}, series_mode$: {role: attr_ref, type: rest_series_mode, code$: 3, description$: "Series mode"}, income_item$: {role: attr_ref, type: rest_income_item, code$: 4, description$: "Income item"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, sku_category$: {role: attr_ref, type: rest_sku_category, code$: 5, description$: "Sku category"}, legacy_modifier$: {role: attr_scalar, type: sys_bool, code$: 6, description$: "Legacy modifier"}, inventory_enabled$: {role: attr_scalar, type: sys_bool, code$: 7, description$: "Inventory enabled"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 8, description$: "Vat rate"}, sku_type$: {role: attr_ref, type: rest_sku_type, code$: 9, description$: "Sku type"}, preparation_type$: {role: attr_ref, type: rest_preparation_type, code$: 10, description$: "Preparation type"}, alcohol_type$: {role: attr_ref, type: rest_alcohol_type, code$: 11, description$: "Alcohol type"}, unit_weight$: {role: attr_scalar, type: rest_quantity, code$: 12, description$: "Unit weight"}, unit_volume$: {role: attr_scalar, type: rest_quantity, code$: 13, description$: "Unit volume"}, details$: {role: attr_scalar, type: sys_string, code$: 14, description$: "Details"}, activity$: {role: attr_ref, type: rest_income_item, code$: 15, description$: "Activity"}} as const satisfies SpecFields<Rest_sku>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_sku>)
     } as const satisfies MdModelClassSpec<Rest_sku>
 }
 
@@ -1733,7 +1773,7 @@ export class rest_partner_sku extends md_catalog {
     declare vat_rate$: Ref<rest_vat_rate>
     declare external_code$: number
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, code$: 172, description$: "Partner sku"} as const satisfies SpecStaticValues<Rest_partner_sku>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, route_path$: "-", code$: 172, description$: "Partner sku"} as const satisfies SpecStaticValues<Rest_partner_sku>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_partner_sku}, is_group$: {role: attr_standard, type: sys_bool}, owner$: {role: attr_standard, type: rest_partner_catalog}, is_deleted$: {role: attr_standard, type: sys_bool}, sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, details$: {role: attr_scalar, type: sys_string, code$: 2, description$: "Details"}, base_unit$: {role: attr_ref, type: rest_uom, code$: 3, description$: "Base unit"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 4, description$: "Vat rate"}, external_code$: {role: attr_scalar, type: rest_number_6_0_unsigned, code$: 5, description$: "External code"}} as const satisfies SpecFields<Rest_partner_sku>),
     } as const satisfies MdModelClassSpec<Rest_partner_sku>
 }
@@ -1747,7 +1787,7 @@ export class rest_department extends md_catalog {
     declare is_deleted$: boolean
     declare allocate_profit$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, code$: 173, description$: "Department"} as const satisfies SpecStaticValues<Rest_department>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_management$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, route_path$: "-", code$: 173, description$: "Department"} as const satisfies SpecStaticValues<Rest_department>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_department}, owner$: {role: attr_standard, type: rest_enterprise}, is_deleted$: {role: attr_standard, type: sys_bool}, allocate_profit$: {role: attr_scalar, type: sys_bool, code$: 1, description$: "Allocate profit"}} as const satisfies SpecFields<Rest_department>),
     } as const satisfies MdModelClassSpec<Rest_department>
 }
@@ -1760,7 +1800,7 @@ export class rest_organization_department extends md_catalog {
     declare owner$: Ref<rest_organization>
     declare is_deleted$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, code$: 174, description$: "Legal entity department"} as const satisfies SpecStaticValues<Rest_organization_department>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_accounting$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, route_path$: "-", code$: 174, description$: "Legal entity department"} as const satisfies SpecStaticValues<Rest_organization_department>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_organization_department}, owner$: {role: attr_standard, type: rest_organization}, is_deleted$: {role: attr_standard, type: sys_bool}} as const satisfies SpecFields<Rest_organization_department>),
     } as const satisfies MdModelClassSpec<Rest_organization_department>
 }
@@ -1784,8 +1824,9 @@ export class rest_enterprise extends md_catalog {
     declare prefix$: string
     declare organizations$: attr_table_wrapper<rest_enterprise$organizations>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: true, check_unique$: true, code$: 177, description$: "Enterprise"} as const satisfies SpecStaticValues<Rest_enterprise>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_management$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 177, description$: "Enterprise"} as const satisfies SpecStaticValues<Rest_enterprise>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, physical_address$: {role: attr_scalar, type: rest_text_255, code$: 1, description$: "Physical address"}, prefix$: {role: attr_scalar, type: rest_text_2, code$: 2, description$: "Prefix"}, organizations$: {role: attr_table, type: rest_enterprise$organizations, code$: 3, description$: "Legal entities"}} as const satisfies SpecFields<Rest_enterprise>),
+        static$: () => ({navigation_order_$: -40} as const satisfies SpecStatic<Rest_enterprise>)
     } as const satisfies MdModelClassSpec<Rest_enterprise>
 }
 
@@ -1796,7 +1837,7 @@ export class rest_staff_check extends md_catalog {
     declare is_deleted$: boolean
     declare validity$: number
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, code$: 179, description$: "Staff check"} as const satisfies SpecStaticValues<Rest_staff_check>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 179, description$: "Staff check"} as const satisfies SpecStaticValues<Rest_staff_check>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, validity$: {role: attr_scalar, type: rest_number_10_0, code$: 1, description$: "Validity"}} as const satisfies SpecFields<Rest_staff_check>),
     } as const satisfies MdModelClassSpec<Rest_staff_check>
 }
@@ -1846,7 +1887,7 @@ export class rest_discount extends md_catalog {
     declare blocked$: boolean
     declare conditions$: attr_table_wrapper<rest_discount$conditions>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, code$: 182, description$: "Discount"} as const satisfies SpecStaticValues<Rest_discount>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 182, description$: "Discount"} as const satisfies SpecStaticValues<Rest_discount>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, gift$: {role: attr_scalar, type: sys_bool, code$: 1, description$: "Gift"}, hide_on_receipt$: {role: attr_scalar, type: sys_bool, code$: 2, description$: "Hide on receipt"}, manual_discount$: {role: attr_scalar, type: sys_bool, code$: 3, description$: "Manual discount"}, markup$: {role: attr_scalar, type: sys_bool, code$: 4, description$: "Markup"}, size$: {role: attr_scalar, type: rest_amount, code$: 5, description$: "Size"}, category$: {role: attr_ref, type: rest_discount_type, code$: 6, description$: "Category"}, applicability$: {role: attr_ref, type: rest_discount_scope, code$: 7, description$: "Applicability"}, rounding$: {role: attr_ref, type: rest_rounding, code$: 8, description$: "Rounding"}, rounding_method$: {role: attr_ref, type: rest_rounding_method, code$: 9, description$: "Rounding method"}, blocked$: {role: attr_scalar, type: sys_bool, code$: 10, description$: "Blocked"}, conditions$: {role: attr_table, type: rest_discount$conditions, code$: 11, description$: "Conditions"}} as const satisfies SpecFields<Rest_discount>),
     } as const satisfies MdModelClassSpec<Rest_discount>
 }
@@ -1864,8 +1905,9 @@ export class rest_warehouse extends md_catalog {
     declare keeper_position$: Ref<rest_position>
     declare keeper$: Ref<rest_person>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, code$: 183, description$: "Warehouse"} as const satisfies SpecStaticValues<Rest_warehouse>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_management$, auto_numbering$: true, check_unique$: true, codes_series$: sys_codes_series.within_owner$, clear_code_on_owner_change$: true, presentation_template$: {description$: {optional$: 1}, code$: {prefix$: " · ", optional$: 1}}, route_path$: "-", code$: 183, description$: "Warehouse"} as const satisfies SpecStaticValues<Rest_warehouse>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_warehouse}, is_group$: {role: attr_standard, type: sys_bool}, owner$: {role: attr_standard, type: rest_enterprise}, is_deleted$: {role: attr_standard, type: sys_bool}, comment$: {role: attr_scalar, type: sys_string, code$: 1, description$: "Comment"}, department$: {role: attr_ref, type: rest_department, code$: 2, description$: "Department"}, keeper_position$: {role: attr_ref, type: rest_position, code$: 3, description$: "Keeper position"}, keeper$: {role: attr_ref, type: rest_person, code$: 4, description$: "Keeper"}} as const satisfies SpecFields<Rest_warehouse>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_warehouse>)
     } as const satisfies MdModelClassSpec<Rest_warehouse>
 }
 
@@ -1908,7 +1950,7 @@ export class rest_cash_flow_item extends md_catalog {
     declare static readonly depreciation$: rest_cash_flow_item
     declare static readonly customer_receipts$: rest_cash_flow_item
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, code$: 187, description$: "Cash flow item"} as const satisfies SpecStaticValues<Rest_cash_flow_item>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 187, description$: "Cash flow item"} as const satisfies SpecStaticValues<Rest_cash_flow_item>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_cash_flow_item}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, direction$: {role: attr_ref, type: rest_flow_direction, code$: 1, description$: "Direction"}, activity$: {role: attr_ref, type: rest_activity, code$: 2, description$: "Activity"}, cash_operations$: {role: attr_table, type: rest_cash_flow_item$cash_operations, code$: 3, description$: "Cash operations"}, expenses$: {role: attr_table, type: rest_cash_flow_item$expenses, code$: 4, description$: "Expenses"}} as const satisfies SpecFields<Rest_cash_flow_item>),
         values$: () => ({correction_out$: {ref$: 1}, correction_in$: {ref$: 2}, exchange_out$: {ref$: 3}, exchange_in$: {ref$: 4}, transfer_out$: {ref$: 5}, transfer_in$: {ref$: 6}, appreciation$: {ref$: 7}, depreciation$: {ref$: 8}, customer_receipts$: {ref$: 9}} as const satisfies SpecValues<Rest_cash_flow_item>),
     } as const satisfies MdModelClassSpec<Rest_cash_flow_item>
@@ -1925,9 +1967,10 @@ export class rest_income_item extends md_catalog {
     declare profit_allocation$: Ref<rest_income_item>
     declare static readonly primary_income$: rest_income_item
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: true, check_unique$: true, code$: 188, description$: "Income item"} as const satisfies SpecStaticValues<Rest_income_item>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_management$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 188, description$: "Income item"} as const satisfies SpecStaticValues<Rest_income_item>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_income_item}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, activity$: {role: attr_ref, type: rest_activity, code$: 1, description$: "Activity"}, profit_allocation$: {role: attr_ref, type: rest_income_item, code$: 2, description$: "Profit allocation"}} as const satisfies SpecFields<Rest_income_item>),
         values$: () => ({primary_income$: {ref$: 1}} as const satisfies SpecValues<Rest_income_item>),
+        static$: () => ({navigation_order_$: -30} as const satisfies SpecStatic<Rest_income_item>)
     } as const satisfies MdModelClassSpec<Rest_income_item>
 }
 
@@ -1950,7 +1993,7 @@ export class rest_expense_item extends md_catalog {
     declare static readonly planned_cost$: rest_expense_item
     declare static readonly supplier_return_variance$: rest_expense_item
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, code$: 190, description$: "Expense item"} as const satisfies SpecStaticValues<Rest_expense_item>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 190, description$: "Expense item"} as const satisfies SpecStaticValues<Rest_expense_item>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_expense_item}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, activity$: {role: attr_ref, type: rest_activity, code$: 1, description$: "Activity"}, profit_allocation$: {role: attr_ref_union, type: rest_expense_item_profit_allocation_type, code$: 2, description$: "Profit allocation"}} as const satisfies SpecFields<Rest_expense_item>),
         values$: () => ({salary$: {ref$: 1}, surplus$: {ref$: 2}, vat$: {ref$: 3}, sales_vat$: {ref$: 4}, shortage$: {ref$: 5}, cost_variance$: {ref$: 6}, revaluation$: {ref$: 7}, planned_cost$: {ref$: 8}, supplier_return_variance$: {ref$: 9}} as const satisfies SpecValues<Rest_expense_item>),
     } as const satisfies MdModelClassSpec<Rest_expense_item>
@@ -1969,7 +2012,7 @@ export class rest_payment_type extends md_catalog {
     declare exclude_employees$: boolean
     declare comment$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, code$: 191, description$: "Payment type"} as const satisfies SpecStaticValues<Rest_payment_type>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 191, description$: "Payment type"} as const satisfies SpecStaticValues<Rest_payment_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_payment_type}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, payment_method$: {role: attr_ref, type: rest_settlement_method, code$: 1, description$: "Payment method"}, partner$: {role: attr_ref, type: rest_partner, code$: 2, description$: "Partner"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 3, description$: "Expense item"}, exclude_employees$: {role: attr_scalar, type: sys_bool, code$: 4, description$: "Exclude employees"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}} as const satisfies SpecFields<Rest_payment_type>),
     } as const satisfies MdModelClassSpec<Rest_payment_type>
 }
@@ -1980,7 +2023,7 @@ export class rest_preparation_type extends md_catalog {
     declare code$: string
     declare is_deleted$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.production$, auto_numbering$: true, check_unique$: true, code$: 192, description$: "Preparation type"} as const satisfies SpecStaticValues<Rest_preparation_type>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.production_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 192, description$: "Preparation type"} as const satisfies SpecStaticValues<Rest_preparation_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}} as const satisfies SpecFields<Rest_preparation_type>),
     } as const satisfies MdModelClassSpec<Rest_preparation_type>
 }
@@ -1995,7 +2038,7 @@ export class rest_shift_type extends md_catalog {
     declare end_time$: Date
     declare hours$: number
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, code$: 195, description$: "Shift type"} as const satisfies SpecStaticValues<Rest_shift_type>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 195, description$: "Shift type"} as const satisfies SpecStaticValues<Rest_shift_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, full_name$: {role: attr_scalar, type: sys_string100, code$: 1, description$: "Full name"}, start_time$: {role: attr_scalar, type: rest_time, code$: 2, description$: "Start time"}, end_time$: {role: attr_scalar, type: rest_time, code$: 3, description$: "End time"}, hours$: {role: attr_scalar, type: rest_hours, code$: 4, description$: "Hours"}} as const satisfies SpecFields<Rest_shift_type>),
     } as const satisfies MdModelClassSpec<Rest_shift_type>
 }
@@ -2011,7 +2054,7 @@ export class rest_legal_profile extends md_catalog {
     declare chief_accountant$: string
     declare cashier$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: false, check_unique$: false, code$: 197, description$: "Legal profile"} as const satisfies SpecStaticValues<Rest_legal_profile>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_settings$, auto_numbering$: false, check_unique$: false, route_path$: "-", code$: 197, description$: "Legal profile"} as const satisfies SpecStaticValues<Rest_legal_profile>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, owner$: {role: attr_standard, type: rest_legal_profile_owner}, is_deleted$: {role: attr_standard, type: sys_bool}, director$: {role: attr_scalar, type: rest_text_150, code$: 3, description$: "Director"}, director_position$: {role: attr_scalar, type: rest_text_150, code$: 4, description$: "Director position"}, chief_accountant$: {role: attr_scalar, type: rest_text_150, code$: 5, description$: "Chief accountant"}, cashier$: {role: attr_scalar, type: rest_text_150, code$: 6, description$: "Cashier"}} as const satisfies SpecFields<Rest_legal_profile>),
     } as const satisfies MdModelClassSpec<Rest_legal_profile>
 }
@@ -2035,7 +2078,7 @@ export class rest_transaction_template extends md_catalog {
     declare offset_location$: RU<typeof rest_cash_location_ref>
     declare offset_organization$: Ref<rest_organization>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, code$: 201, description$: "Transaction template"} as const satisfies SpecStaticValues<Rest_transaction_template>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 201, description$: "Transaction template"} as const satisfies SpecStaticValues<Rest_transaction_template>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_transaction_template}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, operation$: {role: attr_ref_union, type: rest_cash_operation, code$: 1, description$: "Operation"}, cash_item$: {role: attr_ref, type: rest_cash_flow_item, code$: 2, description$: "Cash item"}, comment$: {role: attr_scalar, type: sys_string, code$: 3, description$: "Comment"}, cash_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 4, description$: "Cash location"}, amount$: {role: attr_scalar, type: rest_amount, code$: 5, description$: "Amount"}, partner$: {role: attr_ref, type: rest_partner, code$: 6, description$: "Partner"}, person$: {role: attr_ref, type: rest_person, code$: 7, description$: "Person"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 8, description$: "Enterprise"}, organization$: {role: attr_ref, type: rest_organization, code$: 9, description$: "Legal entity"}, offset_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 10, description$: "Offset location"}, offset_organization$: {role: attr_ref, type: rest_organization, code$: 11, description$: "Offset legal entity"}} as const satisfies SpecFields<Rest_transaction_template>),
     } as const satisfies MdModelClassSpec<Rest_transaction_template>
 }
@@ -2051,7 +2094,7 @@ export class rest_currency extends md_catalog {
     declare base_currency$: Ref<rest_currency>
     declare wording$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: false, check_unique$: true, code$: 379, description$: "Currency"} as const satisfies SpecStaticValues<Rest_currency>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_catalogs$, auto_numbering$: false, check_unique$: true, route_path$: "-", code$: 379, description$: "Currency"} as const satisfies SpecStaticValues<Rest_currency>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string32}, code$: {role: attr_standard, type: rest_text_3}, is_deleted$: {role: attr_standard, type: sys_bool}, online$: {role: attr_scalar, type: sys_bool, code$: 1, description$: "Online"}, full_name$: {role: attr_scalar, type: sys_string100, code$: 2, description$: "Full name"}, markup$: {role: attr_scalar, type: rest_norm, code$: 3, description$: "Markup"}, base_currency$: {role: attr_ref, type: rest_currency, code$: 4, description$: "Base currency"}, wording$: {role: attr_scalar, type: rest_text_255, code$: 5, description$: "Wording"}} as const satisfies SpecFields<Rest_currency>),
     } as const satisfies MdModelClassSpec<Rest_currency>
 }
@@ -2067,7 +2110,7 @@ export class rest_bank extends md_catalog {
     declare address$: string
     declare phones$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, code$: 106, description$: "Bank"} as const satisfies SpecStaticValues<Rest_bank>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 106, description$: "Bank"} as const satisfies SpecStaticValues<Rest_bank>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: sys_integer}, is_deleted$: {role: attr_standard, type: sys_bool}, identifier$: {role: attr_scalar, type: sys_string100, code$: 5, description$: "Optional bank identifier"}, correspondent_account$: {role: attr_scalar, type: rest_text_20, code$: 1, description$: "Correspondent account"}, city$: {role: attr_scalar, type: sys_string100, code$: 2, description$: "City"}, address$: {role: attr_scalar, type: sys_string1000, code$: 3, description$: "Address"}, phones$: {role: attr_scalar, type: rest_text_255, code$: 4, description$: "Phones"}} as const satisfies SpecFields<Rest_bank>),
     } as const satisfies MdModelClassSpec<Rest_bank>
 }
@@ -2106,8 +2149,9 @@ export class rest_organization extends md_catalog {
     declare statistics_code$: string
     declare contacts$: attr_table_wrapper<rest_organization$contacts>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise$, auto_numbering$: true, check_unique$: true, code$: 382, description$: "Legal entity"} as const satisfies SpecStaticValues<Rest_organization>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_accounting$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 382, description$: "Legal entity"} as const satisfies SpecStaticValues<Rest_organization>),
         instanceFields$: () => ({description$: {role: attr_standard, type: rest_text_150}, code$: {role: attr_standard, type: rest_text_9}, is_deleted$: {role: attr_standard, type: sys_bool}, prefix$: {role: attr_scalar, type: rest_text_2, code$: 1, description$: "Prefix"}, tax_id$: {role: attr_scalar, type: rest_text_20, code$: 2, description$: "Tax id"}, registration_code$: {role: attr_scalar, type: rest_text_10, code$: 3, description$: "Registration code"}, phone$: {role: attr_scalar, type: sys_string100, code$: 4, description$: "Phone"}, fax$: {role: attr_scalar, type: sys_string100, code$: 5, description$: "Fax"}, address$: {role: attr_scalar, type: rest_text_255, code$: 6, description$: "Address"}, legal_address$: {role: attr_scalar, type: rest_text_255, code$: 7, description$: "Legal address"}, statistics_code$: {role: attr_scalar, type: rest_text_12, code$: 8, description$: "Statistics code"}, contacts$: {role: attr_table, type: rest_organization$contacts, code$: 9, description$: "Contacts"}} as const satisfies SpecFields<Rest_organization>),
+        static$: () => ({navigation_order_$: -30} as const satisfies SpecStatic<Rest_organization>)
     } as const satisfies MdModelClassSpec<Rest_organization>
 }
 
@@ -2144,8 +2188,9 @@ export class rest_user extends md_catalog {
     declare default_department$: Ref<rest_department>
     declare default_warehouse$: Ref<rest_warehouse>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration$, code$: 103, description$: "User"} as const satisfies SpecStaticValues<Rest_user>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.administration_access$, route_path$: "-", code$: 103, description$: "User"} as const satisfies SpecStaticValues<Rest_user>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, is_deleted$: {role: attr_standard, type: sys_bool}, database_user$: {role: attr_scalar, type: sys_uuid, code$: 1, description$: "Database user"}, service_user$: {role: attr_scalar, type: sys_uuid, code$: 2, description$: "Service user"}, invalid$: {role: attr_scalar, type: sys_bool, code$: 3, description$: "Invalid"}, service$: {role: attr_scalar, type: sys_bool, code$: 4, description$: "Service"}, contacts$: {role: attr_table, type: rest_user$contacts, code$: 5, description$: "Contacts"}, default_enterprise$: {role: attr_ref, type: rest_enterprise, code$: 6, description$: "Default enterprise"}, default_organization$: {role: attr_ref, type: rest_organization, code$: 7, description$: "Default legal entity"}, default_department$: {role: attr_ref, type: rest_department, code$: 8, description$: "Default department"}, default_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 9, description$: "Default warehouse"}} as const satisfies SpecFields<Rest_user>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_user>)
     } as const satisfies MdModelClassSpec<Rest_user>
 }
 
@@ -2159,8 +2204,9 @@ export class rest_person extends md_catalog {
     declare birth_date$: Date
     declare gender$: Ref<rest_gender>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, code$: 384, description$: "Person"} as const satisfies SpecStaticValues<Rest_person>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_catalogs$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 384, description$: "Person"} as const satisfies SpecStaticValues<Rest_person>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, code$: {role: attr_standard, type: rest_text_9}, parent$: {role: attr_standard, type: rest_person}, is_group$: {role: attr_standard, type: sys_bool}, is_deleted$: {role: attr_standard, type: sys_bool}, birth_date$: {role: attr_scalar, type: rest_date, code$: 1, description$: "Birth date"}, gender$: {role: attr_ref, type: rest_gender, code$: 2, description$: "Gender"}} as const satisfies SpecFields<Rest_person>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_person>)
     } as const satisfies MdModelClassSpec<Rest_person>
 }
 
@@ -2168,7 +2214,7 @@ export type App_user = typeof app_user
 export class app_user extends md_catalog {
     declare description$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({include_in_interface$: sys_include_in_interface.no$, code$: 1, description$: "Application user"} as const satisfies SpecStaticValues<App_user>),
+        staticFieldValues$: () => ({include_in_interface$: sys_include_in_interface.no$, route_path$: "-", code$: 1, description$: "Application user"} as const satisfies SpecStaticValues<App_user>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<App_user>),
     } as const satisfies MdModelClassSpec<App_user>
 }
@@ -2179,7 +2225,7 @@ export class rest_access_group extends md_catalog {
     declare active$: boolean
     declare edit_reference$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({include_in_interface$: sys_include_in_interface.no$, code$: 511, description$: "Access group"} as const satisfies SpecStaticValues<Rest_access_group>),
+        staticFieldValues$: () => ({include_in_interface$: sys_include_in_interface.no$, route_path$: "-", code$: 511, description$: "Access group"} as const satisfies SpecStaticValues<Rest_access_group>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}, active$: {role: attr_scalar, type: sys_bool, code$: 1}, edit_reference$: {role: attr_scalar, type: sys_bool, code$: 2, description$: "Edit reference data"}} as const satisfies SpecFields<Rest_access_group>),
     } as const satisfies MdModelClassSpec<Rest_access_group>
 }
@@ -2191,7 +2237,7 @@ export class rest_access_permission extends md_catalog {
     declare static readonly enterprise_write$: rest_access_permission
     declare static readonly edit_reference$: rest_access_permission
     static spec_$: any = {
-        staticFieldValues$: () => ({list_presentation$: "Access permissions", sub_system$: rest_subsystems.administration$, route_path$: "access-permissions", code$: 510, description$: "Access permissions"} as const satisfies SpecStaticValues<Rest_access_permission>),
+        staticFieldValues$: () => ({list_presentation$: "Access permissions", sub_system$: rest_subsystems.administration_access$, route_path$: "access-permissions", code$: 510, description$: "Access permissions"} as const satisfies SpecStaticValues<Rest_access_permission>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_access_permission>),
         values$: () => ({enterprise_read$: {ref$: 1}, enterprise_write$: {ref$: 2}, edit_reference$: {ref$: 3}} as const satisfies SpecValues<Rest_access_permission>),
     } as const satisfies MdModelClassSpec<Rest_access_permission>
@@ -2199,7 +2245,6 @@ export class rest_access_permission extends md_catalog {
 
 export type Rest_transfer$goods = typeof rest_transfer$goods
 export class rest_transfer$goods extends md_memory_object {
-    declare receipt_line$: string
     declare sku$: Ref<rest_sku>
     declare uom$: Ref<rest_uom>
     declare quantity$: number
@@ -2207,7 +2252,7 @@ export class rest_transfer$goods extends md_memory_object {
     declare line_key$: string
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 203, description$: "Transfer goods row"} as const satisfies SpecStaticValues<Rest_transfer$goods>),
-        instanceFields$: () => ({receipt_line$: {role: attr_scalar, type: sys_uuid, code$: 6, description$: "Receipt line"}, sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 4, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 5, description$: "Line key"}} as const satisfies SpecFields<Rest_transfer$goods>),
+        instanceFields$: () => ({sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 4, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 5, description$: "Line key"}} as const satisfies SpecFields<Rest_transfer$goods>),
     } as const satisfies MdModelClassSpec<Rest_transfer$goods>
 }
 
@@ -2231,7 +2276,7 @@ export class rest_transfer extends md_document {
     declare goods$: attr_table_wrapper<rest_transfer$goods>
     declare allocations$: attr_table_wrapper<rest_allocation>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 204, description$: "Transfer"} as const satisfies SpecStaticValues<Rest_transfer>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 204, description$: "Transfer"} as const satisfies SpecStaticValues<Rest_transfer>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, receipt$: {role: attr_ref, type: rest_receipt, code$: 14, description$: "Receipt"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 3, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 4, description$: "External system"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 7, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 8, description$: "Enterprise"}, source_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 9, description$: "Source warehouse"}, destination_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 10, description$: "Destination warehouse"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Specify cost"}, goods$: {role: attr_table, type: rest_transfer$goods, code$: 12, description$: "Goods"}, allocations$: {role: attr_table, type: rest_allocation, code$: 13, description$: "Allocations"}} as const satisfies SpecFields<Rest_transfer>),
     } as const satisfies MdModelClassSpec<Rest_transfer>
 }
@@ -2336,7 +2381,7 @@ export class rest_banquet extends md_document {
     declare staff$: attr_table_wrapper<rest_banquet$staff>
     declare payments$: attr_table_wrapper<rest_banquet$payments>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 215, description$: "Banquet"} as const satisfies SpecStaticValues<Rest_banquet>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_orders$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 215, description$: "Banquet"} as const satisfies SpecStaticValues<Rest_banquet>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, event_date$: {role: attr_scalar, type: sys_data_time, code$: 4, description$: "Event date"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, guests$: {role: attr_scalar, type: sys_number, code$: 6, description$: "Guests"}, comment$: {role: attr_scalar, type: sys_string, code$: 7, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 8, description$: "Partner"}, venue$: {role: attr_ref, type: rest_venue, code$: 9, description$: "Venue"}, organization$: {role: attr_ref, type: rest_organization, code$: 10, description$: "Legal entity"}, cost_ratio$: {role: attr_scalar, type: rest_amount, code$: 11, description$: "Cost ratio"}, department$: {role: attr_ref, type: rest_department, code$: 12, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 13, description$: "Enterprise"}, duration$: {role: attr_scalar, type: rest_time, code$: 14, description$: "Duration"}, partner_input$: {role: attr_scalar, type: sys_bool, code$: 15, description$: "Partner input"}, planned_cost$: {role: attr_scalar, type: rest_amount, code$: 16, description$: "Planned cost"}, discount$: {role: attr_scalar, type: rest_amount, code$: 17, description$: "Discount"}, status$: {role: attr_ref, type: rest_banquet_status, code$: 18, description$: "Status"}, includes_vat$: {role: attr_scalar, type: sys_bool, code$: 19, description$: "Includes vat"}, total$: {role: attr_scalar, type: rest_amount, code$: 20, description$: "Total"}, banquet_total$: {role: attr_scalar, type: rest_amount, code$: 21, description$: "Banquet total"}, apply_vat$: {role: attr_scalar, type: sys_bool, code$: 22, description$: "Apply vat"}, goods$: {role: attr_table, type: rest_banquet$goods, code$: 23, description$: "Goods"}, inputs$: {role: attr_table, type: rest_banquet$inputs, code$: 24, description$: "Inputs"}, equipment$: {role: attr_table, type: rest_banquet$equipment, code$: 25, description$: "Equipment"}, staff$: {role: attr_table, type: rest_banquet$staff, code$: 26, description$: "Staff"}, payments$: {role: attr_table, type: rest_banquet$payments, code$: 27, description$: "Payments"}} as const satisfies SpecFields<Rest_banquet>),
     } as const satisfies MdModelClassSpec<Rest_banquet>
 }
@@ -2379,7 +2424,7 @@ export class rest_menu extends md_document {
     declare department$: Ref<rest_department>
     declare list$: attr_table_wrapper<rest_menu$list>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 219, description$: "Menu"} as const satisfies SpecStaticValues<Rest_menu>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_catalogs$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 219, description$: "Menu"} as const satisfies SpecStaticValues<Rest_menu>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 3, description$: "Editor"}, till$: {role: attr_ref, type: rest_till, code$: 4, description$: "Till"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 6, description$: "Partner"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 7, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 8, description$: "Department"}, list$: {role: attr_table, type: rest_menu$list, code$: 9, description$: "List"}} as const satisfies SpecFields<Rest_menu>),
     } as const satisfies MdModelClassSpec<Rest_menu>
 }
@@ -2420,7 +2465,7 @@ export class rest_cash_plan extends md_document {
     declare income$: attr_table_wrapper<rest_cash_plan$income>
     declare expenditure$: attr_table_wrapper<rest_cash_plan$expenditure>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance$, auto_numbering$: true, check_unique$: true, code$: 222, description$: "Cash plan"} as const satisfies SpecStaticValues<Rest_cash_plan>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance_documents$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 222, description$: "Cash plan"} as const satisfies SpecStaticValues<Rest_cash_plan>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_9}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, comment$: {role: attr_scalar, type: sys_string, code$: 2, description$: "Comment"}, interval$: {role: attr_ref, type: rest_planning_interval, code$: 3, description$: "Interval"}, plan_start$: {role: attr_scalar, type: rest_date, code$: 4, description$: "Plan start"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 5, description$: "Enterprise"}, author$: {role: attr_ref, type: rest_user, code$: 6, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 7, description$: "Editor"}, total$: {role: attr_scalar, type: rest_amount, code$: 8, description$: "Total"}, income$: {role: attr_table, type: rest_cash_plan$income, code$: 9, description$: "Income"}, expenditure$: {role: attr_table, type: rest_cash_plan$expenditure, code$: 10, description$: "Expenditure"}} as const satisfies SpecFields<Rest_cash_plan>),
     } as const satisfies MdModelClassSpec<Rest_cash_plan>
 }
@@ -2462,7 +2507,7 @@ export class rest_profit_plan extends md_document {
     declare income$: attr_table_wrapper<rest_profit_plan$income>
     declare expenditure$: attr_table_wrapper<rest_profit_plan$expenditure>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance$, auto_numbering$: true, check_unique$: true, code$: 225, description$: "Profit plan"} as const satisfies SpecStaticValues<Rest_profit_plan>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance_documents$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 225, description$: "Profit plan"} as const satisfies SpecStaticValues<Rest_profit_plan>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_9}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, plan_start$: {role: attr_scalar, type: rest_date, code$: 3, description$: "Plan start"}, editor$: {role: attr_ref, type: rest_user, code$: 4, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}, interval$: {role: attr_ref, type: rest_planning_interval, code$: 6, description$: "Interval"}, department$: {role: attr_ref, type: rest_department, code$: 7, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 8, description$: "Enterprise"}, total$: {role: attr_scalar, type: rest_amount, code$: 9, description$: "Total"}, income$: {role: attr_table, type: rest_profit_plan$income, code$: 10, description$: "Income"}, expenditure$: {role: attr_table, type: rest_profit_plan$expenditure, code$: 11, description$: "Expenditure"}} as const satisfies SpecFields<Rest_profit_plan>),
     } as const satisfies MdModelClassSpec<Rest_profit_plan>
 }
@@ -2493,7 +2538,7 @@ export class rest_supplier_prices extends md_document {
     declare price_includes_vat$: boolean
     declare goods$: attr_table_wrapper<rest_supplier_prices$goods>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 228, description$: "Supplier prices"} as const satisfies SpecStaticValues<Rest_supplier_prices>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 228, description$: "Supplier prices"} as const satisfies SpecStaticValues<Rest_supplier_prices>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 3, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 4, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 5, description$: "Partner"}, partner_input$: {role: attr_scalar, type: sys_bool, code$: 6, description$: "Partner input"}, price_includes_vat$: {role: attr_scalar, type: sys_bool, code$: 7, description$: "Price includes vat"}, goods$: {role: attr_table, type: rest_supplier_prices$goods, code$: 8, description$: "Goods"}} as const satisfies SpecFields<Rest_supplier_prices>),
     } as const satisfies MdModelClassSpec<Rest_supplier_prices>
 }
@@ -2529,7 +2574,7 @@ export class rest_hiring extends md_document {
     declare person$: Ref<rest_person>
     declare employees$: attr_table_wrapper<rest_hiring$employees>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 230, description$: "Hiring"} as const satisfies SpecStaticValues<Rest_hiring>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 230, description$: "Hiring"} as const satisfies SpecStaticValues<Rest_hiring>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, external_staff$: {role: attr_scalar, type: sys_bool, code$: 3, description$: "External staff"}, hire_date$: {role: attr_scalar, type: rest_date, code$: 4, description$: "Hire date"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 7, description$: "Partner"}, department$: {role: attr_ref, type: rest_department, code$: 8, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 9, description$: "Enterprise"}, person$: {role: attr_ref, type: rest_person, code$: 10, description$: "Person"}, employees$: {role: attr_table, type: rest_hiring$employees, code$: 11, description$: "Employees"}} as const satisfies SpecFields<Rest_hiring>),
     } as const satisfies MdModelClassSpec<Rest_hiring>
 }
@@ -2558,7 +2603,7 @@ export class rest_inspection extends md_document {
     declare editor$: Ref<rest_user>
     declare employees$: attr_table_wrapper<rest_inspection$employees>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 232, description$: "Inspection"} as const satisfies SpecStaticValues<Rest_inspection>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 232, description$: "Inspection"} as const satisfies SpecStaticValues<Rest_inspection>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, description$: "Enterprise"}, author$: {role: attr_ref, type: rest_user, code$: 3, description$: "Author"}, comment$: {role: attr_scalar, type: sys_string, code$: 4, description$: "Comment"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, employees$: {role: attr_table, type: rest_inspection$employees, code$: 6, description$: "Employees"}} as const satisfies SpecFields<Rest_inspection>),
     } as const satisfies MdModelClassSpec<Rest_inspection>
 }
@@ -2598,7 +2643,7 @@ export class rest_timesheet extends md_document {
     declare enterprise$: Ref<rest_enterprise>
     declare days$: attr_table_wrapper<rest_timesheet$days>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 235, description$: "Timesheet"} as const satisfies SpecStaticValues<Rest_timesheet>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 235, description$: "Timesheet"} as const satisfies SpecStaticValues<Rest_timesheet>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 4, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}, department$: {role: attr_ref, type: rest_department, code$: 6, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 7, description$: "Enterprise"}, days$: {role: attr_table, type: rest_timesheet$days, code$: 8, description$: "Days"}} as const satisfies SpecFields<Rest_timesheet>),
     } as const satisfies MdModelClassSpec<Rest_timesheet>
 }
@@ -2645,7 +2690,7 @@ export class rest_recipe extends md_document {
     declare print_date$: Date
     declare ingredients$: attr_table_wrapper<rest_recipe$ingredients>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.production$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 238, description$: "Recipe"} as const satisfies SpecStaticValues<Rest_recipe>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.production_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 238, description$: "Recipe"} as const satisfies SpecStaticValues<Rest_recipe>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, sku$: {role: attr_ref, type: rest_sku, code$: 2, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 3, description$: "Uom"}, input_norm$: {role: attr_scalar, type: rest_quantity, code$: 4, description$: "Input norm"}, input_weight$: {role: attr_scalar, type: rest_quantity, code$: 5, description$: "Input weight"}, method$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Method"}, reverse_conversion$: {role: attr_scalar, type: sys_bool, code$: 7, description$: "Reverse conversion"}, disassembly$: {role: attr_scalar, type: sys_bool, code$: 8, description$: "Disassembly"}, print_enterprise$: {role: attr_ref, type: rest_enterprise, code$: 9, description$: "Print enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 10, description$: "Department"}, print_organization$: {role: attr_ref, type: rest_organization, code$: 11, description$: "Print legal entity"}, print_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 12, description$: "Print warehouse"}, estimator$: {role: attr_ref, type: rest_person, code$: 13, description$: "Estimator"}, supervisor$: {role: attr_ref, type: rest_person, code$: 14, description$: "Supervisor"}, comment$: {role: attr_scalar, type: sys_string, code$: 15, description$: "Comment"}, author$: {role: attr_ref, type: rest_user, code$: 16, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 17, description$: "Editor"}, print_date$: {role: attr_scalar, type: rest_date, code$: 18, description$: "Print date"}, ingredients$: {role: attr_table, type: rest_recipe$ingredients, code$: 19, description$: "Ingredients"}} as const satisfies SpecFields<Rest_recipe>),
     } as const satisfies MdModelClassSpec<Rest_recipe>
 }
@@ -2675,7 +2720,7 @@ export class rest_dismissal extends md_document {
     declare editor$: Ref<rest_user>
     declare employees$: attr_table_wrapper<rest_dismissal$employees>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 240, description$: "Dismissal"} as const satisfies SpecStaticValues<Rest_dismissal>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 240, description$: "Dismissal"} as const satisfies SpecStaticValues<Rest_dismissal>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 3, description$: "Department"}, person$: {role: attr_ref, type: rest_person, code$: 4, description$: "Person"}, dismissal_date$: {role: attr_scalar, type: rest_date, code$: 5, description$: "Dismissal date"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, author$: {role: attr_ref, type: rest_user, code$: 7, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 8, description$: "Editor"}, employees$: {role: attr_table, type: rest_dismissal$employees, code$: 9, description$: "Employees"}} as const satisfies SpecFields<Rest_dismissal>),
     } as const satisfies MdModelClassSpec<Rest_dismissal>
 }
@@ -2711,14 +2756,13 @@ export class rest_expense_report extends md_document {
     declare total$: number
     declare operations$: attr_table_wrapper<rest_expense_report$operations>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 304, description$: "Expense report"} as const satisfies SpecStaticValues<Rest_expense_report>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 304, description$: "Expense report"} as const satisfies SpecStaticValues<Rest_expense_report>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 3, description$: "Department"}, author$: {role: attr_ref, type: rest_user, code$: 4, description$: "Author"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 6, description$: "Legal entity"}, employee$: {role: attr_ref, type: rest_person, code$: 7, description$: "Employee"}, editor$: {role: attr_ref, type: rest_user, code$: 8, description$: "Editor"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Total"}, operations$: {role: attr_table, type: rest_expense_report$operations, code$: 10, description$: "Operations"}} as const satisfies SpecFields<Rest_expense_report>),
     } as const satisfies MdModelClassSpec<Rest_expense_report>
 }
 
 export type Rest_output$outputs = typeof rest_output$outputs
 export class rest_output$outputs extends md_memory_object {
-    declare sale_line$: string
     declare sku$: Ref<rest_sku>
     declare uom$: Ref<rest_uom>
     declare quantity$: number
@@ -2729,7 +2773,7 @@ export class rest_output$outputs extends md_memory_object {
     declare inputs$: attr_table_wrapper<rest_output$inputs>
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 306, description$: "Output outputs row"} as const satisfies SpecStaticValues<Rest_output$outputs>),
-        instanceFields$: () => ({sale_line$: {role: attr_scalar, type: sys_uuid, code$: 9, description$: "Sale or shift line"}, sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 4, description$: "Cost"}, recipe$: {role: attr_ref, type: rest_recipe, code$: 6, description$: "Recipe"}, variance$: {role: attr_scalar, type: sys_bool, code$: 7, description$: "Variance"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 8, description$: "Line key"}, inputs$: {role: attr_table, type: rest_output$inputs, code$: 10, description$: "Inputs"}} as const satisfies SpecFields<Rest_output$outputs>),
+        instanceFields$: () => ({sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 4, description$: "Cost"}, recipe$: {role: attr_ref, type: rest_recipe, code$: 6, description$: "Recipe"}, variance$: {role: attr_scalar, type: sys_bool, code$: 7, description$: "Variance"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 8, description$: "Line key"}, inputs$: {role: attr_table, type: rest_output$inputs, code$: 10, description$: "Inputs"}} as const satisfies SpecFields<Rest_output$outputs>),
     } as const satisfies MdModelClassSpec<Rest_output$outputs>
 }
 
@@ -2770,7 +2814,7 @@ export class rest_output extends md_document {
     declare shift$: Ref<rest_shift>
     declare sale$: Ref<rest_sale>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.production$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 308, description$: "Output"} as const satisfies SpecStaticValues<Rest_output>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.production_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 308, description$: "Output"} as const satisfies SpecStaticValues<Rest_output>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 3, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 4, description$: "External system"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 7, description$: "Legal entity"}, department$: {role: attr_ref, type: rest_department, code$: 8, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 9, description$: "Enterprise"}, pooled$: {role: attr_scalar, type: sys_bool, code$: 10, description$: "Pooled"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 11, description$: "Total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 12, description$: "Specify cost"}, outputs$: {role: attr_tree, type: rest_output$outputs, code$: 13, description$: "Outputs"}, inputs$: {role: attr_table, type: rest_output$inputs, code$: 14, description$: "Inputs"}, allocations$: {role: attr_table, type: rest_allocation, code$: 15, description$: "Allocations"}, conversions$: {role: attr_table, type: rest_conversion, code$: 16, description$: "Conversions"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 17, description$: "Warehouse"}, shift$: {role: attr_ref, type: rest_shift, code$: 18, description$: "Shift"}, sale$: {role: attr_ref, type: rest_sale, code$: 19, description$: "Sale"}} as const satisfies SpecFields<Rest_output>),
     } as const satisfies MdModelClassSpec<Rest_output>
 }
@@ -2824,7 +2868,7 @@ export class rest_preparation extends md_document {
     declare allocations$: attr_table_wrapper<rest_allocation>
     declare conversions$: attr_table_wrapper<rest_conversion>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.production$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 311, description$: "Preparation"} as const satisfies SpecStaticValues<Rest_preparation>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.production_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 311, description$: "Preparation"} as const satisfies SpecStaticValues<Rest_preparation>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 3, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 4, description$: "External system"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 7, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 8, description$: "Enterprise"}, source_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 9, description$: "Source warehouse"}, destination_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 10, description$: "Destination warehouse"}, pooled$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Pooled"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 12, description$: "Total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 13, description$: "Specify cost"}, outputs$: {role: attr_table, type: rest_preparation$outputs, code$: 14, description$: "Outputs"}, inputs$: {role: attr_table, type: rest_preparation$inputs, code$: 15, description$: "Inputs"}, allocations$: {role: attr_table, type: rest_allocation, code$: 16, description$: "Allocations"}, conversions$: {role: attr_table, type: rest_conversion, code$: 17, description$: "Conversions"}} as const satisfies SpecFields<Rest_preparation>),
     } as const satisfies MdModelClassSpec<Rest_preparation>
 }
@@ -2875,7 +2919,7 @@ export class rest_disassembly extends md_document {
     declare allocations$: attr_table_wrapper<rest_allocation>
     declare conversions$: attr_table_wrapper<rest_conversion>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.production$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 314, description$: "Disassembly"} as const satisfies SpecStaticValues<Rest_disassembly>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.production_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 314, description$: "Disassembly"} as const satisfies SpecStaticValues<Rest_disassembly>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 3, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 4, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 5, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 6, description$: "Enterprise"}, source_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 7, description$: "Source warehouse"}, destination_warehouse$: {role: attr_ref, type: rest_warehouse, code$: 8, description$: "Destination warehouse"}, total$: {role: attr_scalar, type: rest_amount, code$: 9, description$: "Total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 10, description$: "Specify cost"}, inputs$: {role: attr_table, type: rest_disassembly$inputs, code$: 12, description$: "Inputs"}, allocations$: {role: attr_table, type: rest_allocation, code$: 13, description$: "Allocations"}, conversions$: {role: attr_table, type: rest_conversion, code$: 14, description$: "Conversions"}} as const satisfies SpecFields<Rest_disassembly>),
     } as const satisfies MdModelClassSpec<Rest_disassembly>
 }
@@ -2954,14 +2998,13 @@ export class rest_opening extends md_document {
     declare employee_balances$: attr_table_wrapper<rest_opening$employee_balances>
     declare allocations$: attr_table_wrapper<rest_allocation>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 321, description$: "Opening"} as const satisfies SpecStaticValues<Rest_opening>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.enterprise_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 321, description$: "Opening"} as const satisfies SpecStaticValues<Rest_opening>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, operation$: {role: attr_ref, type: rest_opening_operation, code$: 4, description$: "Operation"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 7, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 8, description$: "Enterprise"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 9, description$: "Warehouse"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 10, description$: "Total"}, partner_type$: {role: attr_ref, type: rest_partner_type, code$: 11, description$: "Partner type"}, goods$: {role: attr_table, type: rest_opening$goods, code$: 12, description$: "Goods"}, partner_balances$: {role: attr_table, type: rest_opening$partner_balances, code$: 13, description$: "Partner balances"}, cash_balances$: {role: attr_table, type: rest_opening$cash_balances, code$: 14, description$: "Cash balances"}, employee_balances$: {role: attr_table, type: rest_opening$employee_balances, code$: 15, description$: "Employee balances"}, allocations$: {role: attr_table, type: rest_allocation, code$: 16, description$: "Allocations"}} as const satisfies SpecFields<Rest_opening>),
     } as const satisfies MdModelClassSpec<Rest_opening>
 }
 
 export type Rest_customer_return$goods = typeof rest_customer_return$goods
 export class rest_customer_return$goods extends md_memory_object {
-    declare sale_line$: string
     declare uom$: Ref<rest_uom>
     declare quantity$: number
     declare partner_sku$: Ref<rest_partner_sku>
@@ -2975,7 +3018,7 @@ export class rest_customer_return$goods extends md_memory_object {
     declare line_key$: string
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 322, description$: "Customer return goods row"} as const satisfies SpecStaticValues<Rest_customer_return$goods>),
-        instanceFields$: () => ({sale_line$: {role: attr_scalar, type: sys_uuid, code$: 12, description$: "Sale line"}, uom$: {role: attr_ref, type: rest_uom, code$: 1, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, description$: "Quantity"}, partner_sku$: {role: attr_ref, type: rest_partner_sku, code$: 3, description$: "Partner sku"}, stock_sku$: {role: attr_ref, type: rest_sku, code$: 4, description$: "Stock sku"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 5, description$: "Vat rate"}, net_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 6, description$: "Net total"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 7, description$: "Vat"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 8, description$: "Gross total"}, net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Net price"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 10, description$: "Gross price"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 11, description$: "Line key"}} as const satisfies SpecFields<Rest_customer_return$goods>),
+        instanceFields$: () => ({uom$: {role: attr_ref, type: rest_uom, code$: 1, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, description$: "Quantity"}, partner_sku$: {role: attr_ref, type: rest_partner_sku, code$: 3, description$: "Partner sku"}, stock_sku$: {role: attr_ref, type: rest_sku, code$: 4, description$: "Stock sku"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 5, description$: "Vat rate"}, net_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 6, description$: "Net total"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 7, description$: "Vat"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 8, description$: "Gross total"}, net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Net price"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 10, description$: "Gross price"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 11, description$: "Line key"}} as const satisfies SpecFields<Rest_customer_return$goods>),
     } as const satisfies MdModelClassSpec<Rest_customer_return$goods>
 }
 
@@ -3002,14 +3045,14 @@ export class rest_customer_return extends md_document {
     declare allocations$: attr_table_wrapper<rest_allocation>
     declare warehouse$: Ref<rest_warehouse>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 323, description$: "Customer return"} as const satisfies SpecStaticValues<Rest_customer_return>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 323, description$: "Customer return"} as const satisfies SpecStaticValues<Rest_customer_return>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, sale$: {role: attr_ref, type: rest_sale, code$: 4, description$: "Sale"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 7, description$: "Partner"}, organization$: {role: attr_ref, type: rest_organization, code$: 8, description$: "Legal entity"}, department$: {role: attr_ref, type: rest_department, code$: 9, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 10, description$: "Enterprise"}, write_off$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Write off"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 12, description$: "Expense item"}, includes_vat$: {role: attr_scalar, type: sys_bool, code$: 13, description$: "Includes vat"}, total$: {role: attr_scalar, type: rest_amount, code$: 14, description$: "Total"}, goods$: {role: attr_table, type: rest_customer_return$goods, code$: 15, description$: "Goods"}, allocations$: {role: attr_table, type: rest_allocation, code$: 16, description$: "Allocations"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 17, description$: "Warehouse"}} as const satisfies SpecFields<Rest_customer_return>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_customer_return>)
     } as const satisfies MdModelClassSpec<Rest_customer_return>
 }
 
 export type Rest_supplier_return$goods = typeof rest_supplier_return$goods
 export class rest_supplier_return$goods extends md_memory_object {
-    declare receipt_line$: string
     declare partner_sku$: RU<typeof rest_sku_or_partner_sku>
     declare uom$: Ref<rest_uom>
     declare quantity$: number
@@ -3028,7 +3071,7 @@ export class rest_supplier_return$goods extends md_memory_object {
     declare line_key$: string
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 325, description$: "Supplier return goods row"} as const satisfies SpecStaticValues<Rest_supplier_return$goods>),
-        instanceFields$: () => ({receipt_line$: {role: attr_scalar, type: sys_uuid, code$: 17, description$: "Receipt line"}, partner_sku$: {role: attr_ref_union, type: rest_sku_or_partner_sku, code$: 1, description$: "Partner sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 3, description$: "Quantity"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 4, description$: "Vat rate"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 5, description$: "Gross price"}, net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 6, description$: "Net price"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 7, description$: "Vat"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 8, description$: "Gross total"}, net_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Net total"}, stock_sku$: {role: attr_ref, type: rest_sku, code$: 10, description$: "Stock sku"}, book_quantity$: {role: attr_scalar, type: rest_quantity_unsigned, code$: 11, description$: "Book quantity"}, book_gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 12, description$: "Book gross price"}, book_net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 13, description$: "Book net price"}, receipt$: {role: attr_ref, type: rest_receipt, code$: 14, description$: "Receipt"}, cost$: {role: attr_scalar, type: rest_amount_unsigned, code$: 15, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 16, description$: "Line key"}} as const satisfies SpecFields<Rest_supplier_return$goods>),
+        instanceFields$: () => ({partner_sku$: {role: attr_ref_union, type: rest_sku_or_partner_sku, code$: 1, description$: "Partner sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 3, description$: "Quantity"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 4, description$: "Vat rate"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 5, description$: "Gross price"}, net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 6, description$: "Net price"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 7, description$: "Vat"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 8, description$: "Gross total"}, net_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Net total"}, stock_sku$: {role: attr_ref, type: rest_sku, code$: 10, description$: "Stock sku"}, book_quantity$: {role: attr_scalar, type: rest_quantity_unsigned, code$: 11, description$: "Book quantity"}, book_gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 12, description$: "Book gross price"}, book_net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 13, description$: "Book net price"}, receipt$: {role: attr_ref, type: rest_receipt, code$: 14, description$: "Receipt"}, cost$: {role: attr_scalar, type: rest_amount_unsigned, code$: 15, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 16, description$: "Line key"}} as const satisfies SpecFields<Rest_supplier_return$goods>),
     } as const satisfies MdModelClassSpec<Rest_supplier_return$goods>
 }
 
@@ -3056,7 +3099,7 @@ export class rest_supplier_return extends md_document {
     declare goods$: attr_table_wrapper<rest_supplier_return$goods>
     declare allocations$: attr_table_wrapper<rest_allocation>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 326, description$: "Supplier return"} as const satisfies SpecStaticValues<Rest_supplier_return>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 326, description$: "Supplier return"} as const satisfies SpecStaticValues<Rest_supplier_return>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 4, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 5, description$: "External system"}, editor$: {role: attr_ref, type: rest_user, code$: 6, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 7, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 8, description$: "Partner"}, organization$: {role: attr_ref, type: rest_organization, code$: 9, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 10, description$: "Enterprise"}, partner_input$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Partner input"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 12, description$: "Warehouse"}, includes_vat$: {role: attr_scalar, type: sys_bool, code$: 13, description$: "Includes vat"}, total$: {role: attr_scalar, type: rest_amount, code$: 14, description$: "Total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 15, description$: "Specify cost"}, apply_vat$: {role: attr_scalar, type: sys_bool, code$: 16, description$: "Apply vat"}, goods$: {role: attr_table, type: rest_supplier_return$goods, code$: 17, description$: "Goods"}, allocations$: {role: attr_table, type: rest_allocation, code$: 18, description$: "Allocations"}} as const satisfies SpecFields<Rest_supplier_return>),
     } as const satisfies MdModelClassSpec<Rest_supplier_return>
 }
@@ -3131,8 +3174,9 @@ export class rest_cash_out extends md_document {
     declare payment_details$: attr_table_wrapper<rest_cash_out$payment_details>
     declare other_expenses$: attr_table_wrapper<rest_cash_out$other_expenses>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 336, description$: "Cash out"} as const satisfies SpecStaticValues<Rest_cash_out>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 336, description$: "Cash out"} as const satisfies SpecStaticValues<Rest_cash_out>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, transfer_from$: {role: attr_ref, type: rest_cash_in, code$: 27, description$: "Transfer from"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, purchase_currency$: {role: attr_ref, type: rest_currency, code$: 4, description$: "Purchase currency"}, operation$: {role: attr_ref, type: rest_expense_operation, code$: 5, description$: "Operation"}, basis$: {role: attr_ref_union, type: rest_cash_out_basis, code$: 6, description$: "Basis"}, editor$: {role: attr_ref, type: rest_user, code$: 7, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 8, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 9, description$: "Partner"}, offset_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 10, description$: "Offset location"}, offset_cash$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Offset cash"}, offset_organization$: {role: attr_ref, type: rest_organization, code$: 12, description$: "Offset legal entity"}, exchange_rate$: {role: attr_scalar, type: rest_rate_unsigned, code$: 13, description$: "Exchange rate"}, purchase_rate$: {role: attr_scalar, type: rest_rate_unsigned, code$: 14, description$: "Purchase rate"}, cash_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 15, description$: "Cash location"}, cash$: {role: attr_scalar, type: sys_bool, code$: 16, description$: "Cash"}, organization$: {role: attr_ref, type: rest_organization, code$: 17, description$: "Legal entity"}, department$: {role: attr_ref, type: rest_department, code$: 18, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 19, description$: "Enterprise"}, cash_item$: {role: attr_ref, type: rest_cash_flow_item, code$: 20, description$: "Cash item"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 21, description$: "Total"}, purchase_amount$: {role: attr_scalar, type: rest_rate_unsigned, code$: 22, description$: "Purchase amount"}, person$: {role: attr_ref, type: rest_person, code$: 23, description$: "Person"}, payroll$: {role: attr_table, type: rest_cash_out$payroll, code$: 24, description$: "Payroll"}, payment_details$: {role: attr_table, type: rest_cash_out$payment_details, code$: 25, description$: "Payment details"}, other_expenses$: {role: attr_table, type: rest_cash_out$other_expenses, code$: 26, description$: "Other expenses"}} as const satisfies SpecFields<Rest_cash_out>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_cash_out>)
     } as const satisfies MdModelClassSpec<Rest_cash_out>
 }
 
@@ -3179,7 +3223,7 @@ export class rest_offset extends md_document {
     declare partners$: attr_table_wrapper<rest_offset$partners>
     declare costs$: attr_table_wrapper<rest_offset$costs>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance$, auto_numbering$: true, check_unique$: true, code$: 342, description$: "Offset"} as const satisfies SpecStaticValues<Rest_offset>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance_documents$, auto_numbering$: true, check_unique$: true, route_path$: "-", code$: 342, description$: "Offset"} as const satisfies SpecStaticValues<Rest_offset>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_9}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 3, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 4, description$: "Comment"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 5, description$: "Enterprise"}, organization$: {role: attr_ref, type: rest_organization, code$: 6, description$: "Legal entity"}, partner$: {role: attr_ref, type: rest_partner, code$: 7, description$: "Partner"}, partner_type$: {role: attr_ref, type: rest_partner_type, code$: 8, description$: "Partner type"}, item$: {role: attr_ref_union, type: rest_settlement_item, code$: 9, description$: "Item"}, basis$: {role: attr_ref_union, type: rest_offset_partners_row_basis_type, code$: 10, description$: "Basis"}, total$: {role: attr_scalar, type: rest_amount, code$: 11, description$: "Total"}, partners$: {role: attr_table, type: rest_offset$partners, code$: 12, description$: "Partners"}, costs$: {role: attr_table, type: rest_offset$costs, code$: 13, description$: "Costs"}} as const satisfies SpecFields<Rest_offset>),
     } as const satisfies MdModelClassSpec<Rest_offset>
 }
@@ -3256,7 +3300,7 @@ export class rest_inventory extends md_document {
     declare components$: attr_table_wrapper<rest_inventory$components>
     declare allocations$: attr_table_wrapper<rest_inventory$allocations>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 345, description$: "Inventory"} as const satisfies SpecStaticValues<Rest_inventory>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 345, description$: "Inventory"} as const satisfies SpecStaticValues<Rest_inventory>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, separate_acts$: {role: attr_scalar, type: sys_bool, code$: 17, description$: "Separate acts"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 3, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 4, description$: "External system"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 7, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 8, description$: "Enterprise"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 9, description$: "Warehouse"}, gain_item$: {role: attr_ref, type: rest_expense_item, code$: 10, description$: "Gain item"}, loss_item$: {role: attr_ref, type: rest_expense_item, code$: 11, description$: "Loss item"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 12, description$: "Total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 13, description$: "Specify cost"}, stock$: {role: attr_tree, type: rest_inventory$stock, code$: 14, description$: "Stock"}, components$: {role: attr_table, type: rest_inventory$components, code$: 15, description$: "Components"}, allocations$: {role: attr_table, type: rest_inventory$allocations, code$: 16, description$: "Allocations"}} as const satisfies SpecFields<Rest_inventory>),
     } as const satisfies MdModelClassSpec<Rest_inventory>
 }
@@ -3271,18 +3315,16 @@ export class rest_shift$operations extends md_memory_object {
     declare department$: Ref<rest_department>
     declare expense_item$: Ref<rest_expense_item>
     declare error_text$: string
-    declare line_key$: string
     declare lines$: attr_tree_wrapper<rest_shift$lines>
     declare payment_types$: attr_table_wrapper<rest_shift$payment_types>
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 347, description$: "Shift operations row"} as const satisfies SpecStaticValues<Rest_shift$operations>),
-        instanceFields$: () => ({operation_end$: {role: attr_scalar, type: sys_data_time, code$: 1, description$: "Operation end"}, operation_start$: {role: attr_scalar, type: sys_data_time, code$: 2, description$: "Operation start"}, cashier$: {role: attr_ref, type: rest_person, code$: 3, description$: "Cashier"}, operation_number$: {role: attr_scalar, type: rest_text_13, code$: 4, description$: "Operation number"}, waiter$: {role: attr_ref, type: rest_person, code$: 5, description$: "Waiter"}, department$: {role: attr_ref, type: rest_department, code$: 6, description$: "Department"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 7, description$: "Expense item"}, error_text$: {role: attr_scalar, type: sys_string, code$: 8, description$: "Error text"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 9, description$: "Line key"}, lines$: {role: attr_tree, type: rest_shift$lines, code$: 10, description$: "Lines"}, payment_types$: {role: attr_table, type: rest_shift$payment_types, code$: 11, description$: "Payment types"}} as const satisfies SpecFields<Rest_shift$operations>),
+        instanceFields$: () => ({operation_end$: {role: attr_scalar, type: sys_data_time, code$: 1, description$: "Operation end"}, operation_start$: {role: attr_scalar, type: sys_data_time, code$: 2, description$: "Operation start"}, cashier$: {role: attr_ref, type: rest_person, code$: 3, description$: "Cashier"}, operation_number$: {role: attr_scalar, type: rest_text_13, code$: 4, description$: "Operation number"}, waiter$: {role: attr_ref, type: rest_person, code$: 5, description$: "Waiter"}, department$: {role: attr_ref, type: rest_department, code$: 6, description$: "Department"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 7, description$: "Expense item"}, error_text$: {role: attr_scalar, type: sys_string, code$: 8, description$: "Error text"}, lines$: {role: attr_tree, type: rest_shift$lines, code$: 10, description$: "Lines"}, payment_types$: {role: attr_table, type: rest_shift$payment_types, code$: 11, description$: "Payment types"}} as const satisfies SpecFields<Rest_shift$operations>),
     } as const satisfies MdModelClassSpec<Rest_shift$operations>
 }
 
 export type Rest_shift$lines = typeof rest_shift$lines
 export class rest_shift$lines extends md_memory_object {
-    declare issue_method$: Ref<rest_issue_method>
     declare quantity$: number
     declare sku$: Ref<rest_sku>
     declare department$: Ref<rest_department>
@@ -3297,7 +3339,7 @@ export class rest_shift$lines extends md_memory_object {
     declare component_of$: string
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 348, description$: "Shift lines row"} as const satisfies SpecStaticValues<Rest_shift$lines>),
-        instanceFields$: () => ({issue_method$: {role: attr_ref, type: rest_issue_method, code$: 16, description$: "Issue method"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, description$: "Quantity"}, sku$: {role: attr_ref, type: rest_sku, code$: 3, description$: "Sku"}, department$: {role: attr_ref, type: rest_department, code$: 5, description$: "Department"}, discount$: {role: attr_ref, type: rest_discount, code$: 6, description$: "Discount"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 7, description$: "Vat rate"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 8, description$: "Vat"}, discount_amount$: {role: attr_scalar, type: rest_amount, code$: 9, description$: "Discount amount"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 10, description$: "Gross total"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 11, description$: "Gross price"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 12, description$: "Line key"}, uom$: {role: attr_ref, type: rest_uom, code$: 13, description$: "Uom"}, component_of$: {role: attr_scalar, type: sys_uuid, code$: 15, description$: "Component of"}} as const satisfies SpecFields<Rest_shift$lines>),
+        instanceFields$: () => ({quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, description$: "Quantity"}, sku$: {role: attr_ref, type: rest_sku, code$: 3, description$: "Sku"}, department$: {role: attr_ref, type: rest_department, code$: 5, description$: "Department"}, discount$: {role: attr_ref, type: rest_discount, code$: 6, description$: "Discount"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 7, description$: "Vat rate"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 8, description$: "Vat"}, discount_amount$: {role: attr_scalar, type: rest_amount, code$: 9, description$: "Discount amount"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 10, description$: "Gross total"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 11, description$: "Gross price"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 12, description$: "Line key"}, uom$: {role: attr_ref, type: rest_uom, code$: 13, description$: "Uom"}, component_of$: {role: attr_scalar, type: sys_uuid, code$: 15, description$: "Component of"}} as const satisfies SpecFields<Rest_shift$lines>),
     } as const satisfies MdModelClassSpec<Rest_shift$lines>
 }
 
@@ -3364,7 +3406,7 @@ export class rest_shift extends md_document {
     declare warehouse$: Ref<rest_warehouse>
     declare customer$: Ref<rest_partner>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 351, description$: "Shift"} as const satisfies SpecStaticValues<Rest_shift>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 351, description$: "Shift"} as const satisfies SpecStaticValues<Rest_shift>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, cash_receipt$: {role: attr_ref, type: rest_cash_in, code$: 3, description$: "Cash receipt"}, supervisor$: {role: attr_ref, type: rest_person, code$: 4, description$: "Supervisor"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, till$: {role: attr_ref, type: rest_till, code$: 6, description$: "Till"}, comment$: {role: attr_scalar, type: sys_string, code$: 7, description$: "Comment"}, machine_model$: {role: attr_scalar, type: sys_string100, code$: 8, description$: "Machine model"}, organization$: {role: attr_ref, type: rest_organization, code$: 9, description$: "Legal entity"}, responsible$: {role: attr_ref, type: rest_person, code$: 10, description$: "Responsible"}, management_enabled$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Management enabled"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 12, description$: "Enterprise"}, accepted_by$: {role: attr_ref, type: rest_user, code$: 13, description$: "Accepted by"}, partner_input$: {role: attr_scalar, type: sys_bool, code$: 14, description$: "Partner input"}, card_received$: {role: attr_scalar, type: rest_amount, code$: 15, description$: "Card received"}, unpaid_received$: {role: attr_scalar, type: rest_amount, code$: 16, description$: "Unpaid received"}, credit_received$: {role: attr_scalar, type: rest_amount, code$: 17, description$: "Credit received"}, cash_received$: {role: attr_scalar, type: rest_amount, code$: 18, description$: "Cash received"}, accepted$: {role: attr_scalar, type: sys_bool, code$: 19, description$: "Accepted"}, head_cashier$: {role: attr_ref, type: rest_person, code$: 20, description$: "Head cashier"}, income_item$: {role: attr_ref, type: rest_income_item, code$: 21, description$: "Income item"}, card_total$: {role: attr_scalar, type: rest_amount, code$: 22, description$: "Card total"}, credit_total$: {role: attr_scalar, type: rest_amount, code$: 23, description$: "Credit total"}, revenue$: {role: attr_scalar, type: rest_amount, code$: 24, description$: "Revenue"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 25, description$: "Total"}, payable$: {role: attr_scalar, type: rest_amount, code$: 26, description$: "Payable"}, cash_total$: {role: attr_scalar, type: rest_amount, code$: 27, description$: "Cash total"}, unpaid$: {role: attr_scalar, type: rest_amount, code$: 28, description$: "Unpaid"}, discount_total$: {role: attr_scalar, type: rest_amount, code$: 29, description$: "Discount total"}, apply_vat$: {role: attr_scalar, type: sys_bool, code$: 30, description$: "Apply vat"}, operations$: {role: attr_table, type: rest_shift$operations, code$: 31, description$: "Operations"}, lines$: {role: attr_tree, type: rest_shift$lines, code$: 32, description$: "Lines"}, payment_types$: {role: attr_table, type: rest_shift$payment_types, code$: 33, description$: "Payment types"}, discounts$: {role: attr_table, type: rest_shift$discounts, code$: 34, description$: "Discounts"}, allocations$: {role: attr_table, type: rest_allocation, code$: 35, description$: "Allocations"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 36, description$: "Warehouse"}, customer$: {role: attr_ref, type: rest_partner, code$: 37, description$: "Customer"}} as const satisfies SpecFields<Rest_shift>),
     } as const satisfies MdModelClassSpec<Rest_shift>
 }
@@ -3395,7 +3437,7 @@ export class rest_dividends extends md_document {
     declare total$: number
     declare accruals$: attr_table_wrapper<rest_dividends$accruals>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 353, description$: "Dividends"} as const satisfies SpecStaticValues<Rest_dividends>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 353, description$: "Dividends"} as const satisfies SpecStaticValues<Rest_dividends>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, payment_date$: {role: attr_scalar, type: rest_date, code$: 3, description$: "Payment date"}, editor$: {role: attr_ref, type: rest_user, code$: 4, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 6, description$: "Legal entity"}, management_enabled$: {role: attr_scalar, type: sys_bool, code$: 7, description$: "Management enabled"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 8, description$: "Enterprise"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Total"}, accruals$: {role: attr_table, type: rest_dividends$accruals, code$: 10, description$: "Accruals"}} as const satisfies SpecFields<Rest_dividends>),
     } as const satisfies MdModelClassSpec<Rest_dividends>
 }
@@ -3444,14 +3486,14 @@ export class rest_payroll extends md_document {
     declare employees$: attr_table_wrapper<rest_payroll$employees>
     declare commissions$: attr_table_wrapper<rest_payroll$commissions>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 358, description$: "Payroll"} as const satisfies SpecStaticValues<Rest_payroll>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.personnel_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 358, description$: "Payroll"} as const satisfies SpecStaticValues<Rest_payroll>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, description$: "Enterprise"}, accrual_period$: {role: attr_scalar, type: rest_date, code$: 3, description$: "Accrual period"}, comment$: {role: attr_scalar, type: sys_string, code$: 4, description$: "Comment"}, author$: {role: attr_ref, type: rest_user, code$: 5, description$: "Author"}, basis$: {role: attr_ref_union, type: rest_payroll_basis_type, code$: 6, description$: "Basis"}, department$: {role: attr_ref, type: rest_department, code$: 7, description$: "Department"}, editor$: {role: attr_ref, type: rest_user, code$: 8, description$: "Editor"}, total$: {role: attr_scalar, type: rest_amount, code$: 9, description$: "Total"}, external_payment$: {role: attr_scalar, type: sys_bool, code$: 10, description$: "External payment"}, partner$: {role: attr_ref, type: rest_partner, code$: 11, description$: "Partner"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 12, description$: "Expense item"}, employees$: {role: attr_table, type: rest_payroll$employees, code$: 13, description$: "Employees"}, commissions$: {role: attr_table, type: rest_payroll$commissions, code$: 14, description$: "Commissions"}} as const satisfies SpecFields<Rest_payroll>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_payroll>)
     } as const satisfies MdModelClassSpec<Rest_payroll>
 }
 
 export type Rest_surplus$goods = typeof rest_surplus$goods
 export class rest_surplus$goods extends md_memory_object {
-    declare source_line$: string
     declare sku$: Ref<rest_sku>
     declare uom$: Ref<rest_uom>
     declare quantity$: number
@@ -3459,7 +3501,7 @@ export class rest_surplus$goods extends md_memory_object {
     declare line_key$: string
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 359, description$: "Surplus goods row"} as const satisfies SpecStaticValues<Rest_surplus$goods>),
-        instanceFields$: () => ({source_line$: {role: attr_scalar, type: sys_uuid, code$: 6, description$: "Source line"}, sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_decimal_6, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 4, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 5, description$: "Line key"}} as const satisfies SpecFields<Rest_surplus$goods>),
+        instanceFields$: () => ({sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_decimal_6, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 4, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 5, description$: "Line key"}} as const satisfies SpecFields<Rest_surplus$goods>),
     } as const satisfies MdModelClassSpec<Rest_surplus$goods>
 }
 
@@ -3485,7 +3527,7 @@ export class rest_surplus extends md_document {
     declare goods$: attr_table_wrapper<rest_surplus$goods>
     declare allocations$: attr_table_wrapper<rest_allocation>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 360, description$: "Surplus"} as const satisfies SpecStaticValues<Rest_surplus>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 360, description$: "Surplus"} as const satisfies SpecStaticValues<Rest_surplus>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, inventory$: {role: attr_ref, type: rest_inventory, code$: 16, description$: "Inventory"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 3, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 4, description$: "External system"}, editor$: {role: attr_ref, type: rest_user, code$: 5, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 6, description$: "Comment"}, source_number$: {role: attr_scalar, type: rest_text_20, code$: 7, description$: "Source number"}, organization$: {role: attr_ref, type: rest_organization, code$: 8, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 9, description$: "Enterprise"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 10, description$: "Warehouse"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 11, description$: "Expense item"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 12, description$: "Total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 13, description$: "Specify cost"}, goods$: {role: attr_table, type: rest_surplus$goods, code$: 14, description$: "Goods"}, allocations$: {role: attr_table, type: rest_allocation, code$: 15, description$: "Allocations"}} as const satisfies SpecFields<Rest_surplus>),
     } as const satisfies MdModelClassSpec<Rest_surplus>
 }
@@ -3557,8 +3599,9 @@ export class rest_cash_in extends md_document {
     declare other_income$: attr_table_wrapper<rest_cash_in$other_income>
     declare payment_details$: attr_table_wrapper<rest_cash_in$payment_details>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.money$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 367, description$: "Cash in"} as const satisfies SpecStaticValues<Rest_cash_in>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.money_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 367, description$: "Cash in"} as const satisfies SpecStaticValues<Rest_cash_in>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, transfer_from$: {role: attr_ref, type: rest_cash_out, code$: 27, description$: "Transfer from"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, purchase_currency$: {role: attr_ref, type: rest_currency, code$: 4, description$: "Purchase currency"}, operation$: {role: attr_ref, type: rest_income_operation, code$: 5, description$: "Operation"}, basis$: {role: attr_ref_union, type: rest_cash_in_basis, code$: 6, description$: "Basis"}, editor$: {role: attr_ref, type: rest_user, code$: 7, description$: "Editor"}, commission$: {role: attr_scalar, type: sys_bool, code$: 8, description$: "Commission"}, comment$: {role: attr_scalar, type: sys_string, code$: 9, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 10, description$: "Partner"}, offset_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 11, description$: "Offset location"}, offset_cash$: {role: attr_scalar, type: sys_bool, code$: 12, description$: "Offset cash"}, offset_organization$: {role: attr_ref, type: rest_organization, code$: 13, description$: "Offset legal entity"}, exchange_rate$: {role: attr_scalar, type: rest_rate_unsigned, code$: 14, description$: "Exchange rate"}, purchase_rate$: {role: attr_scalar, type: rest_rate_unsigned, code$: 15, description$: "Purchase rate"}, cash_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 16, description$: "Cash location"}, cash$: {role: attr_scalar, type: sys_bool, code$: 17, description$: "Cash"}, organization$: {role: attr_ref, type: rest_organization, code$: 18, description$: "Legal entity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 19, description$: "Enterprise"}, cash_item$: {role: attr_ref, type: rest_cash_flow_item, code$: 20, description$: "Cash item"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 21, description$: "Total"}, purchase_amount$: {role: attr_scalar, type: rest_amount_unsigned, code$: 22, description$: "Purchase amount"}, person$: {role: attr_ref, type: rest_person, code$: 23, description$: "Person"}, commissions$: {role: attr_table, type: rest_cash_in$commissions, code$: 24, description$: "Commissions"}, other_income$: {role: attr_table, type: rest_cash_in$other_income, code$: 25, description$: "Other income"}, payment_details$: {role: attr_table, type: rest_cash_in$payment_details, code$: 26, description$: "Payment details"}} as const satisfies SpecFields<Rest_cash_in>),
+        static$: () => ({navigation_order_$: -20} as const satisfies SpecStatic<Rest_cash_in>)
     } as const satisfies MdModelClassSpec<Rest_cash_in>
 }
 
@@ -3634,8 +3677,9 @@ export class rest_receipt extends md_document {
     declare extra_costs$: attr_table_wrapper<rest_receipt$extra_costs>
     declare allocations$: attr_table_wrapper<rest_allocation>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 371, description$: "Receipt"} as const satisfies SpecStaticValues<Rest_receipt>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 371, description$: "Receipt"} as const satisfies SpecStaticValues<Rest_receipt>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 4, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 5, description$: "External system"}, incoming_number$: {role: attr_scalar, type: sys_string100, code$: 6, description$: "Incoming number"}, use_expense_items$: {role: attr_scalar, type: sys_bool, code$: 7, description$: "Use expense items"}, editor$: {role: attr_ref, type: rest_user, code$: 8, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 9, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 10, description$: "Partner"}, capitalize_vat$: {role: attr_scalar, type: sys_bool, code$: 11, description$: "Capitalize vat"}, source_number$: {role: attr_scalar, type: rest_text_20, code$: 12, description$: "Source number"}, organization$: {role: attr_ref, type: rest_organization, code$: 13, description$: "Legal entity"}, due_date$: {role: attr_scalar, type: rest_date, code$: 14, description$: "Due date"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 15, description$: "Enterprise"}, partner_input$: {role: attr_scalar, type: sys_bool, code$: 16, description$: "Partner input"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 17, description$: "Warehouse"}, debt_item$: {role: attr_ref, type: rest_expense_item, code$: 18, description$: "Debt item"}, includes_vat$: {role: attr_scalar, type: sys_bool, code$: 19, description$: "Includes vat"}, total$: {role: attr_scalar, type: rest_amount, code$: 20, description$: "Total"}, apply_vat$: {role: attr_scalar, type: sys_bool, code$: 21, description$: "Apply vat"}, goods$: {role: attr_table, type: rest_receipt$goods, code$: 22, description$: "Goods"}, extra_costs$: {role: attr_table, type: rest_receipt$extra_costs, code$: 23, description$: "Extra costs"}, allocations$: {role: attr_table, type: rest_allocation, code$: 24, description$: "Allocations"}} as const satisfies SpecFields<Rest_receipt>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_receipt>)
     } as const satisfies MdModelClassSpec<Rest_receipt>
 }
 
@@ -3672,14 +3716,13 @@ export class rest_service_receipt extends md_document {
     declare apply_vat$: boolean
     declare services$: attr_table_wrapper<rest_service_receipt$services>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 373, description$: "Service receipt"} as const satisfies SpecStaticValues<Rest_service_receipt>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.finance_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 373, description$: "Service receipt"} as const satisfies SpecStaticValues<Rest_service_receipt>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, payment$: {role: attr_ref, type: rest_cash_out, code$: 14, description$: "Payment"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, incoming_number$: {role: attr_scalar, type: rest_text_50, code$: 3, description$: "Incoming number"}, editor$: {role: attr_ref, type: rest_user, code$: 4, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 6, description$: "Partner"}, organization$: {role: attr_ref, type: rest_organization, code$: 7, description$: "Legal entity"}, management_enabled$: {role: attr_scalar, type: sys_bool, code$: 8, description$: "Management enabled"}, due_date$: {role: attr_scalar, type: rest_date, code$: 9, description$: "Due date"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 10, description$: "Enterprise"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 11, description$: "Total"}, apply_vat$: {role: attr_scalar, type: sys_bool, code$: 12, description$: "Apply vat"}, services$: {role: attr_table, type: rest_service_receipt$services, code$: 13, description$: "Services"}} as const satisfies SpecFields<Rest_service_receipt>),
     } as const satisfies MdModelClassSpec<Rest_service_receipt>
 }
 
 export type Rest_sale$goods = typeof rest_sale$goods
 export class rest_sale$goods extends md_memory_object {
-    declare issue_method$: Ref<rest_issue_method>
     declare component_of$: string
     declare uom$: Ref<rest_uom>
     declare quantity$: number
@@ -3698,7 +3741,7 @@ export class rest_sale$goods extends md_memory_object {
     declare line_key$: string
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 374, description$: "Sale goods row"} as const satisfies SpecStaticValues<Rest_sale$goods>),
-        instanceFields$: () => ({issue_method$: {role: attr_ref, type: rest_issue_method, code$: 18, description$: "Issue method"}, component_of$: {role: attr_scalar, type: sys_uuid, code$: 17, description$: "Bundle line"}, uom$: {role: attr_ref, type: rest_uom, code$: 1, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, description$: "Quantity"}, partner_sku$: {role: attr_ref, type: rest_partner_sku, code$: 3, description$: "Partner sku"}, stock_sku$: {role: attr_ref, type: rest_sku, code$: 4, description$: "Stock sku"}, cost$: {role: attr_scalar, type: rest_amount, code$: 6, description$: "Cost"}, discount$: {role: attr_ref, type: rest_discount, code$: 7, description$: "Discount"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 8, description$: "Vat rate"}, net_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Net total"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 10, description$: "Vat"}, discount_amount$: {role: attr_scalar, type: rest_amount, code$: 11, description$: "Discount amount"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 12, description$: "Gross total"}, net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 13, description$: "Net price"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 14, description$: "Gross price"}, discounted_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 15, description$: "Discounted price"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 16, description$: "Line key"}} as const satisfies SpecFields<Rest_sale$goods>),
+        instanceFields$: () => ({component_of$: {role: attr_scalar, type: sys_uuid, code$: 17, description$: "Bundle line"}, uom$: {role: attr_ref, type: rest_uom, code$: 1, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, description$: "Quantity"}, partner_sku$: {role: attr_ref, type: rest_partner_sku, code$: 3, description$: "Partner sku"}, stock_sku$: {role: attr_ref, type: rest_sku, code$: 4, description$: "Stock sku"}, cost$: {role: attr_scalar, type: rest_amount, code$: 6, description$: "Cost"}, discount$: {role: attr_ref, type: rest_discount, code$: 7, description$: "Discount"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 8, description$: "Vat rate"}, net_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 9, description$: "Net total"}, vat$: {role: attr_scalar, type: rest_amount_unsigned, code$: 10, description$: "Vat"}, discount_amount$: {role: attr_scalar, type: rest_amount, code$: 11, description$: "Discount amount"}, gross_total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 12, description$: "Gross total"}, net_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 13, description$: "Net price"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 14, description$: "Gross price"}, discounted_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 15, description$: "Discounted price"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 16, description$: "Line key"}} as const satisfies SpecFields<Rest_sale$goods>),
     } as const satisfies MdModelClassSpec<Rest_sale$goods>
 }
 
@@ -3748,14 +3791,14 @@ export class rest_sale extends md_document {
     declare allocations$: attr_table_wrapper<rest_allocation>
     declare warehouse$: Ref<rest_warehouse>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 376, description$: "Sale"} as const satisfies SpecStaticValues<Rest_sale>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.sales_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 376, description$: "Sale"} as const satisfies SpecStaticValues<Rest_sale>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, banquet$: {role: attr_ref, type: rest_banquet, code$: 31, description$: "Banquet"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, description$: "Currency"}, operation$: {role: attr_ref, type: rest_sale_operation, code$: 4, description$: "Operation"}, external_code$: {role: attr_scalar, type: rest_text_10, code$: 5, description$: "External code"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 6, description$: "External system"}, supervisor$: {role: attr_ref, type: rest_person, code$: 7, description$: "Supervisor"}, editor$: {role: attr_ref, type: rest_user, code$: 8, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 9, description$: "Comment"}, partner$: {role: attr_ref, type: rest_partner, code$: 10, description$: "Partner"}, organization$: {role: attr_ref, type: rest_organization, code$: 11, description$: "Legal entity"}, due_date$: {role: attr_scalar, type: rest_date, code$: 12, description$: "Due date"}, department$: {role: attr_ref, type: rest_department, code$: 13, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 14, description$: "Enterprise"}, seller$: {role: attr_ref, type: rest_person, code$: 15, description$: "Seller"}, partner_input$: {role: attr_scalar, type: sys_bool, code$: 16, description$: "Partner input"}, dish_discounts$: {role: attr_scalar, type: sys_bool, code$: 17, description$: "Dish discounts"}, income_item$: {role: attr_ref, type: rest_income_item, code$: 18, description$: "Income item"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 19, description$: "Expense item"}, includes_vat$: {role: attr_scalar, type: sys_bool, code$: 20, description$: "Includes vat"}, total$: {role: attr_scalar, type: rest_amount, code$: 21, description$: "Total"}, payable$: {role: attr_scalar, type: rest_amount, code$: 22, description$: "Payable"}, discount_total$: {role: attr_scalar, type: rest_amount, code$: 23, description$: "Discount total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 24, description$: "Specify cost"}, specify_discounts$: {role: attr_scalar, type: sys_bool, code$: 25, description$: "Specify discounts"}, apply_vat$: {role: attr_scalar, type: sys_bool, code$: 26, description$: "Apply vat"}, goods$: {role: attr_tree, type: rest_sale$goods, code$: 27, description$: "Goods"}, discounts$: {role: attr_table, type: rest_sale$discounts, code$: 28, description$: "Discounts"}, allocations$: {role: attr_table, type: rest_allocation, code$: 29, description$: "Allocations"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 30, description$: "Warehouse"}} as const satisfies SpecFields<Rest_sale>),
+        static$: () => ({navigation_order_$: -20} as const satisfies SpecStatic<Rest_sale>)
     } as const satisfies MdModelClassSpec<Rest_sale>
 }
 
 export type Rest_write_off$goods = typeof rest_write_off$goods
 export class rest_write_off$goods extends md_memory_object {
-    declare source_line$: string
     declare sku$: Ref<rest_sku>
     declare uom$: Ref<rest_uom>
     declare quantity$: number
@@ -3763,7 +3806,7 @@ export class rest_write_off$goods extends md_memory_object {
     declare line_key$: string
     static spec_$: any = {
         staticFieldValues$: () => ({code$: 377, description$: "Write off goods row"} as const satisfies SpecStaticValues<Rest_write_off$goods>),
-        instanceFields$: () => ({source_line$: {role: attr_scalar, type: sys_uuid, code$: 7, description$: "Source line"}, sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_decimal_6, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount_unsigned, code$: 4, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 6, description$: "Line key"}} as const satisfies SpecFields<Rest_write_off$goods>),
+        instanceFields$: () => ({sku$: {role: attr_ref, type: rest_sku, code$: 1, description$: "Sku"}, uom$: {role: attr_ref, type: rest_uom, code$: 2, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_decimal_6, code$: 3, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount_unsigned, code$: 4, description$: "Cost"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 6, description$: "Line key"}} as const satisfies SpecFields<Rest_write_off$goods>),
     } as const satisfies MdModelClassSpec<Rest_write_off$goods>
 }
 
@@ -3792,21 +3835,9 @@ export class rest_write_off extends md_document {
     declare goods$: attr_tree_wrapper<rest_write_off$goods>
     declare allocations$: attr_table_wrapper<rest_allocation>
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, code$: 378, description$: "Write off"} as const satisfies SpecStaticValues<Rest_write_off>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_documents$, auto_numbering$: true, check_unique$: true, codes_periodicity$: sys_codes_periodicity.year$, route_path$: "-", code$: 378, description$: "Write off"} as const satisfies SpecStaticValues<Rest_write_off>),
         instanceFields$: () => ({code$: {role: attr_standard, type: rest_text_11}, date$: {role: attr_standard, type: sys_data_time}, is_deleted$: {role: attr_standard, type: sys_bool}, receipt$: {role: attr_ref, type: rest_receipt, code$: 18, description$: "Receipt"}, inventory$: {role: attr_ref, type: rest_inventory, code$: 19, description$: "Inventory"}, banquet$: {role: attr_ref, type: rest_banquet, code$: 20, description$: "Banquet"}, posted$: {role: attr_scalar, type: sys_bool, code$: 1}, author$: {role: attr_ref, type: rest_user, code$: 2, description$: "Author"}, editor$: {role: attr_ref, type: rest_user, code$: 4, description$: "Editor"}, comment$: {role: attr_scalar, type: sys_string, code$: 5, description$: "Comment"}, organization$: {role: attr_ref, type: rest_organization, code$: 6, description$: "Legal entity"}, accrual_period$: {role: attr_scalar, type: rest_date, code$: 7, description$: "Accrual period"}, department$: {role: attr_ref, type: rest_department, code$: 8, description$: "Department"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 9, description$: "Enterprise"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 10, description$: "Warehouse"}, employee$: {role: attr_ref, type: rest_person, code$: 11, description$: "Employee"}, charge_employee$: {role: attr_scalar, type: sys_bool, code$: 12, description$: "Charge employee"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 13, description$: "Expense item"}, total$: {role: attr_scalar, type: rest_amount_unsigned, code$: 14, description$: "Total"}, specify_cost$: {role: attr_scalar, type: sys_bool, code$: 15, description$: "Specify cost"}, goods$: {role: attr_tree, type: rest_write_off$goods, code$: 16, description$: "Goods"}, allocations$: {role: attr_table, type: rest_allocation, code$: 17, description$: "Allocations"}} as const satisfies SpecFields<Rest_write_off>),
     } as const satisfies MdModelClassSpec<Rest_write_off>
-}
-
-export type Rest_issue_method = typeof rest_issue_method
-export class rest_issue_method extends md_enum {
-    declare description$: string
-    declare static readonly direct$: rest_issue_method
-    declare static readonly production$: rest_issue_method
-    static spec_$: any = {
-        staticFieldValues$: () => ({code$: 480, description$: "Stock issue method"} as const satisfies SpecStaticValues<Rest_issue_method>),
-        instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_issue_method>),
-        values$: () => ({direct$: {ref$: 1, description$: "Direct issue"}, production$: {ref$: 2, description$: "Through production"}} as const satisfies SpecValues<Rest_issue_method>),
-    } as const satisfies MdModelClassSpec<Rest_issue_method>
 }
 
 export type Rest_series_mode = typeof rest_series_mode
@@ -3816,7 +3847,7 @@ export class rest_series_mode extends md_enum {
     declare static readonly quantity$: rest_series_mode
     declare static readonly quantity_cost$: rest_series_mode
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 105, description$: "Series tracking"} as const satisfies SpecStaticValues<Rest_series_mode>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 105, description$: "Series tracking"} as const satisfies SpecStaticValues<Rest_series_mode>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_series_mode>),
         values$: () => ({none$: {ref$: 1, description$: "No tracking"}, quantity$: {ref$: 2, description$: "Quantity"}, quantity_cost$: {ref$: 3, description$: "Quantity and cost"}} as const satisfies SpecValues<Rest_series_mode>),
     } as const satisfies MdModelClassSpec<Rest_series_mode>
@@ -3832,7 +3863,7 @@ export class rest_stock_section extends md_enum {
     declare static readonly components$: rest_stock_section
     declare static readonly lines$: rest_stock_section
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 122, description$: "Stock section"} as const satisfies SpecStaticValues<Rest_stock_section>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 122, description$: "Stock section"} as const satisfies SpecStaticValues<Rest_stock_section>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_stock_section>),
         values$: () => ({goods$: {ref$: 1, description$: "Goods"}, inputs$: {ref$: 2, description$: "Inputs"}, outputs$: {ref$: 3, description$: "Outputs"}, stock$: {ref$: 4, description$: "Stock"}, components$: {ref$: 5, description$: "Components"}, lines$: {ref$: 6, description$: "Lines"}} as const satisfies SpecValues<Rest_stock_section>),
     } as const satisfies MdModelClassSpec<Rest_stock_section>
@@ -3849,7 +3880,7 @@ export class rest_opening_operation extends md_enum {
 
     static folder_$ = "operations"
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 387, description$: "Opening operation"} as const satisfies SpecStaticValues<Rest_opening_operation>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 387, description$: "Opening operation"} as const satisfies SpecStaticValues<Rest_opening_operation>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_opening_operation>),
         values$: () => ({goods$: {ref$: 1, description$: "Goods"}, partner_balances$: {ref$: 2, description$: "Partner balances"}, cash_balances$: {ref$: 3, description$: "Cash balances"}, employee_balances$: {ref$: 4, description$: "Employee balances"}, advance_balances$: {ref$: 5, description$: "Advance balances"}} as const satisfies SpecValues<Rest_opening_operation>),
     } as const satisfies MdModelClassSpec<Rest_opening_operation>
@@ -3864,7 +3895,7 @@ export class rest_sale_operation extends md_enum {
 
     static folder_$ = "operations"
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 388, description$: "Sale operation"} as const satisfies SpecStaticValues<Rest_sale_operation>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 388, description$: "Sale operation"} as const satisfies SpecStaticValues<Rest_sale_operation>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_sale_operation>),
         values$: () => ({customer_sale$: {ref$: 1, description$: "Customer sale"}, complimentary$: {ref$: 2, description$: "Complimentary"}, unpaid$: {ref$: 3, description$: "Unpaid"}} as const satisfies SpecValues<Rest_sale_operation>),
     } as const satisfies MdModelClassSpec<Rest_sale_operation>
@@ -3880,7 +3911,7 @@ export class rest_advance_operation extends md_enum {
 
     static folder_$ = "operations"
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 392, description$: "Advance operation"} as const satisfies SpecStaticValues<Rest_advance_operation>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 392, description$: "Advance operation"} as const satisfies SpecStaticValues<Rest_advance_operation>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_advance_operation>),
         values$: () => ({supplier_payment$: {ref$: 1, description$: "Supplier payment"}, receipt$: {ref$: 2, description$: "Receipt"}, expense$: {ref$: 3, description$: "Expense"}, payroll$: {ref$: 4, description$: "Payroll"}} as const satisfies SpecValues<Rest_advance_operation>),
     } as const satisfies MdModelClassSpec<Rest_advance_operation>
@@ -3899,7 +3930,7 @@ export class rest_income_operation extends md_enum {
 
     static folder_$ = "operations"
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 394, description$: "Income operation"} as const satisfies SpecStaticValues<Rest_income_operation>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 394, description$: "Income operation"} as const satisfies SpecStaticValues<Rest_income_operation>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_income_operation>),
         values$: () => ({customer_receipt$: {ref$: 1, description$: "Customer receipt"}, supplier_refund$: {ref$: 2, description$: "Supplier refund"}, advance_refund$: {ref$: 3, description$: "Advance refund"}, investment$: {ref$: 4, description$: "Investment"}, transfer$: {ref$: 5, description$: "Transfer"}, currency_sale$: {ref$: 6, description$: "Currency sale"}, other$: {ref$: 7, description$: "Other"}} as const satisfies SpecValues<Rest_income_operation>),
     } as const satisfies MdModelClassSpec<Rest_income_operation>
@@ -3919,7 +3950,7 @@ export class rest_expense_operation extends md_enum {
 
     static folder_$ = "operations"
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 395, description$: "Expense operation"} as const satisfies SpecStaticValues<Rest_expense_operation>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 395, description$: "Expense operation"} as const satisfies SpecStaticValues<Rest_expense_operation>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_expense_operation>),
         values$: () => ({pay_supplier$: {ref$: 1, description$: "Pay supplier"}, customer_refund$: {ref$: 2, description$: "Customer refund"}, advance$: {ref$: 3, description$: "Advance"}, payroll$: {ref$: 4, description$: "Payroll"}, dividends$: {ref$: 5, description$: "Dividends"}, transfer$: {ref$: 6, description$: "Transfer"}, currency_purchase$: {ref$: 7, description$: "Currency purchase"}, other$: {ref$: 8, description$: "Other"}} as const satisfies SpecValues<Rest_expense_operation>),
     } as const satisfies MdModelClassSpec<Rest_expense_operation>
@@ -3932,7 +3963,7 @@ export class rest_activity extends md_enum {
     declare static readonly investing$: rest_activity
     declare static readonly financing$: rest_activity
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 389, description$: "Activity"} as const satisfies SpecStaticValues<Rest_activity>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 389, description$: "Activity"} as const satisfies SpecStaticValues<Rest_activity>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_activity>),
         values$: () => ({operating$: {ref$: 1, description$: "Operating"}, investing$: {ref$: 2, description$: "Investing"}, financing$: {ref$: 3, description$: "Financing"}} as const satisfies SpecValues<Rest_activity>),
     } as const satisfies MdModelClassSpec<Rest_activity>
@@ -3946,7 +3977,7 @@ export class rest_license_type extends md_enum {
     declare static readonly alcoholic_food$: rest_license_type
     declare static readonly non_food_alcohol$: rest_license_type
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 390, description$: "License type"} as const satisfies SpecStaticValues<Rest_license_type>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 390, description$: "License type"} as const satisfies SpecStaticValues<Rest_license_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_license_type>),
         values$: () => ({beer$: {ref$: 1, description$: "Beer"}, alcohol$: {ref$: 2, description$: "Alcohol"}, alcoholic_food$: {ref$: 3, description$: "Alcoholic food"}, non_food_alcohol$: {ref$: 4, description$: "Non food alcohol"}} as const satisfies SpecValues<Rest_license_type>),
     } as const satisfies MdModelClassSpec<Rest_license_type>
@@ -3959,7 +3990,7 @@ export class rest_output_operation extends md_enum {
     declare static readonly semi_finished$: rest_output_operation
     declare static readonly pooled$: rest_output_operation
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 393, description$: "Output operation"} as const satisfies SpecStaticValues<Rest_output_operation>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 393, description$: "Output operation"} as const satisfies SpecStaticValues<Rest_output_operation>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_output_operation>),
         values$: () => ({standard$: {ref$: 1, description$: "Standard"}, semi_finished$: {ref$: 2, description$: "Semi finished"}, pooled$: {ref$: 3, description$: "Pooled"}} as const satisfies SpecValues<Rest_output_operation>),
     } as const satisfies MdModelClassSpec<Rest_output_operation>
@@ -3971,7 +4002,7 @@ export class rest_sku_scope extends md_enum {
     declare static readonly all$: rest_sku_scope
     declare static readonly selected$: rest_sku_scope
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 397, description$: "Sku scope"} as const satisfies SpecStaticValues<Rest_sku_scope>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 397, description$: "Sku scope"} as const satisfies SpecStaticValues<Rest_sku_scope>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_sku_scope>),
         values$: () => ({all$: {ref$: 1, description$: "All"}, selected$: {ref$: 2, description$: "Selected"}} as const satisfies SpecValues<Rest_sku_scope>),
     } as const satisfies MdModelClassSpec<Rest_sku_scope>
@@ -3983,7 +4014,7 @@ export class rest_flow_direction extends md_enum {
     declare static readonly inflow$: rest_flow_direction
     declare static readonly outflow$: rest_flow_direction
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 398, description$: "Flow direction"} as const satisfies SpecStaticValues<Rest_flow_direction>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 398, description$: "Flow direction"} as const satisfies SpecStaticValues<Rest_flow_direction>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_flow_direction>),
         values$: () => ({inflow$: {ref$: 1, description$: "Inflow"}, outflow$: {ref$: 2, description$: "Outflow"}} as const satisfies SpecValues<Rest_flow_direction>),
     } as const satisfies MdModelClassSpec<Rest_flow_direction>
@@ -3996,7 +4027,7 @@ export class rest_planning_interval extends md_enum {
     declare static readonly quarter$: rest_planning_interval
     declare static readonly year$: rest_planning_interval
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 399, description$: "Planning interval"} as const satisfies SpecStaticValues<Rest_planning_interval>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 399, description$: "Planning interval"} as const satisfies SpecStaticValues<Rest_planning_interval>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_planning_interval>),
         values$: () => ({month$: {ref$: 1, description$: "Month"}, quarter$: {ref$: 2, description$: "Quarter"}, year$: {ref$: 3, description$: "Year"}} as const satisfies SpecValues<Rest_planning_interval>),
     } as const satisfies MdModelClassSpec<Rest_planning_interval>
@@ -4018,7 +4049,7 @@ export class rest_rounding extends md_enum {
 
     static folder_$ = "rounding"
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 400, description$: "Rounding"} as const satisfies SpecStaticValues<Rest_rounding>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 400, description$: "Rounding"} as const satisfies SpecStaticValues<Rest_rounding>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_rounding>),
         values$: () => ({none$: {ref$: 1, description$: "None"}, step_001$: {ref$: 2, description$: "Step 001"}, step_005$: {ref$: 3, description$: "Step 005"}, step_01$: {ref$: 4, description$: "Step 01"}, step_05$: {ref$: 5, description$: "Step 05"}, step_1$: {ref$: 6, description$: "Step 1"}, step_10$: {ref$: 7, description$: "Step 10"}, step_100$: {ref$: 8, description$: "Step 100"}, step_5$: {ref$: 9, description$: "Step 5"}, step_50$: {ref$: 10, description$: "Step 50"}} as const satisfies SpecValues<Rest_rounding>),
     } as const satisfies MdModelClassSpec<Rest_rounding>
@@ -4034,7 +4065,7 @@ export class rest_rounding_method extends md_enum {
 
     static folder_$ = "rounding"
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 405, description$: "Rounding method"} as const satisfies SpecStaticValues<Rest_rounding_method>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 405, description$: "Rounding method"} as const satisfies SpecStaticValues<Rest_rounding_method>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_rounding_method>),
         values$: () => ({standard$: {ref$: 1, description$: "Standard"}, bankers$: {ref$: 2, description$: "Bankers"}, up$: {ref$: 3, description$: "Up"}, down$: {ref$: 4, description$: "Down"}} as const satisfies SpecValues<Rest_rounding_method>),
     } as const satisfies MdModelClassSpec<Rest_rounding_method>
@@ -4046,7 +4077,7 @@ export class rest_discount_scope extends md_enum {
     declare static readonly item$: rest_discount_scope
     declare static readonly receipt$: rest_discount_scope
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 401, description$: "Discount scope"} as const satisfies SpecStaticValues<Rest_discount_scope>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 401, description$: "Discount scope"} as const satisfies SpecStaticValues<Rest_discount_scope>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_discount_scope>),
         values$: () => ({item$: {ref$: 1, description$: "Item"}, receipt$: {ref$: 2, description$: "Receipt"}} as const satisfies SpecValues<Rest_discount_scope>),
     } as const satisfies MdModelClassSpec<Rest_discount_scope>
@@ -4058,7 +4089,7 @@ export class rest_change_reason extends md_enum {
     declare static readonly hiring$: rest_change_reason
     declare static readonly dismissal$: rest_change_reason
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 402, description$: "Change reason"} as const satisfies SpecStaticValues<Rest_change_reason>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 402, description$: "Change reason"} as const satisfies SpecStaticValues<Rest_change_reason>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_change_reason>),
         values$: () => ({hiring$: {ref$: 1, description$: "Hiring"}, dismissal$: {ref$: 2, description$: "Dismissal"}} as const satisfies SpecValues<Rest_change_reason>),
     } as const satisfies MdModelClassSpec<Rest_change_reason>
@@ -4072,7 +4103,7 @@ export class rest_settlement_method extends md_enum {
     declare static readonly credit$: rest_settlement_method
     declare static readonly complimentary$: rest_settlement_method
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 404, description$: "Settlement method"} as const satisfies SpecStaticValues<Rest_settlement_method>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 404, description$: "Settlement method"} as const satisfies SpecStaticValues<Rest_settlement_method>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_settlement_method>),
         values$: () => ({cash_payment$: {ref$: 1, description$: "Cash payment"}, card_payment$: {ref$: 2, description$: "Card payment"}, credit$: {ref$: 3, description$: "Credit"}, complimentary$: {ref$: 4, description$: "Complimentary"}} as const satisfies SpecValues<Rest_settlement_method>),
     } as const satisfies MdModelClassSpec<Rest_settlement_method>
@@ -4090,7 +4121,7 @@ export class rest_vat_rate extends md_enum {
     declare static readonly vat_20$: rest_vat_rate
     declare static readonly vat_20_120$: rest_vat_rate
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 406, description$: "Vat rate"} as const satisfies SpecStaticValues<Rest_vat_rate>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 406, description$: "Vat rate"} as const satisfies SpecStaticValues<Rest_vat_rate>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_vat_rate>),
         values$: () => ({vat_18$: {ref$: 1, description$: "Vat 18"}, vat_18_118$: {ref$: 2, description$: "Vat 18 118"}, vat_10$: {ref$: 3, description$: "Vat 10"}, vat_10_110$: {ref$: 4, description$: "Vat 10 110"}, vat_0$: {ref$: 5, description$: "Vat 0"}, exempt$: {ref$: 6, description$: "Exempt"}, vat_20$: {ref$: 7, description$: "Vat 20"}, vat_20_120$: {ref$: 8, description$: "Vat 20 120"}} as const satisfies SpecValues<Rest_vat_rate>),
     } as const satisfies MdModelClassSpec<Rest_vat_rate>
@@ -4104,7 +4135,7 @@ export class rest_banquet_status extends md_enum {
     declare static readonly posted$: rest_banquet_status
     declare static readonly cancelled$: rest_banquet_status
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 407, description$: "Banquet status"} as const satisfies SpecStaticValues<Rest_banquet_status>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 407, description$: "Banquet status"} as const satisfies SpecStaticValues<Rest_banquet_status>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_banquet_status>),
         values$: () => ({new_order$: {ref$: 1, description$: "New order"}, approved$: {ref$: 2, description$: "Approved"}, posted$: {ref$: 3, description$: "Posted"}, cancelled$: {ref$: 4, description$: "Cancelled"}} as const satisfies SpecValues<Rest_banquet_status>),
     } as const satisfies MdModelClassSpec<Rest_banquet_status>
@@ -4119,7 +4150,7 @@ export class rest_partner_type extends md_enum {
     declare static readonly tax_office$: rest_partner_type
     declare static readonly other$: rest_partner_type
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 409, description$: "Partner type"} as const satisfies SpecStaticValues<Rest_partner_type>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 409, description$: "Partner type"} as const satisfies SpecStaticValues<Rest_partner_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_partner_type>),
         values$: () => ({supplier$: {ref$: 1, description$: "Supplier"}, customer$: {ref$: 2, description$: "Customer"}, founder$: {ref$: 3, description$: "Founder"}, tax_office$: {ref$: 4, description$: "Tax office"}, other$: {ref$: 5, description$: "Other"}} as const satisfies SpecValues<Rest_partner_type>),
     } as const satisfies MdModelClassSpec<Rest_partner_type>
@@ -4144,7 +4175,7 @@ export class rest_sku_type extends md_enum {
     declare static readonly intangibles$: rest_sku_type
     declare static readonly fixed_assets$: rest_sku_type
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 411, description$: "Sku type"} as const satisfies SpecStaticValues<Rest_sku_type>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 411, description$: "Sku type"} as const satisfies SpecStaticValues<Rest_sku_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_sku_type>),
         values$: () => ({ingredient$: {ref$: 1, description$: "Ingredient"}, intermediate$: {ref$: 2, description$: "Intermediate"}, bundle$: {ref$: 3, description$: "Bundle"}, service$: {ref$: 4, description$: "Service"}, supplies$: {ref$: 5, description$: "Supplies"}, tools$: {ref$: 6, description$: "Tools"}, dishes$: {ref$: 7, description$: "Dishes"}, furniture$: {ref$: 8, description$: "Furniture"}, equipment$: {ref$: 9, description$: "Equipment"}, non_sales$: {ref$: 10, description$: "Non sales"}, transport$: {ref$: 11, description$: "Transport"}, real_estate$: {ref$: 12, description$: "Real estate"}, land$: {ref$: 13, description$: "Land"}, intangibles$: {ref$: 14, description$: "Intangibles"}, fixed_assets$: {ref$: 15, description$: "Fixed assets"}} as const satisfies SpecValues<Rest_sku_type>),
     } as const satisfies MdModelClassSpec<Rest_sku_type>
@@ -4156,7 +4187,7 @@ export class rest_discount_type extends md_enum {
     declare static readonly percent$: rest_discount_type
     declare static readonly fixed$: rest_discount_type
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 413, description$: "Discount type"} as const satisfies SpecStaticValues<Rest_discount_type>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 413, description$: "Discount type"} as const satisfies SpecStaticValues<Rest_discount_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_discount_type>),
         values$: () => ({percent$: {ref$: 1, description$: "Percent"}, fixed$: {ref$: 2, description$: "Fixed"}} as const satisfies SpecValues<Rest_discount_type>),
     } as const satisfies MdModelClassSpec<Rest_discount_type>
@@ -4168,7 +4199,7 @@ export class rest_gender extends md_enum {
     declare static readonly male$: rest_gender
     declare static readonly female$: rest_gender
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 414, description$: "Gender"} as const satisfies SpecStaticValues<Rest_gender>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 414, description$: "Gender"} as const satisfies SpecStaticValues<Rest_gender>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_gender>),
         values$: () => ({male$: {ref$: 1, description$: "Male"}, female$: {ref$: 2, description$: "Female"}} as const satisfies SpecValues<Rest_gender>),
     } as const satisfies MdModelClassSpec<Rest_gender>
@@ -4184,7 +4215,7 @@ export class rest_contact_type extends md_enum {
     declare static readonly fax$: rest_contact_type
     declare static readonly other$: rest_contact_type
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 415, description$: "Contact type"} as const satisfies SpecStaticValues<Rest_contact_type>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 415, description$: "Contact type"} as const satisfies SpecStaticValues<Rest_contact_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_contact_type>),
         values$: () => ({address$: {ref$: 1, description$: "Address"}, phone$: {ref$: 2, description$: "Phone"}, email_address$: {ref$: 3, description$: "Email address"}, website$: {ref$: 4, description$: "Website"}, fax$: {ref$: 5, description$: "Fax"}, other$: {ref$: 6, description$: "Other"}} as const satisfies SpecValues<Rest_contact_type>),
     } as const satisfies MdModelClassSpec<Rest_contact_type>
@@ -4196,7 +4227,7 @@ export class rest_report_type extends md_enum {
     declare static readonly cash_flow_report$: rest_report_type
     declare static readonly sales_analysis$: rest_report_type
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 416, description$: "Report type"} as const satisfies SpecStaticValues<Rest_report_type>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 416, description$: "Report type"} as const satisfies SpecStaticValues<Rest_report_type>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_report_type>),
         values$: () => ({cash_flow_report$: {ref$: 1, description$: "Cash flow report"}, sales_analysis$: {ref$: 2, description$: "Sales analysis"}} as const satisfies SpecValues<Rest_report_type>),
     } as const satisfies MdModelClassSpec<Rest_report_type>
@@ -4222,7 +4253,7 @@ export class rest_report_variant extends md_enum {
     declare static readonly origins$: rest_report_variant
     declare static readonly uses$: rest_report_variant
     static spec_$: any = {
-        staticFieldValues$: () => ({code$: 515, description$: "Report variant"} as const satisfies SpecStaticValues<Rest_report_variant>),
+        staticFieldValues$: () => ({route_path$: "-", code$: 515, description$: "Report variant"} as const satisfies SpecStaticValues<Rest_report_variant>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100}} as const satisfies SpecFields<Rest_report_variant>),
         values$: () => ({profit$: {ref$: 1, description$: "Sales and gross profit"}, employees$: {ref$: 2, description$: "Employee sales"}, payments$: {ref$: 3, description$: "Payment methods"}, cash$: {ref$: 4, description$: "Direct cash flow"}, advances$: {ref$: 5, description$: "Employee advances"}, customer$: {ref$: 6, description$: "Customer settlements"}, supplier$: {ref$: 7, description$: "Supplier settlements"}, founder$: {ref$: 8, description$: "Founder settlements"}, payable$: {ref$: 9, description$: "Payable at date"}, months$: {ref$: 10, description$: "Payable by accrual period"}, payroll$: {ref$: 11, description$: "Payroll"}, slip$: {ref$: 12, description$: "Payslip"}, staff$: {ref$: 13, description$: "Employee settlements"}, recipe$: {ref$: 14, description$: "Recipe cost comparison"}, origins$: {ref$: 15, description$: "Series origins"}, uses$: {ref$: 16, description$: "Series usage"}} as const satisfies SpecValues<Rest_report_variant>),
     } as const satisfies MdModelClassSpec<Rest_report_variant>
@@ -4236,7 +4267,7 @@ export class rest_sku_property extends md_characteristic_type_plan {
     declare static readonly origin$: rest_sku_property
     declare static readonly organic$: rest_sku_property
     static spec_$: any = {
-        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory$, code$: 113, description$: "Item properties"} as const satisfies SpecStaticValues<Rest_sku_property>),
+        staticFieldValues$: () => ({sub_system$: rest_subsystems.inventory_catalogs$, route_path$: "-", code$: 113, description$: "Item properties"} as const satisfies SpecStaticValues<Rest_sku_property>),
         instanceFields$: () => ({description$: {role: attr_standard, type: sys_string100, description$: "Property", included_in_representation$: true}, type$: {role: attr_standard, type: rest_sku_property_value, description$: "Value type"}} as const satisfies SpecFields<Rest_sku_property>),
         values$: () => ({shelf_life$: {ref$: 1}, origin$: {ref$: 2}, organic$: {ref$: 3}} as const satisfies SpecValues<Rest_sku_property>),
     } as const satisfies MdModelClassSpec<Rest_sku_property>
@@ -4277,7 +4308,7 @@ export class rest_active_recipe extends md_info_register {
     declare recipe$: Ref<rest_recipe>
     declare sku$: Ref<rest_sku>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.production$, periodicity$: sys_info_register_periodicity.day$, code$: 241, description$: "Active recipe"} as const satisfies SpecStaticValues<Rest_active_recipe>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.production_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 241, description$: "Active recipe"} as const satisfies SpecStaticValues<Rest_active_recipe>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_recipe}, recipe$: {role: attr_ref, type: rest_recipe, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Recipe"}, sku$: {role: attr_ref, type: rest_sku, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}} as const satisfies SpecFields<Rest_active_recipe>),
     } as const satisfies MdModelClassSpec<Rest_active_recipe>
 }
@@ -4291,7 +4322,7 @@ export class rest_sku_weight extends md_info_register {
     declare weight$: number
     declare sku$: Ref<rest_sku>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory$, periodicity$: sys_info_register_periodicity.day$, code$: 246, description$: "Sku weight"} as const satisfies SpecStaticValues<Rest_sku_weight>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 246, description$: "Sku weight"} as const satisfies SpecStaticValues<Rest_sku_weight>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_recipe}, weight$: {role: attr_scalar, type: rest_quantity, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Weight"}, sku$: {role: attr_ref, type: rest_sku, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}} as const satisfies SpecFields<Rest_sku_weight>),
     } as const satisfies MdModelClassSpec<Rest_sku_weight>
 }
@@ -4308,7 +4339,7 @@ export class rest_labor_norm extends md_info_register {
     declare employee$: Ref<rest_person>
     declare position$: Ref<rest_position>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel$, periodicity$: sys_info_register_periodicity.month$, code$: 257, description$: "Labor norm"} as const satisfies SpecStaticValues<Rest_labor_norm>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel_registers$, periodicity$: sys_info_register_periodicity.month$, code$: 257, description$: "Labor norm"} as const satisfies SpecStaticValues<Rest_labor_norm>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_timesheet}, norm$: {role: attr_scalar, type: rest_norm, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Norm"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, employee$: {role: attr_ref, type: rest_person, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Employee"}, position$: {role: attr_ref, type: rest_position, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Position"}} as const satisfies SpecFields<Rest_labor_norm>),
     } as const satisfies MdModelClassSpec<Rest_labor_norm>
 }
@@ -4323,7 +4354,7 @@ export class rest_inspection_history extends md_info_register {
     declare inspection$: Ref<rest_staff_check>
     declare employee$: Ref<rest_person>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel$, periodicity$: sys_info_register_periodicity.day$, code$: 261, description$: "Inspection history"} as const satisfies SpecStaticValues<Rest_inspection_history>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 261, description$: "Inspection history"} as const satisfies SpecStaticValues<Rest_inspection_history>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_inspection}, expiration$: {role: attr_scalar, type: rest_date, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Expiration"}, inspection$: {role: attr_ref, type: rest_staff_check, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Inspection"}, employee$: {role: attr_ref, type: rest_person, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Employee"}} as const satisfies SpecFields<Rest_inspection_history>),
     } as const satisfies MdModelClassSpec<Rest_inspection_history>
 }
@@ -4345,7 +4376,7 @@ export class rest_employee extends md_info_register {
     declare enterprise$: Ref<rest_enterprise>
     declare employee$: Ref<rest_person>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel$, periodicity$: sys_info_register_periodicity.day$, code$: 264, description$: "Employee"} as const satisfies SpecStaticValues<Rest_employee>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 264, description$: "Employee"} as const satisfies SpecStaticValues<Rest_employee>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_employee_recorder}, position$: {role: attr_ref, type: rest_position, code$: 1, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Position"}, hourly_rate$: {role: attr_scalar, type: rest_norm_unsigned, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Hourly rate"}, salary$: {role: attr_scalar, type: rest_amount_unsigned, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Salary"}, department$: {role: attr_ref, type: rest_department, code$: 4, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Department"}, employee_number$: {role: attr_scalar, type: rest_text_10, code$: 5, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Employee number"}, bonus_scale$: {role: attr_ref, type: rest_bonus_scale, code$: 6, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Bonus scale"}, external_partner$: {role: attr_ref, type: rest_partner, code$: 7, info_register_kind$: sys_info_register_field_kind.resource$, description$: "External partner"}, reason$: {role: attr_ref, type: rest_change_reason, code$: 8, description$: "Reason"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 9, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, employee$: {role: attr_ref, type: rest_person, code$: 10, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Employee"}} as const satisfies SpecFields<Rest_employee>),
     } as const satisfies MdModelClassSpec<Rest_employee>
 }
@@ -4364,7 +4395,7 @@ export class rest_supplier_price extends md_info_register {
     declare supplier_sku$: RU<typeof rest_sku_or_partner_sku>
     declare supplier_unit$: Ref<rest_uom>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory$, periodicity$: sys_info_register_periodicity.day$, code$: 268, description$: "Supplier price"} as const satisfies SpecStaticValues<Rest_supplier_price>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 268, description$: "Supplier price"} as const satisfies SpecStaticValues<Rest_supplier_price>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_supplier_prices}, price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Price"}, price_includes_vat$: {role: attr_scalar, type: sys_bool, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Price includes vat"}, gross_price$: {role: attr_scalar, type: rest_amount_unsigned, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Gross price"}, legacy_supplier_unit$: {role: attr_ref, type: rest_uom, code$: 4, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Legacy supplier unit"}, supplier$: {role: attr_ref, type: rest_partner, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Supplier"}, supplier_sku$: {role: attr_ref_union, type: rest_sku_or_partner_sku, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Supplier sku"}, supplier_unit$: {role: attr_ref, type: rest_uom, code$: 7, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Supplier unit"}} as const satisfies SpecFields<Rest_supplier_price>),
     } as const satisfies MdModelClassSpec<Rest_supplier_price>
 }
@@ -4381,7 +4412,7 @@ export class rest_menu_price extends md_info_register {
     declare sku$: Ref<rest_sku>
     declare vat_rate$: Ref<rest_vat_rate>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales$, periodicity$: sys_info_register_periodicity.day$, code$: 269, description$: "Menu price"} as const satisfies SpecStaticValues<Rest_menu_price>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 269, description$: "Menu price"} as const satisfies SpecStaticValues<Rest_menu_price>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_menu}, price$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Price"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, sku$: {role: attr_ref, type: rest_sku, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}, vat_rate$: {role: attr_ref, type: rest_vat_rate, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Vat rate"}} as const satisfies SpecFields<Rest_menu_price>),
     } as const satisfies MdModelClassSpec<Rest_menu_price>
 }
@@ -4406,7 +4437,7 @@ export class rest_customer_bank extends md_independent_info_register {
     declare enterprise$: Ref<rest_enterprise>
     declare bank_account$: Ref<rest_bank_account>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 243, description$: "Customer bank"} as const satisfies SpecStaticValues<Rest_customer_bank>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 243, description$: "Customer bank"} as const satisfies SpecStaticValues<Rest_customer_bank>),
         instanceFields$: () => ({expense_item$: {role: attr_ref, type: rest_expense_item, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Expense item"}, department$: {role: attr_ref, type: rest_department, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Department"}, commission_rate$: {role: attr_scalar, type: rest_norm, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Commission rate"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, bank_account$: {role: attr_ref, type: rest_bank_account, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Bank account"}} as const satisfies SpecFields<Rest_customer_bank>),
     } as const satisfies MdModelClassSpec<Rest_customer_bank>
 }
@@ -4418,7 +4449,7 @@ export class rest_expense_bank extends md_independent_info_register {
     declare cash_item$: Ref<rest_cash_flow_item>
     declare bank_account$: Ref<rest_bank_account>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 244, description$: "Expense bank"} as const satisfies SpecStaticValues<Rest_expense_bank>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 244, description$: "Expense bank"} as const satisfies SpecStaticValues<Rest_expense_bank>),
         instanceFields$: () => ({department$: {role: attr_ref, type: rest_department, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Department"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Expense item"}, cash_item$: {role: attr_ref, type: rest_cash_flow_item, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Cash item"}, bank_account$: {role: attr_ref, type: rest_bank_account, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Bank account"}} as const satisfies SpecFields<Rest_expense_bank>),
     } as const satisfies MdModelClassSpec<Rest_expense_bank>
 }
@@ -4429,7 +4460,7 @@ export class rest_advance_bank extends md_independent_info_register {
     declare enterprise$: Ref<rest_enterprise>
     declare bank_account$: Ref<rest_bank_account>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 245, description$: "Advance bank"} as const satisfies SpecStaticValues<Rest_advance_bank>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 245, description$: "Advance bank"} as const satisfies SpecStaticValues<Rest_advance_bank>),
         instanceFields$: () => ({person$: {role: attr_ref, type: rest_person, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Person"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, bank_account$: {role: attr_ref, type: rest_bank_account, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Bank account"}} as const satisfies SpecFields<Rest_advance_bank>),
     } as const satisfies MdModelClassSpec<Rest_advance_bank>
 }
@@ -4441,7 +4472,7 @@ export class rest_import_log extends md_independent_info_register {
     declare message$: string
     declare external_system$: Ref<rest_external_system>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.administration$, periodicity$: sys_info_register_periodicity.second$, code$: 247, description$: "Import log"} as const satisfies SpecStaticValues<Rest_import_log>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.administration_exchange$, periodicity$: sys_info_register_periodicity.second$, code$: 247, description$: "Import log"} as const satisfies SpecStaticValues<Rest_import_log>),
         instanceFields$: () => ({period$: {role: attr_standard, type: sys_timestamp}, import_date$: {role: attr_scalar, type: rest_date, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Import date"}, message$: {role: attr_scalar, type: sys_string, code$: 2, description$: "Message"}, external_system$: {role: attr_ref, type: rest_external_system, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "External system"}} as const satisfies SpecFields<Rest_import_log>),
     } as const satisfies MdModelClassSpec<Rest_import_log>
 }
@@ -4454,7 +4485,7 @@ export class rest_production_map extends md_independent_info_register {
     declare department$: Ref<rest_department>
     declare preparation_type$: Ref<rest_preparation_type>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.production$, code$: 248, description$: "Production map"} as const satisfies SpecStaticValues<Rest_production_map>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.production_catalogs$, code$: 248, description$: "Production map"} as const satisfies SpecStaticValues<Rest_production_map>),
         instanceFields$: () => ({warehouse$: {role: attr_ref, type: rest_warehouse, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Warehouse"}, output_method$: {role: attr_ref, type: rest_output_operation, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Output method"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, preparation_type$: {role: attr_ref, type: rest_preparation_type, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Preparation type"}} as const satisfies SpecFields<Rest_production_map>),
     } as const satisfies MdModelClassSpec<Rest_production_map>
 }
@@ -4467,7 +4498,7 @@ export class rest_employee_card extends md_independent_info_register {
     declare enterprise$: Ref<rest_enterprise>
     declare external_code$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel$, code$: 249, description$: "Employee card"} as const satisfies SpecStaticValues<Rest_employee_card>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel_catalogs$, code$: 249, description$: "Employee card"} as const satisfies SpecStaticValues<Rest_employee_card>),
         instanceFields$: () => ({name$: {role: attr_scalar, type: sys_string100, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Name"}, employee$: {role: attr_ref, type: rest_person, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Employee"}, position$: {role: attr_ref, type: rest_position, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Position"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, external_code$: {role: attr_scalar, type: rest_text_20, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "External code"}} as const satisfies SpecFields<Rest_employee_card>),
     } as const satisfies MdModelClassSpec<Rest_employee_card>
 }
@@ -4482,7 +4513,7 @@ export class rest_alcohol_license extends md_independent_info_register {
     declare supplier$: Ref<rest_partner>
     declare license_type$: Ref<rest_license_type>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory$, periodicity$: sys_info_register_periodicity.day$, code$: 251, description$: "Alcohol license"} as const satisfies SpecStaticValues<Rest_alcohol_license>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 251, description$: "Alcohol license"} as const satisfies SpecStaticValues<Rest_alcohol_license>),
         instanceFields$: () => ({period$: {role: attr_standard, type: sys_timestamp}, end_date$: {role: attr_scalar, type: rest_date, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "End date"}, issuer$: {role: attr_scalar, type: rest_text_255, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Issuer"}, license_series$: {role: attr_scalar, type: rest_text_10, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "License series"}, license_number$: {role: attr_scalar, type: rest_text_200, code$: 4, info_register_kind$: sys_info_register_field_kind.resource$, description$: "License number"}, supplier$: {role: attr_ref, type: rest_partner, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Supplier"}, license_type$: {role: attr_ref, type: rest_license_type, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "License type"}} as const satisfies SpecFields<Rest_alcohol_license>),
     } as const satisfies MdModelClassSpec<Rest_alcohol_license>
 }
@@ -4495,7 +4526,7 @@ export class rest_mobile_report extends md_independent_info_register {
     declare kind$: Ref<rest_report_type>
     declare recipient$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.administration$, code$: 252, description$: "Mobile report"} as const satisfies SpecStaticValues<Rest_mobile_report>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.administration_exchange$, code$: 252, description$: "Mobile report"} as const satisfies SpecStaticValues<Rest_mobile_report>),
         instanceFields$: () => ({content$: {role: attr_ref, type: rest_report_content, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Content"}, settings$: {role: attr_scalar, type: sys_string, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Settings"}, drilldown$: {role: attr_scalar, type: sys_string, code$: 4, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Drilldown"}, kind$: {role: attr_ref, type: rest_report_type, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Kind"}, recipient$: {role: attr_scalar, type: sys_string100, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Recipient"}} as const satisfies SpecFields<Rest_mobile_report>),
     } as const satisfies MdModelClassSpec<Rest_mobile_report>
 }
@@ -4509,7 +4540,7 @@ export class rest_customer_account extends md_independent_info_register {
     declare account_number$: string
     declare bank_identifier$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 254, description$: "Customer account"} as const satisfies SpecStaticValues<Rest_customer_account>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 254, description$: "Customer account"} as const satisfies SpecStaticValues<Rest_customer_account>),
         instanceFields$: () => ({expense_item$: {role: attr_ref, type: rest_expense_item, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Expense item"}, department$: {role: attr_ref, type: rest_department, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Department"}, commission_rate$: {role: attr_scalar, type: rest_amount, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Commission rate"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, account_number$: {role: attr_scalar, type: rest_text_20, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Account number"}, bank_identifier$: {role: attr_scalar, type: rest_text_9, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Bank identifier"}} as const satisfies SpecFields<Rest_customer_account>),
     } as const satisfies MdModelClassSpec<Rest_customer_account>
 }
@@ -4523,7 +4554,7 @@ export class rest_expense_account extends md_independent_info_register {
     declare account_number$: string
     declare bank_identifier$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 255, description$: "Expense account"} as const satisfies SpecStaticValues<Rest_expense_account>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 255, description$: "Expense account"} as const satisfies SpecStaticValues<Rest_expense_account>),
         instanceFields$: () => ({expense_item$: {role: attr_ref, type: rest_expense_item, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Expense item"}, department$: {role: attr_ref, type: rest_department, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Department"}, cash_item$: {role: attr_ref, type: rest_cash_flow_item, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Cash item"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, account_number$: {role: attr_scalar, type: rest_text_20, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Account number"}, bank_identifier$: {role: attr_scalar, type: rest_text_9, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Bank identifier"}} as const satisfies SpecFields<Rest_expense_account>),
     } as const satisfies MdModelClassSpec<Rest_expense_account>
 }
@@ -4537,7 +4568,7 @@ export class rest_staffing extends md_independent_info_register {
     declare enterprise$: Ref<rest_enterprise>
     declare department$: Ref<rest_department>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel$, periodicity$: sys_info_register_periodicity.day$, code$: 258, description$: "Staffing"} as const satisfies SpecStaticValues<Rest_staffing>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 258, description$: "Staffing"} as const satisfies SpecStaticValues<Rest_staffing>),
         instanceFields$: () => ({period$: {role: attr_standard, type: sys_timestamp}, employee$: {role: attr_ref, type: rest_person, code$: 1, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Employee"}, position$: {role: attr_ref, type: rest_position, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Position"}, shift_type$: {role: attr_ref, type: rest_shift_type, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Shift type"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}} as const satisfies SpecFields<Rest_staffing>),
     } as const satisfies MdModelClassSpec<Rest_staffing>
 }
@@ -4552,7 +4583,7 @@ export class rest_payment_calendar extends md_independent_info_register {
     declare item$: RU<typeof rest_settlement_item>
     declare recurring$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, periodicity$: sys_info_register_periodicity.day$, code$: 260, description$: "Payment calendar"} as const satisfies SpecStaticValues<Rest_payment_calendar>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 260, description$: "Payment calendar"} as const satisfies SpecStaticValues<Rest_payment_calendar>),
         instanceFields$: () => ({period$: {role: attr_standard, type: sys_timestamp}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, direction$: {role: attr_ref, type: rest_flow_direction, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Direction"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, partner$: {role: attr_ref, type: rest_partner, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Partner"}, item$: {role: attr_ref_union, type: rest_settlement_item, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Item"}, recurring$: {role: attr_scalar, type: sys_bool, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Recurring"}} as const satisfies SpecFields<Rest_payment_calendar>),
     } as const satisfies MdModelClassSpec<Rest_payment_calendar>
 }
@@ -4563,8 +4594,9 @@ export class rest_organization_policy extends md_independent_info_register {
     declare vat_payer$: boolean
     declare organization$: Ref<rest_organization>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.enterprise$, periodicity$: sys_info_register_periodicity.month$, code$: 265, description$: "Legal entity policy"} as const satisfies SpecStaticValues<Rest_organization_policy>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.enterprise_accounting$, periodicity$: sys_info_register_periodicity.month$, code$: 265, description$: "Legal entity policy"} as const satisfies SpecStaticValues<Rest_organization_policy>),
         instanceFields$: () => ({period$: {role: attr_standard, type: sys_timestamp}, vat_payer$: {role: attr_scalar, type: sys_bool, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Vat payer"}, organization$: {role: attr_ref, type: rest_organization, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Legal entity"}} as const satisfies SpecFields<Rest_organization_policy>),
+        static$: () => ({navigation_order_$: -10} as const satisfies SpecStatic<Rest_organization_policy>)
     } as const satisfies MdModelClassSpec<Rest_organization_policy>
 }
 
@@ -4573,7 +4605,7 @@ export class rest_enterprise_policy extends md_independent_info_register {
     declare period$: Date
     declare enterprise$: Ref<rest_enterprise>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.enterprise$, periodicity$: sys_info_register_periodicity.month$, code$: 266, description$: "Enterprise policy"} as const satisfies SpecStaticValues<Rest_enterprise_policy>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.enterprise_management$, periodicity$: sys_info_register_periodicity.month$, code$: 266, description$: "Enterprise policy"} as const satisfies SpecStaticValues<Rest_enterprise_policy>),
         instanceFields$: () => ({period$: {role: attr_standard, type: sys_timestamp}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 1, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}} as const satisfies SpecFields<Rest_enterprise_policy>),
     } as const satisfies MdModelClassSpec<Rest_enterprise_policy>
 }
@@ -4585,7 +4617,7 @@ export class rest_exchange_rate extends md_independent_info_register {
     declare multiplier$: number
     declare currency$: Ref<rest_currency>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, periodicity$: sys_info_register_periodicity.day$, code$: 385, description$: "Exchange rate"} as const satisfies SpecStaticValues<Rest_exchange_rate>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, periodicity$: sys_info_register_periodicity.day$, code$: 385, description$: "Exchange rate"} as const satisfies SpecStaticValues<Rest_exchange_rate>),
         instanceFields$: () => ({period$: {role: attr_standard, type: sys_timestamp}, exchange_rate$: {role: attr_scalar, type: rest_rate_unsigned, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Exchange rate"}, multiplier$: {role: attr_scalar, type: sys_number, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Multiplier"}, currency$: {role: attr_ref, type: rest_currency, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Currency"}} as const satisfies SpecFields<Rest_exchange_rate>),
     } as const satisfies MdModelClassSpec<Rest_exchange_rate>
 }
@@ -4595,7 +4627,7 @@ export class rest_barcode extends md_independent_info_register {
     declare sku$: Ref<rest_sku>
     declare barcode$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory$, code$: 386, description$: "Barcode"} as const satisfies SpecStaticValues<Rest_barcode>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory_registers$, code$: 386, description$: "Barcode"} as const satisfies SpecStaticValues<Rest_barcode>),
         instanceFields$: () => ({sku$: {role: attr_ref, type: rest_sku, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Sku"}, barcode$: {role: attr_scalar, type: rest_text_200, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Barcode"}} as const satisfies SpecFields<Rest_barcode>),
     } as const satisfies MdModelClassSpec<Rest_barcode>
 }
@@ -4640,7 +4672,7 @@ export class rest_alcohol_movement extends md_accumulation_register {
     declare manufacturer$: boolean
     declare sku$: Ref<rest_sku>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory$, code$: 273, description$: "Alcohol movement"} as const satisfies SpecStaticValues<Rest_alcohol_movement>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory_registers$, code$: 273, description$: "Alcohol movement"} as const satisfies SpecStaticValues<Rest_alcohol_movement>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_alcohol_movement_recorder}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Quantity"}, customs_number$: {role: attr_scalar, type: rest_text_20, code$: 2, description$: "Customs number"}, source_number$: {role: attr_scalar, type: rest_text_20, code$: 3, description$: "Source number"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, organization$: {role: attr_ref, type: rest_organization, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Legal entity"}, alcohol_type$: {role: attr_ref, type: rest_alcohol_type, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Alcohol type"}, batch$: {role: attr_ref_union, type: rest_alcohol_movement_batch_type, code$: 7, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Batch"}, supplier$: {role: attr_ref, type: rest_partner, code$: 8, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Supplier"}, importer$: {role: attr_ref, type: rest_partner, code$: 9, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Importer"}, manufacturer$: {role: attr_scalar, type: sys_bool, code$: 10, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Manufacturer"}, sku$: {role: attr_ref, type: rest_sku, code$: 11, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}} as const satisfies SpecFields<Rest_alcohol_movement>),
     } as const satisfies MdModelClassSpec<Rest_alcohol_movement>
 }
@@ -4659,7 +4691,7 @@ export class rest_funds extends md_accumulation_register {
     declare cash_location$: RU<typeof rest_cash_location_ref>
     declare cash$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 277, description$: "Funds"} as const satisfies SpecStaticValues<Rest_funds>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 277, description$: "Funds"} as const satisfies SpecStaticValues<Rest_funds>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_funds_recorder}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, cash_item$: {role: attr_ref, type: rest_cash_flow_item, code$: 2, description$: "Cash item"}, memo$: {role: attr_scalar, type: rest_text_255, code$: 3, description$: "Memo"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, cash_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Cash location"}, cash$: {role: attr_scalar, type: sys_bool, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Cash"}} as const satisfies SpecFields<Rest_funds>),
     } as const satisfies MdModelClassSpec<Rest_funds>
 }
@@ -4680,7 +4712,7 @@ export class rest_currency_funds extends md_accumulation_register {
     declare currency$: Ref<rest_currency>
     declare cash$: boolean
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 280, description$: "Currency funds"} as const satisfies SpecStaticValues<Rest_currency_funds>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 280, description$: "Currency funds"} as const satisfies SpecStaticValues<Rest_currency_funds>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_funds_recorder}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, currency_amount$: {role: attr_scalar, type: rest_amount, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Currency amount"}, cash_item$: {role: attr_ref, type: rest_cash_flow_item, code$: 3, description$: "Cash item"}, memo$: {role: attr_scalar, type: rest_text_255, code$: 4, description$: "Memo"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, cash_location$: {role: attr_ref_union, type: rest_cash_location_ref, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Cash location"}, currency$: {role: attr_ref, type: rest_currency, code$: 7, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Currency"}, cash$: {role: attr_scalar, type: sys_bool, code$: 8, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Cash"}} as const satisfies SpecFields<Rest_currency_funds>),
     } as const satisfies MdModelClassSpec<Rest_currency_funds>
 }
@@ -4702,7 +4734,7 @@ export class rest_partner_balance extends md_accumulation_register {
     declare currency$: Ref<rest_currency>
     declare organization$: Ref<rest_organization>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales$, code$: 288, description$: "Partner balance"} as const satisfies SpecStaticValues<Rest_partner_balance>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales_registers$, code$: 288, description$: "Partner balance"} as const satisfies SpecStaticValues<Rest_partner_balance>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_partner_balance_recorder}, currency_amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Currency amount"}, amount$: {role: attr_scalar, type: rest_amount, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, partner_type$: {role: attr_ref, type: rest_partner_type, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Partner type"}, partner$: {role: attr_ref, type: rest_partner, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Partner"}, basis$: {role: attr_ref_union, type: rest_partner_settlement_basis, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Basis"}, item$: {role: attr_ref_union, type: rest_settlement_item, code$: 7, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Item"}, currency$: {role: attr_ref, type: rest_currency, code$: 8, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Currency"}, organization$: {role: attr_ref, type: rest_organization, code$: 9, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Legal entity"}} as const satisfies SpecFields<Rest_partner_balance>),
     } as const satisfies MdModelClassSpec<Rest_partner_balance>
 }
@@ -4719,7 +4751,7 @@ export class rest_advances extends md_accumulation_register {
     declare enterprise$: Ref<rest_enterprise>
     declare person$: Ref<rest_person>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 290, description$: "Advances"} as const satisfies SpecStaticValues<Rest_advances>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 290, description$: "Advances"} as const satisfies SpecStaticValues<Rest_advances>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_advances_recorder}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, memo$: {role: attr_scalar, type: rest_text_255, code$: 2, description$: "Memo"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, person$: {role: attr_ref, type: rest_person, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Person"}} as const satisfies SpecFields<Rest_advances>),
     } as const satisfies MdModelClassSpec<Rest_advances>
 }
@@ -4739,7 +4771,7 @@ export class rest_payroll_balance extends md_accumulation_register {
     declare employee$: Ref<rest_person>
     declare accrual_period$: Date
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money$, code$: 292, description$: "Payroll balance"} as const satisfies SpecStaticValues<Rest_payroll_balance>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.money_registers$, code$: 292, description$: "Payroll balance"} as const satisfies SpecStaticValues<Rest_payroll_balance>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_payroll_balance_recorder}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, memo$: {role: attr_scalar, type: rest_text_255, code$: 2, description$: "Memo"}, accrual_type$: {role: attr_ref, type: rest_accrual_type, code$: 3, description$: "Accrual type"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, employee$: {role: attr_ref, type: rest_person, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Employee"}, accrual_period$: {role: attr_scalar, type: rest_date, code$: 7, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Accrual period"}} as const satisfies SpecFields<Rest_payroll_balance>),
     } as const satisfies MdModelClassSpec<Rest_payroll_balance>
 }
@@ -4758,7 +4790,7 @@ export class rest_stock_cost extends md_accumulation_register {
     declare sku$: Ref<rest_sku>
     declare line_key$: string
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory$, code$: 295, description$: "Stock cost"} as const satisfies SpecStaticValues<Rest_stock_cost>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory_registers$, code$: 295, description$: "Stock cost"} as const satisfies SpecStaticValues<Rest_stock_cost>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_stock_document}, quantity$: {role: attr_scalar, type: rest_decimal_6, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Cost"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Warehouse"}, sku$: {role: attr_ref, type: rest_sku, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 6, description$: "Stock line"}} as const satisfies SpecFields<Rest_stock_cost>),
     } as const satisfies MdModelClassSpec<Rest_stock_cost>
 }
@@ -4784,7 +4816,7 @@ export class rest_series_stock extends md_accumulation_register {
     declare uom$: Ref<rest_uom>
     declare quantity$: number
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory$, code$: 422, description$: "Series stock"} as const satisfies SpecStaticValues<Rest_series_stock>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.inventory_registers$, code$: 422, description$: "Series stock"} as const satisfies SpecStaticValues<Rest_series_stock>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_stock_document}, source_series$: {role: attr_ref, type: rest_series, code$: 10, description$: "Source series"}, source_line$: {role: attr_scalar, type: sys_uuid, code$: 11, description$: "Source line"}, source_section$: {role: attr_ref, type: rest_stock_section, code$: 12, description$: "Source section"}, source_document$: {role: attr_ref_union, type: rest_stock_document, code$: 13, description$: "Source document"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 1, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Warehouse"}, sku$: {role: attr_ref, type: rest_sku, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}, series$: {role: attr_ref, type: rest_series, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Series"}, section$: {role: attr_ref, type: rest_stock_section, code$: 5, description$: "Section"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 6, description$: "Line key"}, recipient$: {role: attr_ref, type: rest_partner, code$: 7, description$: "Recipient"}, uom$: {role: attr_ref, type: rest_uom, code$: 8, description$: "Uom"}, quantity$: {role: attr_scalar, type: rest_decimal_6, code$: 9, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Quantity"}} as const satisfies SpecFields<Rest_series_stock>),
     } as const satisfies MdModelClassSpec<Rest_series_stock>
 }
@@ -4811,7 +4843,7 @@ export class rest_series_cost extends md_accumulation_register {
     declare allocated_quantity$: number
     declare cost$: number
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.finance$, code$: 424, description$: "Series cost"} as const satisfies SpecStaticValues<Rest_series_cost>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.finance_registers$, code$: 424, description$: "Series cost"} as const satisfies SpecStaticValues<Rest_series_cost>),
         instanceFields$: () => ({is_debit$: {role: attr_standard, type: md_boolean}, active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_stock_document}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 1, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, warehouse$: {role: attr_ref, type: rest_warehouse, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Warehouse"}, sku$: {role: attr_ref, type: rest_sku, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}, series$: {role: attr_ref, type: rest_series, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Series"}, section$: {role: attr_ref, type: rest_stock_section, code$: 5, description$: "Section"}, line_key$: {role: attr_scalar, type: sys_uuid, code$: 6, description$: "Line key"}, recipient$: {role: attr_ref, type: rest_partner, code$: 7, description$: "Recipient"}, uom$: {role: attr_ref, type: rest_uom, code$: 8, description$: "Uom"}, source_document$: {role: attr_ref_union, type: rest_stock_document, code$: 9, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Source document"}, source_section$: {role: attr_ref, type: rest_stock_section, code$: 10, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Source section"}, source_line$: {role: attr_scalar, type: sys_uuid, code$: 11, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Source line"}, source_series$: {role: attr_ref, type: rest_series, code$: 12, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Source series"}, allocated_quantity$: {role: attr_scalar, type: rest_decimal_6, code$: 13, description$: "Allocated quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 14, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Cost"}} as const satisfies SpecFields<Rest_series_cost>),
     } as const satisfies MdModelClassSpec<Rest_series_cost>
 }
@@ -4834,7 +4866,7 @@ export class rest_sales extends md_turnover_register {
     declare discount$: Ref<rest_discount>
     declare income_item$: Ref<rest_income_item>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales$, code$: 282, description$: "Sales"} as const satisfies SpecStaticValues<Rest_sales>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales_registers$, code$: 282, description$: "Sales"} as const satisfies SpecStaticValues<Rest_sales>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_sales_recorder}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Quantity"}, cost$: {role: attr_scalar, type: rest_amount, code$: 3, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Cost"}, discount_amount$: {role: attr_scalar, type: rest_amount, code$: 4, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Discount amount"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, sku$: {role: attr_ref, type: rest_sku, code$: 7, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}, modified_dish$: {role: attr_ref, type: rest_sku, code$: 8, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Modified dish"}, expense_item$: {role: attr_ref, type: rest_expense_item, code$: 9, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Expense item"}, discount$: {role: attr_ref, type: rest_discount, code$: 10, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Discount"}, income_item$: {role: attr_ref, type: rest_income_item, code$: 11, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Income item"}} as const satisfies SpecFields<Rest_sales>),
     } as const satisfies MdModelClassSpec<Rest_sales>
 }
@@ -4850,7 +4882,7 @@ export class rest_employee_sales extends md_turnover_register {
     declare department$: Ref<rest_department>
     declare employee$: Ref<rest_person>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales$, code$: 284, description$: "Employee sales"} as const satisfies SpecStaticValues<Rest_employee_sales>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales_registers$, code$: 284, description$: "Employee sales"} as const satisfies SpecStaticValues<Rest_employee_sales>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_employee_sales_recorder}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, employee$: {role: attr_ref, type: rest_person, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Employee"}} as const satisfies SpecFields<Rest_employee_sales>),
     } as const satisfies MdModelClassSpec<Rest_employee_sales>
 }
@@ -4868,7 +4900,7 @@ export class rest_sales_cost extends md_turnover_register {
     declare sku$: Ref<rest_sku>
     declare modified_dish$: Ref<rest_sku>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.finance$, code$: 293, description$: "Sales cost"} as const satisfies SpecStaticValues<Rest_sales_cost>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.finance_registers$, code$: 293, description$: "Sales cost"} as const satisfies SpecStaticValues<Rest_sales_cost>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_output}, cost$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Cost"}, quantity$: {role: attr_scalar, type: rest_quantity, code$: 2, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Quantity"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, sku$: {role: attr_ref, type: rest_sku, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Sku"}, modified_dish$: {role: attr_ref, type: rest_sku, code$: 6, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Modified dish"}} as const satisfies SpecFields<Rest_sales_cost>),
     } as const satisfies MdModelClassSpec<Rest_sales_cost>
 }
@@ -4885,7 +4917,7 @@ export class rest_work_hours extends md_turnover_register {
     declare position$: Ref<rest_position>
     declare employee$: Ref<rest_person>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel$, code$: 296, description$: "Work hours"} as const satisfies SpecStaticValues<Rest_work_hours>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.personnel_registers$, code$: 296, description$: "Work hours"} as const satisfies SpecStaticValues<Rest_work_hours>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_timesheet}, hours_worked$: {role: attr_scalar, type: rest_norm, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Hours worked"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, department$: {role: attr_ref, type: rest_department, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Department"}, position$: {role: attr_ref, type: rest_position, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Position"}, employee$: {role: attr_ref, type: rest_person, code$: 5, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Employee"}} as const satisfies SpecFields<Rest_work_hours>),
     } as const satisfies MdModelClassSpec<Rest_work_hours>
 }
@@ -4901,7 +4933,7 @@ export class rest_payment_sales extends md_turnover_register {
     declare payment_type$: Ref<rest_payment_type>
     declare income_item$: Ref<rest_income_item>
     static spec_$: any = {
-        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales$, code$: 297, description$: "Payment sales"} as const satisfies SpecStaticValues<Rest_payment_sales>),
+        staticFieldValues$: () => ({route_path$: "-", sub_system$: rest_subsystems.sales_registers$, code$: 297, description$: "Payment sales"} as const satisfies SpecStaticValues<Rest_payment_sales>),
         instanceFields$: () => ({active$: {role: attr_standard, type: sys_bool}, rn$: {role: attr_standard, type: sys_integer}, period$: {role: attr_standard, type: sys_timestamp}, recorder$: {role: attr_standard, type: rest_shift}, amount$: {role: attr_scalar, type: rest_amount, code$: 1, info_register_kind$: sys_info_register_field_kind.resource$, description$: "Amount"}, enterprise$: {role: attr_ref, type: rest_enterprise, code$: 2, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Enterprise"}, payment_type$: {role: attr_ref, type: rest_payment_type, code$: 3, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Payment type"}, income_item$: {role: attr_ref, type: rest_income_item, code$: 4, info_register_kind$: sys_info_register_field_kind.dimension$, description$: "Income item"}} as const satisfies SpecFields<Rest_payment_sales>),
     } as const satisfies MdModelClassSpec<Rest_payment_sales>
 }
@@ -4922,7 +4954,7 @@ async function basisCommands(){
     const {commandTools}=await loadCommands()
     return commandTools({
         rest_cash_flow_item, rest_income_item, rest_expense_item, rest_sku_category, rest_settlement_item,
-        rest_accrual_type,
+        rest_vat_rate, rest_accrual_type,
         rest_allocation,
         rest_banquet,
         rest_banquet_status,
@@ -4940,7 +4972,6 @@ async function basisCommands(){
         rest_income_operation,
         rest_incoming_settlement,
         rest_inventory,
-        rest_issue_method,
         rest_lookup,
         rest_opening,
         rest_organization,

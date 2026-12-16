@@ -9,9 +9,9 @@ import type {CommandContext$,CommandParameter$,value_list_item_any} from "src/pl
 import {confirmObjectAction$,persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions"
 import {sameRef$,isEmptyRef$,type Ref} from "typeser/ref"
 import type * as m from "../md"
-import {available,compatible,makeReader} from "./cost"
+import {available,compatible,makeReader,money} from "./cost"
 import {assigned,ingredientsFor} from "./stock"
-import {postingTools,type Scope,type BanquetNeed} from "./posting"
+import {postingTools,type Scope,type BanquetNeed,type PostingUse} from "./posting"
 
 type Source=m.rest_receipt|m.rest_service_receipt|m.rest_sale|m.rest_shift|m.rest_inventory|m.rest_banquet|
     m.rest_payroll|m.rest_dividends|m.rest_customer_return|m.rest_supplier_return|m.rest_transaction_template|
@@ -22,7 +22,7 @@ type Target=typeof m.rest_cash_in|typeof m.rest_cash_out|typeof m.rest_sale|type
 type Owner=CommandContext$["form$"]
 function round(value:number){return Number(value.toFixed(2))}
 function guid(){return crypto.randomUUID()}
-type Domain=Pick<typeof import("../md"),"rest_accrual_type"|"rest_allocation"|"rest_banquet"|"rest_banquet_status"|"rest_cash_in"|"rest_cash_in_basis"|"rest_cash_location_ref"|"rest_cash_out"|"rest_cash_out_basis"|"rest_currency"|"rest_customer_return"|"rest_department"|"rest_disassembly"|"rest_dividends"|"rest_expense_operation"|"rest_income_operation"|"rest_incoming_settlement"|"rest_inventory"|"rest_issue_method"|"rest_lookup"|"rest_opening"|"rest_organization"|"rest_outgoing_settlement"|"rest_output"|"rest_partner"|"rest_payroll"|"rest_payroll_basis_type"|"rest_person"|"rest_position"|"rest_preparation"|"rest_receipt"|"rest_recipe"|"rest_sale"|"rest_sale_operation"|"rest_series"|"rest_service_receipt"|"rest_shift"|"rest_sku"|"rest_sku_type"|"rest_stock_document"|"rest_stock_section"|"rest_supplier_return"|"rest_surplus"|"rest_till"|"rest_timesheet"|"rest_transaction_template"|"rest_transfer"|"rest_uom"|"rest_cash_flow_item"|"rest_income_item"|"rest_expense_item"|"rest_settlement_item"|"rest_sku_category"|"rest_write_off">&{trigger:Pick<typeof import("../md").trigger,"rest_lookup$">}
+type Domain=Pick<typeof import("../md"),"rest_vat_rate"|"rest_accrual_type"|"rest_allocation"|"rest_banquet"|"rest_banquet_status"|"rest_cash_in"|"rest_cash_in_basis"|"rest_cash_location_ref"|"rest_cash_out"|"rest_cash_out_basis"|"rest_currency"|"rest_customer_return"|"rest_department"|"rest_disassembly"|"rest_dividends"|"rest_expense_operation"|"rest_income_operation"|"rest_incoming_settlement"|"rest_inventory"|"rest_lookup"|"rest_opening"|"rest_organization"|"rest_outgoing_settlement"|"rest_output"|"rest_partner"|"rest_payroll"|"rest_payroll_basis_type"|"rest_person"|"rest_position"|"rest_preparation"|"rest_receipt"|"rest_recipe"|"rest_sale"|"rest_sale_operation"|"rest_series"|"rest_service_receipt"|"rest_shift"|"rest_sku"|"rest_sku_type"|"rest_stock_document"|"rest_stock_section"|"rest_supplier_return"|"rest_surplus"|"rest_till"|"rest_timesheet"|"rest_transaction_template"|"rest_transfer"|"rest_uom"|"rest_cash_flow_item"|"rest_income_item"|"rest_expense_item"|"rest_settlement_item"|"rest_sku_category"|"rest_write_off">&{trigger:Pick<typeof import("../md").trigger,"rest_lookup$">}
 async function chooseWarehouse(owner:Owner,options:Pick<BanquetNeed,"warehouse"|"title">[]){
     const choices=new RuntimeAttrTable<value_list_item_any>([
         ...options.map(x=>({presentation$:x.title,value$:x.warehouse})),
@@ -33,7 +33,7 @@ async function chooseWarehouse(owner:Owner,options:Pick<BanquetNeed,"warehouse"|
 }
 
 export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,readerFactory=makeReader,pick=chooseWarehouse){
-    function origin(line:string,s:m.rest_sale|m.rest_receipt,lot:m.rest_allocation,key:string,qty:number){
+    function origin(line:string,s:m.rest_receipt,lot:m.rest_allocation,key:string,qty:number){
         return {section$:m.rest_stock_section.goods$.ref$,line_key$:key,quantity$:qty,series$:lot.series$,warehouse$:s.warehouse$,uom$:lot.uom$,
             source_document$:m.rest_stock_document.adjust_value$(s.ref$),source_section$:lot.section$,source_line$:line,source_series$:lot.series$}
     }
@@ -48,24 +48,36 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
         }
         return Number(used.toFixed(6))
     }
-    async function fromReceipt(s:m.rest_receipt,t:m.rest_transfer|m.rest_supplier_return|m.rest_write_off,scope:Scope){
+    function returnReceipt(s:m.rest_receipt,t:m.rest_supplier_return){
+        t.warehouse$=s.warehouse$
+        t.partner_input$=s.partner_input$;t.includes_vat$=s.includes_vat$;t.apply_vat$=s.apply_vat$
+        for(const line of s.goods$.iterate()){
+            const r=t.goods$.addLast()
+            r.receipt$=m.rest_receipt.getRef$(s.ref$.ref_guid_$)
+            r.line_key$=guid();r.stock_sku$=line.stock_sku$;r.partner_sku$=line.partner_sku$
+            r.quantity$=line.quantity$;r.uom$=line.uom$;r.book_quantity$=line.book_quantity$
+            r.gross_price$=line.gross_price$;r.net_price$=line.net_price$;r.vat_rate$=line.vat_rate$
+            r.gross_total$=line.gross_total$;r.net_total$=line.net_total$;r.vat$=line.vat$
+            t.total$=round(t.total$+r.gross_total$)
+            for(const a of s.allocations$)if(a.line_key$===line.line_key$)
+                Object.assign(t.allocations$.addLast(),origin(line.line_key$,s,a,r.line_key$,a.quantity$))
+        }
+    }
+    async function fromReceipt(s:m.rest_receipt,t:m.rest_transfer|m.rest_write_off,scope:Scope){
         const lines=[...s.goods$].filter(l=>!l.immediate_write_off$)
         const items=lines.map(l=>l.stock_sku$.ref_guid_$)
         const query={...scope,items,warehouse:s.warehouse$.ref_guid_$}
-        const [stock,lots,used]=await Promise.all([readPosting("stock",query),readPosting("lots",{...query,basis:undefined}),readPosting("used",query)])
+        const [stock,lots]=await Promise.all([readPosting("stock",query),readPosting("lots",{...query,basis:undefined})])
         const reader=readerFactory()
         if(t instanceof m.rest_transfer)t.source_warehouse$=s.warehouse$
         else t.warehouse$=s.warehouse$
-        if(t instanceof m.rest_supplier_return){
-            t.partner_input$=s.partner_input$;t.includes_vat$=s.includes_vat$;t.apply_vat$=s.apply_vat$
-        }else t.receipt$=m.rest_receipt.getRef$(s.ref$.ref_guid_$)
+        t.receipt$=m.rest_receipt.getRef$(s.ref$.ref_guid_$)
         for(const line of lines){
             const sku=line.stock_sku$,key=guid()
             const factor=compatible(sku,await reader.unit(line.uom$))
             const balance=stock.find(b=>b.sku===sku.ref_guid_$)
             if(!balance||balance.qty<=0)continue
-            const consumed=await claimed(sku,line.uom$,used.filter(x=>x.key===line.line_key$),reader)
-            const limit=Math.min(balance.qty,(line.book_quantity$-consumed)*factor)
+            const limit=Math.min(balance.qty,line.book_quantity$*factor)
             if(limit<=0)continue
             let q=0
             const parts=[...s.allocations$].filter(a=>a.line_key$===line.line_key$)
@@ -81,79 +93,42 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
             if(!parts.length)q=limit
             if(q<=0)continue
             balance.qty-=q
-            if(t instanceof m.rest_supplier_return){
-                const ratio=q/(factor*line.book_quantity$)
-                const r=t.goods$.addLast()
-                r.receipt$=m.rest_receipt.getRef$(s.ref$.ref_guid_$);r.receipt_line$=line.line_key$;r.line_key$=key;r.partner_sku$=line.partner_sku$
-                r.stock_sku$=sku;r.uom$=line.uom$;r.quantity$=line.quantity$*ratio;r.book_quantity$=q/factor
-                r.gross_price$=line.gross_price$;r.net_price$=line.net_price$;r.vat_rate$=line.vat_rate$
-                r.gross_total$=round(r.quantity$*r.gross_price$);r.net_total$=round(r.quantity$*r.net_price$);r.vat$=round(r.gross_total$-r.net_total$)
-                t.total$+=r.gross_total$
-            }else{
-                const r=t.goods$.addLast()
-                r.line_key$=key;r.sku$=sku;r.uom$=m.rest_uom.getRef$(balance.unit);r.quantity$=q
-                if("receipt_line$" in r)r.receipt_line$=line.line_key$
-                else r.source_line$=line.line_key$
-            }
+            const r=t.goods$.addLast()
+            r.line_key$=key;r.sku$=sku;r.uom$=m.rest_uom.getRef$(balance.unit);r.quantity$=q
         }
         if(!t.goods$.length)throw Error("No available stock from this receipt.")
     }
-    async function returnSale(s:m.rest_sale,t:m.rest_customer_return,scope:Scope,series?:string){
-        const used=await readPosting("used",scope)
-        const reader=readerFactory()
+    function returnSale(s:m.rest_sale,t:m.rest_customer_return){
         t.sale$=m.rest_sale.getRef$(s.ref$.ref_guid_$);t.warehouse$=s.warehouse$;t.includes_vat$=s.includes_vat$
         for(const line of s.goods$.iterate()){
-            if(assigned(line.component_of$))continue
-            const key=guid(),parts=[...s.allocations$].filter(a=>a.line_key$===line.line_key$)
-            const factor=compatible(line.stock_sku$,await reader.unit(line.uom$))
-            if(series&&!parts.some(x=>x.series$.ref_guid_$===series))continue
-            const claims=used.filter(x=>x.key===line.line_key$&&!x.output)
-            const consumed=new Map<string,number>()
-            let quantity=parts.length?0:line.quantity$-await claimed(line.stock_sku$,line.uom$,claims.filter(x=>!x.series),reader)
-            for(const lot of parts){
-                if(series&&lot.series$.ref_guid_$!==series)continue
-                const unit=compatible(line.stock_sku$,await reader.unit(lot.uom$))
-                const id=lot.series$.ref_guid_$
-                const returned=consumed.get(id)??await claimed(line.stock_sku$,line.uom$,claims.filter(x=>x.series===id),reader)*unit
-                const q=Number((lot.quantity$-returned/unit).toFixed(6))
-                consumed.set(id,Math.max(0,returned-lot.quantity$*unit))
-                if(q<=0)continue
-                Object.assign(t.allocations$.addLast(),origin(line.line_key$,s,lot,key,q))
-                quantity+=q*unit/factor
-            }
-            if(quantity<=0)continue
             const r=t.goods$.addLast()
-            r.line_key$=key;r.sale_line$=line.line_key$;r.stock_sku$=line.stock_sku$;r.partner_sku$=line.partner_sku$
-            r.quantity$=quantity;r.uom$=line.uom$;r.vat_rate$=line.vat_rate$
-            const taken=await claimed(line.stock_sku$,line.uom$,claims,reader)
-            const units=(value:number)=>BigInt(Math.round(value*1e6))
-            const denominator=units(line.quantity$)
-            const portion=(total:number)=>{
-                const cents=BigInt(Math.round(total*100))
-                const share=(q:number)=>(2n*cents*units(q)+denominator)/(2n*denominator)
-                return Number(share(taken+quantity)-share(taken))/100
-            }
+            r.line_key$=guid();r.stock_sku$=line.stock_sku$;r.partner_sku$=line.partner_sku$
+            r.quantity$=line.quantity$;r.uom$=line.uom$;r.vat_rate$=line.vat_rate$
             r.gross_price$=line.gross_price$;r.net_price$=line.net_price$
-            r.gross_total$=portion(line.gross_total$);r.net_total$=portion(line.net_total$);r.vat$=round(r.gross_total$-r.net_total$)
+            r.gross_total$=line.gross_total$;r.net_total$=line.net_total$;r.vat$=line.vat$
             t.total$=round(t.total$+r.gross_total$)
         }
-        if(!t.goods$.length)throw Error("All sold items have been returned.")
     }
-    async function outputRows(s:m.rest_shift|m.rest_sale,scope:Scope){
-        const used=await readPosting("used",scope)
+    async function outputRows(s:m.rest_shift|m.rest_sale,scope:Scope,usage?:PostingUse[]){
+        const used=usage??await readPosting("used",scope)
         const rows=s instanceof m.rest_sale?[...s.goods$.iterate()]:[...s.lines$.iterate(),...[...s.operations$].flatMap(op=>[...op.lines$.iterate()])]
         const list=[]
         const reader=readerFactory()
+        const remaining=new Map<string,number>()
         const recipes=await readPosting("recipe",{...scope,items:rows.map(r=>("stock_sku$" in r?r.stock_sku$:r.sku$).ref_guid_$)})
         for(const r of rows){
-            if(assigned(r.component_of$)||sameRef$(r.issue_method$,m.rest_issue_method.direct$.ref$))continue
+            if(assigned(r.component_of$))continue
             const sku="stock_sku$" in r?r.stock_sku$:r.sku$
-            const selected=sameRef$(r.issue_method$,m.rest_issue_method.production$.ref$)
-            if(!selected&&!sameRef$((await reader.product(sku)).sku_type$,m.rest_sku_type.bundle$.ref$))continue
-            const q=Number((r.quantity$-await claimed(sku,r.uom$,used.filter(x=>x.key===r.line_key$),reader)).toFixed(6))
+            const type=(await reader.product(sku)).sku_type$
+            if(sameRef$(type,m.rest_sku_type.service$.ref$))continue
+            const id=sku.ref_guid_$
+            const factor=compatible(sku,await reader.unit(r.uom$))
+            const consumed=remaining.get(id)??await claimed(sku,r.uom$,used.filter(x=>x.key===id&&!x.loss),reader)*factor
+            remaining.set(id,Math.max(0,consumed-r.quantity$*factor))
+            const q=Number((r.quantity$-consumed/factor).toFixed(6))
             if(q<=0)continue
-            const recipe=recipes.find(x=>x.sku===sku.ref_guid_$)
-            list.push({sku$:sku,quantity$:q,uom$:r.uom$,line_key$:guid(),sale_line$:r.line_key$,...(recipe?{recipe$:m.rest_recipe.getRef$(recipe.recipe)}:{})})
+            const recipe=sameRef$(type,m.rest_sku_type.bundle$.ref$)&&recipes.find(x=>x.sku===sku.ref_guid_$)
+            list.push({sku$:sku,quantity$:q,uom$:r.uom$,line_key$:guid(),...(recipe?{recipe$:m.rest_recipe.getRef$(recipe.recipe)}:{})})
         }
         if(!list.length)throw Error("No outstanding production for this source.")
         return list
@@ -290,16 +265,59 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
         row.recipe$=m.rest_recipe.getRef$(t.ref$.ref_guid_$)
         owner.modified$=true
     }
+    // Expand sets only. A stocked product (even one made from a recipe) is itself the input.
+    type Input=Pick<m.rest_output$outputs,"sku$"|"uom$"|"quantity$">
+    async function outputInputs(row:Input & Partial<Pick<m.rest_output$outputs,"recipe$">>,scope:Scope,reader=readerFactory(),parents:string[]=[]):Promise<Input[]>{
+        const sku=row.sku$,type=(await reader.product(sku)).sku_type$
+        if(sameRef$(type,m.rest_sku_type.service$.ref$))return []
+        if(!sameRef$(type,m.rest_sku_type.bundle$.ref$)){
+            return [{sku$:sku,uom$:row.uom$,quantity$:row.quantity$}]
+        }
+        if(parents.includes(sku.ref_guid_$))throw Error("Recipe cycle.")
+        let recipe=row.recipe$
+        if(!recipe||isEmptyRef$(recipe)){
+            const link=(await readPosting("recipe",{...scope,items:[sku.ref_guid_$]})).find(x=>x.sku===sku.ref_guid_$)
+            if(!link)throw Error("No active recipe for set "+sku+".")
+            recipe=m.rest_recipe.getRef$(link.recipe)
+        }
+        const inputs:Input[]=[]
+        const path=[...parents,sku.ref_guid_$]
+        for(const part of await ingredientsFor(recipe,row,reader)){
+            inputs.push(...await outputInputs(part,scope,reader,path))
+        }
+        return inputs
+    }
     async function appendOutputs(t:m.rest_output,src:m.rest_sale|m.rest_shift,p:Scope){
-        for(const row of await outputRows(src,p)){
+        const reader=readerFactory()
+        const used=await readPosting("used",p)
+        for(const row of await outputRows(src,p,used)){
             const output=t.outputs$.addLast()
             Object.assign(output,row)
-            if(!row.recipe$)continue
-            for(const part of await ingredientsFor(row.recipe$,row,readerFactory())){
+            for(const part of await outputInputs(row,p,reader)){
                 const input=output.inputs$.addLast()
                 input.line_key$=guid()
                 input.warehouse$=t.warehouse$
                 Object.assign(input.part$,part)
+                if(!sameRef$(part.sku$,row.sku$))continue
+                // Preserve a known lot split only when the remaining source quantities are unambiguous.
+                const claims=used.filter(x=>x.key===row.sku$.ref_guid_$&&!x.loss)
+                if(claims.some(x=>x.output||!x.series))continue
+                const originals=(src instanceof m.rest_sale?[...src.goods$.iterate()]:[...src.lines$.iterate(),...[...src.operations$].flatMap(op=>[...op.lines$.iterate()])])
+                    .filter(r=>sameRef$("stock_sku$" in r?r.stock_sku$:r.sku$,row.sku$))
+                if(originals.length!==1)continue
+                const lots=[...src.allocations$].filter(a=>a.line_key$===originals[0].line_key$)
+                if(new Set(lots.map(a=>a.series$.ref_guid_$)).size!==lots.length||
+                    claims.some(x=>!lots.some(a=>a.series$.ref_guid_$===x.series)))continue
+                for(const a of lots){
+                    const returned=await claimed(row.sku$,a.uom$,claims.filter(x=>x.series===a.series$.ref_guid_$),reader)
+                    const quantity=Number((a.quantity$-returned).toFixed(6))
+                    if(quantity<=0)continue
+                    Object.assign(t.allocations$.addLast(),{
+                        section$:m.rest_stock_section.inputs$.ref$,line_key$:input.line_key$,warehouse$:input.warehouse$,
+                        series$:a.series$,uom$:a.uom$,quantity$:quantity,source_document$:a.source_document$,
+                        source_section$:a.source_section$,source_line$:a.source_line$,source_series$:a.source_series$
+                    })
+                }
             }
         }
     }
@@ -314,17 +332,7 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
                 return
             }
         }
-        let only:string|undefined
-        if(s instanceof m.rest_sale&&type===m.rest_customer_return&&s.posted$&&s.allocations$.length>1){
-            const lots=[...s.allocations$]
-            for(const lot of lots){
-                const pick=await doQueryBox$("Return this series only?\n"+lot.series$+" · "+lot.quantity$+" × "+lot.uom$+
-                    "\nNo keeps this series in the full draft. Cancel closes the command.",buttons.yes_no_cancel$,0,answer.no$,"Select return series",undefined,{owner$:owner})
-                if(pick===answer.yes$){only=lot.series$.ref_guid_$;break}
-                if(pick!==answer.no$)return
-            }
-        }
-        const t=await makeDraft(s,type,owner,only)
+        const t=await makeDraft(s,type,owner)
         if(!t||owner.lifetime_signal_$.aborted||owner.modified$)return
         await readPosting("authorize",{date:t.date$,target:type.code$,
             basis:s instanceof m.rest_transaction_template?undefined:s.ref$.ref_guid_$,
@@ -354,7 +362,7 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
         if(!warehouse)throw Error("The banquet has changed. Reopen the order.")
         return {warehouse,needs}
     }
-    async function makeDraft(s:Source,type:Target,owner:Owner,series?:string){
+    async function makeDraft(s:Source,type:Target,owner:Owner){
         const ref=s.ref$
         if(s.is_deleted$||("posted$" in s&&!s.posted$))throw Error("Select an active posted source.")
         let ingredients:Awaited<ReturnType<typeof banquetIngredients>>
@@ -374,8 +382,9 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
         const p:Scope={date:t.date$,basis:ref.ref_guid_$,enterprise:"enterprise$" in s?s.enterprise$.ref_guid_$:undefined,
             partner:"partner$" in s?s.partner$.ref_guid_$:undefined}
         if(t instanceof m.rest_cash_in||t instanceof m.rest_cash_out)await cash(s,t,p)
-        else if(s instanceof m.rest_receipt&&(t instanceof m.rest_transfer||t instanceof m.rest_supplier_return||t instanceof m.rest_write_off))await fromReceipt(s,t,p)
-        else if(s instanceof m.rest_sale&&t instanceof m.rest_customer_return)await returnSale(s,t,p,series)
+        else if(s instanceof m.rest_receipt&&t instanceof m.rest_supplier_return)returnReceipt(s,t)
+        else if(s instanceof m.rest_receipt&&(t instanceof m.rest_transfer||t instanceof m.rest_write_off))await fromReceipt(s,t,p)
+        else if(s instanceof m.rest_sale&&t instanceof m.rest_customer_return)returnSale(s,t)
         else if((s instanceof m.rest_shift||s instanceof m.rest_sale)&&t instanceof m.rest_output){
             if(s instanceof m.rest_sale)t.sale$=m.rest_sale.getRef$(s.ref$.ref_guid_$)
             else t.shift$=m.rest_shift.getRef$(s.ref$.ref_guid_$)
@@ -386,16 +395,20 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
             const used=await readPosting("supplied",p)
             if(!s.separate_acts$)throw Error("This inventory adjusted stock directly.")
             t.inventory$=m.rest_inventory.getRef$(ref.ref_guid_$);t.warehouse$=s.warehouse$
-            for(const line of [...s.stock$].filter(l=>!l.children.length)){
-                addDifference(line)
+            const differences=new Map<string,{sku$:m.rest_inventory$stock["sku$"],uom$:m.rest_inventory$stock["uom$"],quantity$:number}>()
+            for(const l of [...[...s.stock$].filter(l=>!l.children.length),...s.components$]){
+                const id=l.sku$.ref_guid_$+"/"+l.uom$.ref_guid_$
+                const row=differences.get(id)??{sku$:l.sku$,uom$:l.uom$,quantity$:0}
+                row.quantity$+=l.actual_quantity$-l.book_quantity$
+                differences.set(id,row)
             }
-            for(const line of s.components$)addDifference(line)
-            function addDifference(l:m.rest_inventory$stock|m.rest_inventory$components){
-                if(!(t instanceof m.rest_surplus||t instanceof m.rest_write_off))return
-                const claimed=used.filter(x=>x.key===l.line_key$).reduce((n,x)=>n+x.qty,0)
-                const qty=Number(((l.actual_quantity$-l.book_quantity$)*(t instanceof m.rest_surplus?1:-1)-claimed).toFixed(6))
-                if(qty<=0)return
-                Object.assign(t.goods$.addLast(),{sku$:l.sku$,uom$:l.uom$,source_line$:l.line_key$,quantity$:qty,line_key$:guid()})
+            for(const x of used){
+                const row=differences.get(x.sku+"/"+x.unit)
+                if(row)row.quantity$-=x.qty
+            }
+            for(const row of differences.values()){
+                const qty=Number((row.quantity$*(t instanceof m.rest_surplus?1:-1)).toFixed(6))
+                if(qty>0)Object.assign(t.goods$.addLast(),{...row,quantity$:qty,line_key$:guid()})
             }
             if(!t.goods$.length)throw Error("No matching differences.")
         }
@@ -520,7 +533,14 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
             await m.rest_output.main_object_form$.open_$(persistentEditorParameters$(t,f))
         }
     }
-    return {basedOn,outputRows,makeDraft,productionPeriod,recipeForRow,copyRecipe}
+    async function openCostReport(document:CommandParameter$<typeof import("../md").cmd_posted_cost>,owner:CommandContext$["form$"]){
+        const rows=await readPosting("cost",{date:new Date(),rec:document.ref_guid_$})
+        const report=rows.map(r=>[r.register+" #"+r.rn,r.direction,r.title,r.warehouse,r.series,r.qty+" units",
+            r.cost===null?null:money(r.cost),r.line&&"Line "+r.line,r.origin&&"Source "+r.origin,r.sourceLine].filter(Boolean).join(" · "))
+        if(!owner.lifetime_signal_$.aborted)await doQueryBox$(report.join("\n")||"No posted movements.",
+            buttons.ok$,0,undefined,"Posted cost by register",undefined,{owner$:owner})
+    }
+    return {openCostReport,basedOn,outputRows,outputInputs,makeDraft,productionPeriod,recipeForRow,copyRecipe}
 }
 
 export async function openMovementReport(document:CommandParameter$<typeof m.cmd_document_movements>, owner:CommandContext$["form$"]){

@@ -1,6 +1,9 @@
-import {entitySelector} from "../shared-ui/entities";
 import * as application from "../md";
-import {withObjectCommandErrors$} from "src/platform/ui/form/standard-object-actions";
+import {keyNames$} from "src/platform/core/key-names";
+import {documentEdits, type RowEditor} from "../shared-ui/document";
+import {ui_enum_row_actions_show_type, ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_form_item_title_location, ui_enum_usual_group_representation, ui_enum_child_form_items_width} from "typeser/ui-enums";
+import {entitySelector} from "../shared-ui/entities";
+import {withObjectCommandErrors$, persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
 import {postingTools} from "../shared-ui/posting";
 import {md_form, sys_include_in_interface, attr_ref} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues, SpecFields} from "typeser/types";
@@ -9,16 +12,14 @@ import {type Ref, sameRef$, isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {path} from "typeser/metadata/path";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_button, sys_ui_f_group_page, sys_ui_f_tree_view, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
 import {Decoration} from "typeser/ui/decoration";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
-import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
-import {records, preview, profileDefaults} from "../shared-ui/records";
+import {records, preview} from "../shared-ui/records";
 import {available, money} from "../shared-ui/cost";
-import {copyBranches, originalLot, type StockLine, shiftStockLines, nestedStockRow, checkOperationKeys, assigned, stockEditor, renew} from "../shared-ui/stock";
-import {preserveKey, sum, priceChanges} from "../shared-ui/lines";
-import {rest_shift, app_site, rest_till, rest_warehouse, rest_vat_rate, rest_stock_section, rest_series_mode, rest_series, rest_sku, rest_uom, rest_shift$operations, rest_attachment, rest_attachment_owner} from "../md";
+import {copyBranches, originalLot, shiftStockLines, nestedStockRow, assigned, stockEditor, renew} from "../shared-ui/stock";
+import {preserveKey, sum, priceChanges, round} from "../shared-ui/lines";
+import {rest_shift, app_site, rest_till, rest_warehouse, rest_vat_rate, rest_stock_section, rest_series_mode, rest_series, rest_sku, rest_uom, rest_attachment, rest_attachment_owner, type rest_shift$operations} from "../md";
 
 // auto code here:
 /*<<MD*/
@@ -45,12 +46,14 @@ export interface rest_shift$form_object extends rest_shift {
 function FormJSX(f: FForm<Form>) {
     const posting=postingTools(application)
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
-    const {PostingDetails$}=items(sys_ui_f_button)
+    const {Accept$, Save$, Post$}=items(sys_ui_f_button)
+    const {OperationsLinesAdd$}=items(sys_ui_f_button)
+    const {LinesAdd$}=items(sys_ui_f_button)
+    const edits=documentEdits(f,application)
+    const {HeadingFields$, CompanyFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, OperationsBar$, OperationsLinesBar$, OperationsPaymentTypesBar$, LinesBar$, PaymentTypesBar$, DiscountsBar$}=items(sys_ui_f_group_command_bar)
     const {AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
     const {Code$, Date$, Enterprise$, Organization$, Warehouse$, Till$, LotSeries$}=items(sys_ui_f_field_input)
-    const {LinesIssueMethod$}=items(sys_ui_f_field_input)
-    const {OperationsLinesIssueMethod$}=items(sys_ui_f_field_input)
     const {LotQuantity$, LotUom$, LotWarehouse$, LotSourceDocument$, LotSourceSection$, LotSourceSeries$, LotSku$}=items(sys_ui_f_field_input)
     const {OperationsOperationEnd$, OperationsOperationStart$, OperationsCashier$, OperationsOperationNumber$, OperationsWaiter$, OperationsDepartment$, OperationsExpenseItem$}=items(sys_ui_f_field_input)
     const {OperationsErrorText$, OperationsLinesSku$, OperationsLinesUom$, OperationsLinesQuantity$, OperationsLinesGrossPrice$, OperationsLinesGrossTotal$, OperationsLinesDepartment$}=items(sys_ui_f_field_input)
@@ -69,7 +72,7 @@ function FormJSX(f: FForm<Form>) {
     const {Allocations$}=items(sys_ui_f_table_view<typeof f.allocations$>)
     const {PrevLot$, NextLot$, AddLot$, RemoveLot$, NewLot$, BackLot$, OperationsLinesSerial$}=items(sys_ui_f_button)
     const {LinesSerial$, AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
-    const {LotsPage$, OperationsPage$, LinesPage$, PaymentTypesPage$, DiscountsPage$, DetailsPage$, AdditionalPage$}=items(sys_ui_f_group_page)
+    const {LotsPage$, OperationsPage$, LinesPage$, PaymentTypesPage$, DiscountsPage$, DetailsPage$}=items(sys_ui_f_group_page)
     const {AttachmentRelatedPage$}=items(sys_ui_f_group_page)
     const {Operations$}=items(sys_ui_f_table_view<typeof f.operations$>)
     const {OperationsLines$}=items(sys_ui_f_tree_view<rest_shift$operations["lines$"]>)
@@ -80,19 +83,44 @@ function FormJSX(f: FForm<Form>) {
     const {AttachmentRelated$}=items(sys_ui_f_dynamic_view)
     const {Pages$}=items(sys_ui_f_group_pages)
     const prices=priceChanges(rest_vat_rate)
+    let previous:{income:number,discount:number}|undefined
     function recalculate(){
         const current=Operations$.current_data$
         const checks=[...f.operations$]
-        function sales(rows:typeof f.lines$){
-            prices(rows.iterate(),true,f.apply_vat$)
-            return sum(rows.iterate(),r=>assigned(r.component_of$)?0:r.gross_total$)
+        const sections=[f.lines$,...checks.map(c=>c.lines$)]
+        for(const rows of sections)prices(rows.iterate(),true,f.apply_vat$)
+        const sales=(rows:typeof f.lines$)=>sum(rows.iterate(),r=>assigned(r.component_of$)?0:r.gross_total$)
+        const income=round(sum(sections,sales))
+        const discount=round(sum(sections,rows=>sum(rows.iterate(),r=>assigned(r.component_of$)?0:r.discount_amount$)))
+        if(previous&&(income!==previous.income||discount!==previous.discount)){
+            f.revenue$=income
+            f.total$=income
+            f.payable$=income
+            f.discount_total$=discount
         }
-        const income=sales(f.lines$)+sum(checks,r=>sales(r.lines$))
+        previous={income,discount}
         const paid=sum(f.payment_types$,r=>r.amount$)+sum(checks,r=>sum(r.payment_types$,p=>p.amount$))
         ShiftBalance$.title$=(current?"Check "+money(sales(current.lines$))+" · Paid "+money(sum(current.payment_types$,p=>p.amount$))+" · ":"")+"Revenue "+money(income)+" · Payments "+money(paid)+" · Received "+money(f.cash_received$+f.credit_received$+f.card_received$+f.unpaid_received$)+" · Difference "+money(income-paid)
     }
     recalculate()
-    f.use$(p.lines$.ver,p.operations$.ver,p.payment_types$.ver,Operations$.path$.current_data$,p.cash_received$,p.credit_received$,p.card_received$,p.unpaid_received$)(recalculate)
+    f.use$(p.lines$.ver,p.operations$.ver,p.apply_vat$,p.payment_types$.ver,Operations$.path$.current_data$,
+        Operations$.path$.current_data$!.lines$.ver,Operations$.path$.current_data$!.payment_types$.ver,p.cash_received$,p.credit_received$,p.card_received$,p.unpaid_received$)(recalculate)
+    let finishLine:((cancel:boolean)=>void)|undefined
+    function editLine(editor:RowEditor<application.rest_shift$lines>,source:application.rest_shift$lines|undefined){
+        preserveKey(editor)
+        if(!source)return
+        const {row$:row,path_$:path,use$}=editor
+        const parent=row.component_of$
+        use$(path.component_of$)(()=>{if(row.component_of$!==parent)row.component_of$=parent})
+        finishLine=prices.edit(source,row)
+        const update=()=>prices([row],true,f.apply_vat$)
+        update()
+        use$(path.quantity$,path.gross_price$,path.gross_total$,path.discount_amount$,path.vat_rate$)(update)
+    }
+    function endLine(event:{cancel_edit$:boolean}){
+        finishLine?.(event.cancel_edit$)
+        finishLine=undefined
+    }
     const syncAttachmentRelated=()=>{
         AttachmentRelatedPage$.visible$=!isEmptyRef$(rest_shift.getRef$(f.parameters$.main$.ref$.ref_guid_$))
         if(AttachmentRelatedPage$.visible$) AttachmentRelated$.data_path$=records(rest_attachment,rest_attachment.fields_$.owner$,rest_shift.getRef$(f.parameters$.main$.ref$.ref_guid_$))
@@ -103,7 +131,7 @@ function FormJSX(f: FForm<Form>) {
         const row=Operations$.current_data$
         if(!row)return []
         const rows=[row,...row.children.iterate()]
-        return [...rows,...rows.flatMap(r=>[...r.lines$.iterate()])]
+        return rows.flatMap(r=>[...r.lines$.iterate()])
     }
     function startOperations(fresh:boolean,copy:boolean){
         if(fresh||copy)renew(familyOperations())
@@ -170,9 +198,9 @@ function FormJSX(f: FForm<Form>) {
         Allocations$.current_row$=[...f.allocations$].find(r=>r===lot)
     })
     void stock.select()
-    if(isEmptyRef$(f.parameters$.main$.ref$))stock.initializeCopy([...f.operations$])
+    if(isEmptyRef$(f.parameters$.main$.ref$))stock.initializeCopy()
     stock.observe()
-    f.use$(p.operations$.ver,p.lines$.ver)(stock.observe)
+    f.use$(p.operations$.ver,p.lines$.ver,Operations$.path$.current_data$!.lines$.ver)(stock.observe)
     f.use$(p.allocations$.ver)(()=>{void stock.refresh()})
     function addLot(){
         const l=stock.current()
@@ -214,13 +242,12 @@ function FormJSX(f: FForm<Form>) {
         draft.owner$=f.lot_sku$
         await rest_series.main_object_form$.open_$(persistentEditorParameters$(draft,f))
     }
-    const {Profile$}=items(sys_ui_f_button)
-    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
-    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
     const {EntityNotice$}=items(Decoration)
     const entities=entitySelector(application,f,Organization$,EntityNotice$,()=>isEmptyRef$(f.parameters$.main$.ref$))
     f.use$(p.enterprise$,p.organization$,p.ref$,p.cash_receipt$)(entities.refresh)
+    const applyAuthor=edits.author({target:f,fields:{department:false,organization:true,warehouse:true,source:false}})
     return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        if(!await edits.finish()){event.report_error_$(p.code$,"Check the changed fields before saving.");return}
         const problem=await entities.check()
         if(problem)event.report_error_$(p.enterprise$,problem)
         if(!isEmptyRef$(f.till$)){
@@ -229,8 +256,6 @@ function FormJSX(f: FForm<Form>) {
                 event.report_error_$(p.till$,"Choose a till for this enterprise and legal entity.")
         }
         if(!isEmptyRef$(f.warehouse$)&&!isEmptyRef$(f.enterprise$)&&!sameRef$((await f.warehouse$.get_object_$().then(available)).owner$,f.enterprise$))event.report_error_$(p.warehouse$,"Different enterprise.")
-        checkOperationKeys(f.operations$.iterate(),(check,message)=>
-            event.report_table_error_$(Operations$,check,OperationsOperationNumber$,message))
         await stock.validate((line,message)=>{
             const nested=nestedStockRow(f.operations$.iterate(),parent=>parent.lines$.iterate(),line)
             if(nested){
@@ -243,31 +268,36 @@ function FormJSX(f: FForm<Form>) {
             event.report_error_$(p.code$,message)
         })
     }}>
-        <Commands$>
-            <PostingDetails$ command$={formCommand$("Posted cost",async()=>{await withObjectCommandErrors$(f,()=>posting.actual(f),"Posted cost")})}/>
-            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:false,organization:true,warehouse:true,source:false},application))}/>
-            </Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Code$ data_path$={p.code$}/>
-        <Date$ data_path$={p.date$}/>
-        <Enterprise$ data_path$={p.enterprise$}/>
-        </Header1$>
-        <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-        <Organization$ list_choice_mode$ data_path$={p.organization$}/>
-        <EntityNotice$/>
-        <PartnerInput$ data_path$={p.partner_input$}/>
-        <Warehouse$ data_path$={p.warehouse$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_warehouse,path$:path<typeof rest_warehouse>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
-        </Header2$>
-        <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-        <Till$ data_path$={p.till$} choice_parameter_links$={[
-            {parameter$:{field$:{root_type$:rest_till,path$:path<typeof rest_till>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"},
-            {parameter$:{field$:{root_type$:rest_till,path$:path<typeof rest_till>().organization$}},source$:p.organization$,change_mode$:"DontChange"}
-        ]}/>
-        <Posted$ data_path$={p.posted$} read_only$/>
-        </Header3$>
+        <Commands$ all_actions_text$="More">
+            <Accept$ command_source$={Form$} standard_command_key$={keyNames$.accept_object$} default_button$/>
+            <Save$ command_source$={Form$} standard_command_key$={keyNames$.save_object$}/>
+            <Post$ command_source$={Form$} standard_command_key$={keyNames$.post_object$}/>
+        </Commands$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Code$ data_path$={p.code$} title$="Number"/>
+                <Date$ data_path$={p.date$} width$={20}/>
+            </Header1$>
+            <CompanyFields$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Enterprise$ data_path$={p.enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+                <Organization$ list_choice_mode$ data_path$={p.organization$} horizontal_stretch$ auto_max_width$={false}/>
+            </CompanyFields$>
+            <EntityNotice$/>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <PartnerInput$ data_path$={p.partner_input$}/>
+                <Warehouse$ data_path$={p.warehouse$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_warehouse,path$:path<typeof rest_warehouse>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]} horizontal_stretch$ auto_max_width$={false}/>
+            </Header2$>
+            <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Till$ data_path$={p.till$} choice_parameter_links$={[
+                {parameter$:{field$:{root_type$:rest_till,path$:path<typeof rest_till>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"},
+                {parameter$:{field$:{root_type$:rest_till,path$:path<typeof rest_till>().organization$}},source$:p.organization$,change_mode$:"DontChange"}
+                ]}/>
+                <Posted$ data_path$={p.posted$} read_only$/>
+            </Header3$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <OperationsPage$ title$="Operations" vertical_stretch$ horizontal_stretch$ >
-            <Operations$ data_path$={p.operations$} use_alternation_row_color$ height_in_table_rows$={5}  on_row_editor_open$={preserveKey} on_start_edit$={e=>startOperations(e.new_row$,e.clone$)} on_before_delete_row$={e=>{if(stock.dependencies(familyOperations())){e.cancel$=true;StockStatus$.title$="Remove linked series, conversions or components first."}}}>
+            <Operations$ data_path$={p.operations$} use_alternation_row_color$ height_in_table_rows$={5} on_start_edit$={e=>startOperations(e.new_row$,e.clone$)} on_before_delete_row$={e=>{if(stock.dependencies(familyOperations())){e.cancel$=true;StockStatus$.title$="Remove linked series, conversions or components first."}}}>
             <OperationsBar$ command_source$={Operations$}></OperationsBar$>
             <OperationsOperationEnd$ data_path$={Operations$.rowPath_$.operation_end$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <OperationsOperationStart$ data_path$={Operations$.rowPath_$.operation_start$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
@@ -279,17 +309,19 @@ function FormJSX(f: FForm<Form>) {
             <OperationsErrorText$ data_path$={Operations$.rowPath_$.error_text$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             </Operations$>
             <OperationsLinesGroup$ title$="Lines" vertical_stretch$ horizontal_stretch$ visible$={Operations$.path$.has_current_data_$}>
-            <OperationsLines$ data_path$={Operations$.path$.current_data$!.lines$} use_alternation_row_color$ height_in_table_rows$={5} initial_tree_view_level$={3}  on_row_editor_open$={preserveKey} on_before_add_row$={e=>{sourceOperationsLines=e.clone$?OperationsLines$.current_data$:undefined}} on_start_edit$={e=>startOperationsLines(e.new_row$,e.clone$)} on_before_delete_row$={e=>{if(stock.dependencies(familyOperationsLines())){e.cancel$=true;StockStatus$.title$="Remove linked series, conversions or components first."}}}>
-            <OperationsLinesBar$ command_source$={OperationsLines$}><OperationsLinesSerial$ command$={formCommand$("Series", ()=>showOperationsLines())}/></OperationsLinesBar$>
-            <OperationsLinesSku$ data_path$={OperationsLines$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="SKU"/>
-            <OperationsLinesUom$ data_path$={OperationsLines$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:OperationsLines$.rowPath_$.sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="Unit"/>
+            <OperationsLines$ data_path$={Operations$.path$.current_data$!.lines$} use_alternation_row_color$ height_in_table_rows$={5} initial_tree_view_level$={3}  on_row_editor_open$={e=>editLine(e,OperationsLines$.current_data$)} on_edit_end$={endLine} on_before_add_row$={e=>{sourceOperationsLines=e.clone$?OperationsLines$.current_data$:undefined}} on_start_edit$={e=>startOperationsLines(e.new_row$,e.clone$)} on_before_delete_row$={e=>{if(stock.dependencies(familyOperationsLines())){e.cancel$=true;StockStatus$.title$="Remove linked series, conversions or components first."}}}>
+            <OperationsLinesBar$ command_source$={OperationsLines$}>
+                <OperationsLinesAdd$ command_source$={OperationsLines$} standard_command_key$={keyNames$.add_row$}/>
+                <OperationsLinesSerial$ command$={formCommand$("Series", ()=>showOperationsLines())}/>
+            </OperationsLinesBar$>
+            <OperationsLinesSku$ data_path$={OperationsLines$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={28} title$="SKU"/>
+            <OperationsLinesUom$ data_path$={OperationsLines$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:OperationsLines$.rowPath_$.sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9} title$="Unit"/>
             <OperationsLinesQuantity$ data_path$={OperationsLines$.rowPath_$.quantity$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
-            <OperationsLinesIssueMethod$ data_path$={OperationsLines$.rowPath_$.issue_method$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={18} title$="Issue method"/>
             <OperationsLinesGrossPrice$ data_path$={OperationsLines$.rowPath_$.gross_price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <OperationsLinesGrossTotal$ data_path$={OperationsLines$.rowPath_$.gross_total$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <OperationsLinesDepartment$ data_path$={OperationsLines$.rowPath_$.department$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
             <OperationsLinesDiscount$ data_path$={OperationsLines$.rowPath_$.discount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
-            <OperationsLinesVatRate$ data_path$={OperationsLines$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <OperationsLinesVatRate$ data_path$={OperationsLines$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9}/>
             <OperationsLinesVat$ data_path$={OperationsLines$.rowPath_$.vat$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <OperationsLinesDiscountAmount$ data_path$={OperationsLines$.rowPath_$.discount_amount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             </OperationsLines$>
@@ -318,35 +350,37 @@ function FormJSX(f: FForm<Form>) {
             <BackLot$ command$={formCommand$("Back to line", ()=>{if(origin)Pages$.current_page$=origin})}/>
             </LotActions$>
             <LotFields$ horizontal_stretch$>
-            <LotRow1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <LotRow1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
             <LotSeries$ data_path$={Allocations$.path$.current_data$!.series$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_series,path$:path<typeof rest_series>().owner$}},source$:p.lot_sku$,change_mode$:"DontChange"}]}/>
             <LotQuantity$ data_path$={Allocations$.path$.current_data$!.quantity$}/>
             </LotRow1$>
-            <LotRow2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
+            <LotRow2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
             <LotUom$ data_path$={Allocations$.path$.current_data$!.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:p.lot_sku$,change_mode$:"DontChange"}]} title$="Unit"/>
             <LotWarehouse$ data_path$={Allocations$.path$.current_data$!.warehouse$}/>
             </LotRow2$>
-            <LotRow3$ horizontal_stretch$ >
+            <LotRow3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
             <LotSourceDocument$ data_path$={Allocations$.path$.current_data$!.source_document$}/>
             <LotSourceSection$ data_path$={Allocations$.path$.current_data$!.source_section$}/>
             </LotRow3$>
-            <LotRow4$ horizontal_stretch$ >
+            <LotRow4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
             <LotSourceSeries$ data_path$={Allocations$.path$.current_data$!.source_series$}/>
             </LotRow4$>
             </LotFields$>
             </LotsPage$>
             <LinesPage$ title$="Lines" vertical_stretch$ horizontal_stretch$ >
-            <Lines$ data_path$={p.lines$} use_alternation_row_color$ height_in_table_rows$={8} initial_tree_view_level$={3}  on_row_editor_open$={preserveKey} on_before_add_row$={e=>{sourceLines=e.clone$?Lines$.current_data$:undefined}} on_start_edit$={e=>startLines(e.new_row$,e.clone$)} on_before_delete_row$={e=>{if(stock.dependencies(familyLines())){e.cancel$=true;StockStatus$.title$="Remove linked series, conversions or components first."}}}>
-            <LinesBar$ command_source$={Lines$}><LinesSerial$ command$={formCommand$("Series", ()=>showLines())}/></LinesBar$>
-            <LinesSku$ data_path$={Lines$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="SKU"/>
-            <LinesUom$ data_path$={Lines$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:Lines$.rowPath_$.sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="Unit"/>
+            <Lines$ data_path$={p.lines$} use_alternation_row_color$ height_in_table_rows$={8} initial_tree_view_level$={3}  on_row_editor_open$={e=>editLine(e,Lines$.current_data$)} on_edit_end$={endLine} on_before_add_row$={e=>{sourceLines=e.clone$?Lines$.current_data$:undefined}} on_start_edit$={e=>startLines(e.new_row$,e.clone$)} on_before_delete_row$={e=>{if(stock.dependencies(familyLines())){e.cancel$=true;StockStatus$.title$="Remove linked series, conversions or components first."}}}>
+            <LinesBar$ command_source$={Lines$}>
+                <LinesAdd$ command_source$={Lines$} standard_command_key$={keyNames$.add_row$}/>
+                <LinesSerial$ command$={formCommand$("Series", ()=>showLines())}/>
+            </LinesBar$>
+            <LinesSku$ data_path$={Lines$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={28} title$="SKU"/>
+            <LinesUom$ data_path$={Lines$.rowPath_$.uom$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:Lines$.rowPath_$.sku$,change_mode$:"DontChange"}]} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9} title$="Unit"/>
             <LinesQuantity$ data_path$={Lines$.rowPath_$.quantity$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
-            <LinesIssueMethod$ data_path$={Lines$.rowPath_$.issue_method$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={18} title$="Issue method"/>
             <LinesGrossPrice$ data_path$={Lines$.rowPath_$.gross_price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <LinesGrossTotal$ data_path$={Lines$.rowPath_$.gross_total$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <LinesDepartment$ data_path$={Lines$.rowPath_$.department$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
             <LinesDiscount$ data_path$={Lines$.rowPath_$.discount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
-            <LinesVatRate$ data_path$={Lines$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <LinesVatRate$ data_path$={Lines$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9}/>
             <LinesVat$ data_path$={Lines$.rowPath_$.vat$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <LinesDiscountAmount$ data_path$={Lines$.rowPath_$.discount_amount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             </Lines$>
@@ -366,63 +400,69 @@ function FormJSX(f: FForm<Form>) {
             </Discounts$>
             </DiscountsPage$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <CashReceipt$ data_path$={p.cash_receipt$}/>
-            <Supervisor$ data_path$={p.supervisor$}/>
-            <MachineModel$ data_path$={p.machine_model$}/>
-            </Detail1$>
-            <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <Responsible$ data_path$={p.responsible$}/>
-            <ManagementEnabled$ data_path$={p.management_enabled$}/>
-            <AcceptedBy$ data_path$={p.accepted_by$}/>
-            </Detail2$>
-            <Detail3$ horizontal_stretch$ >
-            <CardReceived$ data_path$={p.card_received$}/>
-            <UnpaidReceived$ data_path$={p.unpaid_received$}/>
-            <CreditReceived$ data_path$={p.credit_received$}/>
-            </Detail3$>
-            <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <CashReceived$ data_path$={p.cash_received$}/>
-            <Accepted$ data_path$={p.accepted$}/>
-            <HeadCashier$ data_path$={p.head_cashier$}/>
-            </Detail4$>
-            <Detail5$ horizontal_stretch$ >
-            <IncomeItem$ data_path$={p.income_item$}/>
-            <CardTotal$ data_path$={p.card_total$}/>
-            <CreditTotal$ data_path$={p.credit_total$}/>
-            </Detail5$>
-            <Detail6$ horizontal_stretch$ >
-            <Revenue$ data_path$={p.revenue$}/>
-            <Total$ data_path$={p.total$}/>
-            <Payable$ data_path$={p.payable$}/>
-            </Detail6$>
-            <Detail7$ horizontal_stretch$ >
-            <CashTotal$ data_path$={p.cash_total$}/>
-            <Unpaid$ data_path$={p.unpaid$}/>
-            <DiscountTotal$ data_path$={p.discount_total$}/>
-            </Detail7$>
-            <Detail8$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <ApplyVat$ data_path$={p.apply_vat$}/>
-            <Customer$ data_path$={p.customer$}/>
-            </Detail8$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <CashReceipt$ data_path$={p.cash_receipt$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Supervisor$ data_path$={p.supervisor$} horizontal_stretch$ auto_max_width$={false}/>
+                    <MachineModel$ data_path$={p.machine_model$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Responsible$ data_path$={p.responsible$} horizontal_stretch$ auto_max_width$={false}/>
+                    <ManagementEnabled$ data_path$={p.management_enabled$}/>
+                    <AcceptedBy$ data_path$={p.accepted_by$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+                <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <CardReceived$ data_path$={p.card_received$} horizontal_stretch$ auto_max_width$={false}/>
+                    <UnpaidReceived$ data_path$={p.unpaid_received$} horizontal_stretch$ auto_max_width$={false}/>
+                    <CreditReceived$ data_path$={p.credit_received$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail3$>
+                <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <CashReceived$ data_path$={p.cash_received$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Accepted$ data_path$={p.accepted$}/>
+                    <HeadCashier$ data_path$={p.head_cashier$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail4$>
+                <Detail5$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <IncomeItem$ data_path$={p.income_item$} horizontal_stretch$ auto_max_width$={false}/>
+                    <CardTotal$ data_path$={p.card_total$} horizontal_stretch$ auto_max_width$={false}/>
+                    <CreditTotal$ data_path$={p.credit_total$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail5$>
+                <Detail6$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Revenue$ data_path$={p.revenue$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Payable$ data_path$={p.payable$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail6$>
+                <Detail7$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <CashTotal$ data_path$={p.cash_total$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Unpaid$ data_path$={p.unpaid$} horizontal_stretch$ auto_max_width$={false}/>
+                    <DiscountTotal$ data_path$={p.discount_total$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail7$>
+                <Detail8$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <ApplyVat$ data_path$={p.apply_vat$}/>
+                    <Customer$ data_path$={p.customer$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail8$>
+            </DetailFields$>
             </DetailsPage$>
-            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
-            <Author$ data_path$={p.author$}/>
-            <Editor$ data_path$={p.editor$}/>
-            </Extra1$>
-            <Extra2$ horizontal_stretch$ >
-            <Comment$ data_path$={p.comment$}/>
-            </Extra2$>
-            </AdditionalPage$>
             <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
-            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
-            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
-            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            <AttachmentRelated$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$
+                row_actions_show_type$={ui_enum_row_actions_show_type.dont_show$}
+                on_create_object$={draft=>{
+                    if(draft instanceof rest_attachment)draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$)
+                }}>
+                <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}>
+                    <AttachmentRelatedNew$ command_source$={AttachmentRelated$} standard_command_key$={keyNames$.add_catalog$} title$="Add"/>
+                    <AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/>
+                </AttachmentRelatedBar$>
             </AttachmentRelated$>
             </AttachmentRelatedPage$>
         </Pages$>
         <ShiftBalance$/>
         <StockStatus$/>
+        <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} child_items_width$={ui_enum_child_form_items_width.equal$} representation$={ui_enum_usual_group_representation.normal_separation$} horizontal_stretch$>
+            <Author$ on_change$={applyAuthor} data_path$={p.author$} horizontal_stretch$/>
+            <Editor$ data_path$={p.editor$} horizontal_stretch$/>
+            <Total$ data_path$={p.total$} width$={15}/>
+        </Extra1$>
+        <Extra2$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
+            <Comment$ data_path$={p.comment$} horizontal_stretch$ auto_max_width$={false}/>
+        </Extra2$>
     </Form$>
 }

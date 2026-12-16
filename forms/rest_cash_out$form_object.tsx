@@ -1,6 +1,10 @@
-import {entitySelector} from "../shared-ui/entities";
 import * as application from "../md";
-import {withObjectCommandErrors$} from "src/platform/ui/form/standard-object-actions";
+import {keyNames$} from "src/platform/core/key-names";
+import {documentEdits} from "../shared-ui/document";
+import {sys_ui_f_group_popup, sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_field_check_box, sys_ui_f_button, sys_ui_f_group_pages} from "typeser/ui-items";
+import {ui_enum_row_actions_show_type, ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_form_item_title_location, ui_enum_usual_group_representation, ui_enum_child_form_items_width} from "typeser/ui-enums";
+import {entitySelector} from "../shared-ui/entities";
+import {withObjectCommandErrors$, confirmObjectAction$} from "src/platform/ui/form/standard-object-actions";
 import {postingTools} from "../shared-ui/posting";
 import {md_form, sys_include_in_interface} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues} from "typeser/types";
@@ -8,13 +12,10 @@ import type {FForm} from "typeser/ui";
 import {sameRef$, isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {path} from "typeser/metadata/path";
-import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_field_check_box, sys_ui_f_button, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
 import {Decoration} from "typeser/ui/decoration";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
-import {persistentEditorParameters$, confirmObjectAction$} from "src/platform/ui/form/standard-object-actions";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
-import {records, profileDefaults} from "../shared-ui/records";
+import {records} from "../shared-ui/records";
 import {available, money} from "../shared-ui/cost";
 import {sum} from "../shared-ui/lines";
 import {rest_cash_out, app_site, rest_department, rest_income_operation, rest_expense_operation, rest_cash_location_ref, rest_till, rest_bank_account, rest_person, rest_partner, rest_cash_out_basis, rest_attachment, rest_attachment_owner} from "../md";
@@ -40,6 +41,10 @@ export interface rest_cash_out$form_object extends rest_cash_out {
 function FormJSX(f: FForm<Form>) {
     const posting=postingTools(application)
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {Accept$, Save$, Post$}=items(sys_ui_f_button)
+    const {FillMenu$}=items(sys_ui_f_group_popup)
+    const edits=documentEdits(f,application)
+    const {HeadingFields$, CompanyFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {PostingDetails$}=items(sys_ui_f_button)
     const {Commands$, PayrollBar$, PaymentDetailsBar$, OtherExpensesBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
     const {Code$, Date$, Operation$, Enterprise$, Organization$, Partner$, Department$}=items(sys_ui_f_field_input)
@@ -52,7 +57,7 @@ function FormJSX(f: FForm<Form>) {
     const {Detail5$, Extra1$, Extra2$}=items(sys_ui_f_group_usual)
     const {Reconciliation$}=items(Decoration)
     const {Payroll$}=items(sys_ui_f_table_view<typeof f.payroll$>)
-    const {PayrollPage$, PaymentDetailsPage$, OtherExpensesPage$, DetailsPage$, AdditionalPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
+    const {PayrollPage$, PaymentDetailsPage$, OtherExpensesPage$, DetailsPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
     const {PaymentDetails$}=items(sys_ui_f_table_view<typeof f.payment_details$>)
     const {OtherExpenses$}=items(sys_ui_f_table_view<typeof f.other_expenses$>)
     const {Posted$, OffsetCash$, Cash$}=items(sys_ui_f_field_check_box)
@@ -144,9 +149,6 @@ function FormJSX(f: FForm<Form>) {
     }
     syncAttachmentRelated()
     f.use$(p.ref$)(syncAttachmentRelated)
-    const {Profile$}=items(sys_ui_f_button)
-    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
-    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
     const {EntityNotice$}=items(Decoration)
     const entities=entitySelector(application,f,Organization$,EntityNotice$,()=>isEmptyRef$(f.parameters$.main$.ref$),
         {field:OffsetOrganization$,applies:()=>!!OffsetLocation$.visible$},
@@ -157,7 +159,9 @@ function FormJSX(f: FForm<Form>) {
             if((enterprise||primary)&&f.payment_details$.length)clear("Settlement lines · "+f.payment_details$.length,()=>f.payment_details$.clear())
         })
     f.use$(p.enterprise$,p.organization$,p.ref$,p.offset_organization$,p.operation$,p.transfer_from$)(entities.refresh)
+    const applyAuthor=edits.author({target:f,fields:{department:true,organization:true,warehouse:false,source:false}})
     return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        if(!await edits.finish()){event.report_error_$(p.code$,"Check the changed fields before saving.");return}
         const problem=await entities.check()
         if(problem)event.report_error_$(p.enterprise$,problem)
         if(!isEmptyRef$(f.cash_location$)&&(f.cash$?f.cash_location$ instanceof rest_bank_account:f.cash_location$ instanceof rest_till))event.report_error_$(p.cash_location$,"Choose the payment method that matches this location.")
@@ -165,31 +169,39 @@ function FormJSX(f: FForm<Form>) {
         if(!isEmptyRef$(f.cash_location$)&&sameRef$(f.cash_location$,f.offset_location$))event.report_error_$(p.offset_location$,"Select a different offset account.")
         if(!isEmptyRef$(f.department$)&&!isEmptyRef$(f.enterprise$)&&!sameRef$((await f.department$.get_object_$().then(available)).owner$,f.enterprise$))event.report_error_$(p.department$,"Different enterprise.")
     }}>
-        <Commands$>
-            <PostingDetails$ command$={formCommand$("Open amounts",async()=>{await withObjectCommandErrors$(f,()=>posting.settlements(f,false),"Open amounts")})}/>
-            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:true,organization:true,warehouse:false,source:false},application))}/>
-            </Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Code$ data_path$={p.code$}/>
-        <Date$ data_path$={p.date$}/>
-        <Operation$ data_path$={p.operation$}/>
-        </Header1$>
-        <Header2$ horizontal_stretch$ >
-        <Enterprise$ data_path$={p.enterprise$}/>
-        <Organization$ list_choice_mode$ data_path$={p.organization$}/>
-        <EntityNotice$/>
-        <Partner$ data_path$={p.partner$}/>
-        </Header2$>
-        <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-        <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
-        <Currency$ data_path$={p.currency$}/>
-        <Basis$ data_path$={p.basis$}/>
-        </Header3$>
+        <Commands$ all_actions_text$="More">
+            <Accept$ command_source$={Form$} standard_command_key$={keyNames$.accept_object$} default_button$/>
+            <Save$ command_source$={Form$} standard_command_key$={keyNames$.save_object$}/>
+            <Post$ command_source$={Form$} standard_command_key$={keyNames$.post_object$}/>
+            <FillMenu$ title$="Fill">
+                <PostingDetails$ command$={formCommand$("Open amounts",async()=>{await withObjectCommandErrors$(f,()=>posting.settlements(f,false),"Open amounts")})}/>
+            </FillMenu$>
+        </Commands$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Code$ data_path$={p.code$} title$="Number"/>
+                <Date$ data_path$={p.date$} width$={20}/>
+                <Operation$ data_path$={p.operation$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+            <CompanyFields$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Enterprise$ data_path$={p.enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+                <Organization$ list_choice_mode$ data_path$={p.organization$} horizontal_stretch$ auto_max_width$={false}/>
+            </CompanyFields$>
+            <EntityNotice$/>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Partner$ data_path$={p.partner$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header2$>
+            <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]} horizontal_stretch$ auto_max_width$={false}/>
+                <Currency$ data_path$={p.currency$} horizontal_stretch$ auto_max_width$={false}/>
+                <Basis$ data_path$={p.basis$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header3$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <PayrollPage$ title$="Payroll" vertical_stretch$ horizontal_stretch$ >
             <Payroll$ data_path$={p.payroll$} use_alternation_row_color$ height_in_table_rows$={8} >
             <PayrollBar$ command_source$={Payroll$}></PayrollBar$>
-            <PayrollEmployee$ data_path$={Payroll$.rowPath_$.employee$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <PayrollEmployee$ data_path$={Payroll$.rowPath_$.employee$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={22}/>
             <PayrollDepartment$ data_path$={Payroll$.rowPath_$.department$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
             <PayrollAccrualPeriod$ data_path$={Payroll$.rowPath_$.accrual_period$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <PayrollAmount$ data_path$={Payroll$.rowPath_$.amount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
@@ -201,7 +213,7 @@ function FormJSX(f: FForm<Form>) {
             <PaymentDetailsSettlementDocument$ data_path$={PaymentDetails$.rowPath_$.settlement_document$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
             <PaymentDetailsMultiplier$ data_path$={PaymentDetails$.rowPath_$.multiplier$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <PaymentDetailsExchangeRate$ data_path$={PaymentDetails$.rowPath_$.exchange_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
-            <PaymentDetailsVatRate$ data_path$={PaymentDetails$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <PaymentDetailsVatRate$ data_path$={PaymentDetails$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9}/>
             <PaymentDetailsVat$ data_path$={PaymentDetails$.rowPath_$.vat$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <PaymentDetailsPaymentAmount$ data_path$={PaymentDetails$.rowPath_$.payment_amount$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
             <PaymentDetailsItem$ data_path$={PaymentDetails$.rowPath_$.item$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
@@ -215,47 +227,53 @@ function FormJSX(f: FForm<Form>) {
             </OtherExpenses$>
             </OtherExpensesPage$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <Posted$ data_path$={p.posted$} read_only$/>
-            <OriginTransferFrom$ data_path$={p.transfer_from$}/>
-            <PurchaseCurrency$ data_path$={p.purchase_currency$}/>
-            <OffsetLocation$ data_path$={p.offset_location$}/>
-            </Detail1$>
-            <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <OffsetCash$ data_path$={p.offset_cash$}/>
-            <OffsetOrganization$ list_choice_mode$ data_path$={p.offset_organization$}/>
-            <ExchangeRate$ data_path$={p.exchange_rate$}/>
-            </Detail2$>
-            <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <PurchaseRate$ data_path$={p.purchase_rate$}/>
-            <CashLocation$ data_path$={p.cash_location$}/>
-            <Cash$ data_path$={p.cash$}/>
-            </Detail3$>
-            <Detail4$ horizontal_stretch$ >
-            <CashItem$ data_path$={p.cash_item$}/>
-            <Total$ data_path$={p.total$}/>
-            <PurchaseAmount$ data_path$={p.purchase_amount$}/>
-            </Detail4$>
-            <Detail5$ horizontal_stretch$ >
-            <Person$ data_path$={p.person$}/>
-            </Detail5$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Posted$ data_path$={p.posted$} read_only$/>
+                    <OriginTransferFrom$ data_path$={p.transfer_from$} horizontal_stretch$ auto_max_width$={false}/>
+                    <PurchaseCurrency$ data_path$={p.purchase_currency$} horizontal_stretch$ auto_max_width$={false}/>
+                    <OffsetLocation$ data_path$={p.offset_location$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <OffsetCash$ data_path$={p.offset_cash$}/>
+                    <OffsetOrganization$ list_choice_mode$ data_path$={p.offset_organization$} horizontal_stretch$ auto_max_width$={false}/>
+                    <ExchangeRate$ data_path$={p.exchange_rate$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+                <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <PurchaseRate$ data_path$={p.purchase_rate$} horizontal_stretch$ auto_max_width$={false}/>
+                    <CashLocation$ data_path$={p.cash_location$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Cash$ data_path$={p.cash$}/>
+                </Detail3$>
+                <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <CashItem$ data_path$={p.cash_item$} horizontal_stretch$ auto_max_width$={false}/>
+                    <PurchaseAmount$ data_path$={p.purchase_amount$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail4$>
+                <Detail5$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Person$ data_path$={p.person$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail5$>
+            </DetailFields$>
             </DetailsPage$>
-            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
-            <Author$ data_path$={p.author$}/>
-            <Editor$ data_path$={p.editor$}/>
-            </Extra1$>
-            <Extra2$ horizontal_stretch$ >
-            <Comment$ data_path$={p.comment$}/>
-            </Extra2$>
-            </AdditionalPage$>
             <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
-            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
-            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
-            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            <AttachmentRelated$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$
+                row_actions_show_type$={ui_enum_row_actions_show_type.dont_show$}
+                on_create_object$={draft=>{
+                    if(draft instanceof rest_attachment)draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$)
+                }}>
+                <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}>
+                    <AttachmentRelatedNew$ command_source$={AttachmentRelated$} standard_command_key$={keyNames$.add_catalog$} title$="Add"/>
+                    <AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/>
+                </AttachmentRelatedBar$>
             </AttachmentRelated$>
             </AttachmentRelatedPage$>
         </Pages$>
         <Reconciliation$/>
+        <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} child_items_width$={ui_enum_child_form_items_width.equal$} representation$={ui_enum_usual_group_representation.normal_separation$} horizontal_stretch$>
+            <Author$ on_change$={applyAuthor} data_path$={p.author$} horizontal_stretch$/>
+            <Editor$ data_path$={p.editor$} horizontal_stretch$/>
+            <Total$ data_path$={p.total$} width$={15}/>
+        </Extra1$>
+        <Extra2$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
+            <Comment$ data_path$={p.comment$} horizontal_stretch$ auto_max_width$={false}/>
+        </Extra2$>
     </Form$>
 }

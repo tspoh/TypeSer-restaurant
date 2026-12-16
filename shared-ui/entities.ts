@@ -108,8 +108,9 @@ export function entitySelector(m:Model,f:Header,field:Field,notice:Pick<Decorati
                 if(primary)clear("Legal entity · "+now.primary,()=>{f.organization$=empty()})
                 if(second)clear("Offset legal entity · "+now.second,()=>{f.offset_organization$=empty()})
                 if(!isEmptyRef$(f.department$))clear("Department · "+f.department$,()=>{f.department$=m.rest_department.getRef$()})
-                for(const key of ["warehouse$","source_warehouse$","destination_warehouse$"] as const)
-                    if(!isEmptyRef$(f[key]))clear(key.slice(0,-1).replaceAll("_"," ")+" · "+f[key],()=>{f[key]=m.rest_warehouse.getRef$()})
+                if(!isEmptyRef$(f.warehouse$))clear("Warehouse · "+f.warehouse$,()=>{f.warehouse$=m.rest_warehouse.getRef$()})
+                if(!isEmptyRef$(f.source_warehouse$))clear("Source warehouse · "+f.source_warehouse$,()=>{f.source_warehouse$=m.rest_warehouse.getRef$()})
+                if(!isEmptyRef$(f.destination_warehouse$))clear("Destination warehouse · "+f.destination_warehouse$,()=>{f.destination_warehouse$=m.rest_warehouse.getRef$()})
             }
             if(edit&&(changed||primary||second)){
                 if((changed||primary)&&!isEmptyRef$(f.till$))clear("Till · "+f.till$,()=>{f.till$=m.rest_till.getRef$()})

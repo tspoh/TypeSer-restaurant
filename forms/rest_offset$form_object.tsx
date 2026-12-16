@@ -1,17 +1,18 @@
-import {entitySelector} from "../shared-ui/entities";
 import * as application from "../md";
+import {keyNames$} from "src/platform/core/key-names";
+import {documentEdits} from "../shared-ui/document";
+import {ui_enum_row_actions_show_type, ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_form_item_title_location, ui_enum_usual_group_representation, ui_enum_child_form_items_width} from "typeser/ui-enums";
+import {entitySelector} from "../shared-ui/entities";
 import {md_form, sys_include_in_interface} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues} from "typeser/types";
 import type {FForm} from "typeser/ui";
 import {sameRef$, isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_button, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
 import {Decoration} from "typeser/ui/decoration";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
-import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
-import {records, profileDefaults} from "../shared-ui/records";
+import {records} from "../shared-ui/records";
 import {available, money} from "../shared-ui/cost";
 import {sum} from "../shared-ui/lines";
 import {rest_offset, app_site, rest_opening, rest_receipt, rest_sale, rest_service_receipt, rest_attachment, rest_attachment_owner} from "../md";
@@ -36,6 +37,9 @@ export interface rest_offset$form_object extends rest_offset {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {Accept$, Save$, Post$}=items(sys_ui_f_button)
+    const edits=documentEdits(f,application)
+    const {HeadingFields$, CompanyFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, PartnersBar$, CostsBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
     const {Code$, Date$, Enterprise$, Organization$, Partner$, Basis$, PartnersPartner$}=items(sys_ui_f_field_input)
     const {PartnersPartnerType$, PartnersAmount$, PartnersItem$, PartnersBasis$, CostsExpenseItem$, CostsDepartment$, CostsAmount$}=items(sys_ui_f_field_input)
@@ -44,7 +48,7 @@ function FormJSX(f: FForm<Form>) {
     const {Header1$, Header2$, Header3$, Detail1$, Extra1$, Extra2$}=items(sys_ui_f_group_usual)
     const {Balances$}=items(Decoration)
     const {Partners$}=items(sys_ui_f_table_view<typeof f.partners$>)
-    const {PartnersPage$, CostsPage$, DetailsPage$, AdditionalPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
+    const {PartnersPage$, CostsPage$, DetailsPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
     const {Costs$}=items(sys_ui_f_table_view<typeof f.costs$>)
     const {AttachmentRelated$}=items(sys_ui_f_dynamic_view)
     const {AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
@@ -60,13 +64,12 @@ function FormJSX(f: FForm<Form>) {
     }
     syncAttachmentRelated()
     f.use$(p.ref$)(syncAttachmentRelated)
-    const {Profile$}=items(sys_ui_f_button)
-    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
-    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
     const {EntityNotice$}=items(Decoration)
     const entities=entitySelector(application,f,Organization$,EntityNotice$,()=>isEmptyRef$(f.parameters$.main$.ref$))
     f.use$(p.enterprise$,p.organization$,p.ref$)(entities.refresh)
+    const applyAuthor=edits.author({target:f,fields:{department:false,organization:true,warehouse:false,source:false}})
     return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        if(!await edits.finish()){event.report_error_$(p.code$,"Check the changed fields before saving.");return}
         const problem=await entities.check()
         if(problem)event.report_error_$(p.enterprise$,problem)
         for(const r of [f,...f.partners$]){
@@ -82,23 +85,29 @@ function FormJSX(f: FForm<Form>) {
             }
         }
     }}>
-        <Commands$>
-            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:false,organization:true,warehouse:false,source:false},application))}/>
-            </Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Code$ data_path$={p.code$}/>
-        <Date$ data_path$={p.date$}/>
-        <Enterprise$ data_path$={p.enterprise$}/>
-        </Header1$>
-        <Header2$ horizontal_stretch$ >
-        <Organization$ list_choice_mode$ data_path$={p.organization$}/>
-        <EntityNotice$/>
-        <Partner$ data_path$={p.partner$}/>
-        <Basis$ data_path$={p.basis$}/>
-        </Header2$>
-        <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-        <Posted$ data_path$={p.posted$} read_only$/>
-        </Header3$>
+        <Commands$ all_actions_text$="More">
+            <Accept$ command_source$={Form$} standard_command_key$={keyNames$.accept_object$} default_button$/>
+            <Save$ command_source$={Form$} standard_command_key$={keyNames$.save_object$}/>
+            <Post$ command_source$={Form$} standard_command_key$={keyNames$.post_object$}/>
+        </Commands$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Code$ data_path$={p.code$} title$="Number"/>
+                <Date$ data_path$={p.date$} width$={20}/>
+            </Header1$>
+            <CompanyFields$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Enterprise$ data_path$={p.enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+                <Organization$ list_choice_mode$ data_path$={p.organization$} horizontal_stretch$ auto_max_width$={false}/>
+            </CompanyFields$>
+            <EntityNotice$/>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Partner$ data_path$={p.partner$} horizontal_stretch$ auto_max_width$={false}/>
+                <Basis$ data_path$={p.basis$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header2$>
+            <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Posted$ data_path$={p.posted$} read_only$/>
+            </Header3$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <PartnersPage$ title$="Partners" vertical_stretch$ horizontal_stretch$ >
             <Partners$ data_path$={p.partners$} use_alternation_row_color$ height_in_table_rows$={8} >
@@ -119,28 +128,34 @@ function FormJSX(f: FForm<Form>) {
             </Costs$>
             </CostsPage$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <PartnerType$ data_path$={p.partner_type$}/>
-            <Item$ data_path$={p.item$}/>
-            <Total$ data_path$={p.total$}/>
-            </Detail1$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <PartnerType$ data_path$={p.partner_type$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Item$ data_path$={p.item$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+            </DetailFields$>
             </DetailsPage$>
-            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
-            <Author$ data_path$={p.author$}/>
-            <Editor$ data_path$={p.editor$}/>
-            </Extra1$>
-            <Extra2$ horizontal_stretch$ >
-            <Comment$ data_path$={p.comment$}/>
-            </Extra2$>
-            </AdditionalPage$>
             <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
-            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
-            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
-            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            <AttachmentRelated$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$
+                row_actions_show_type$={ui_enum_row_actions_show_type.dont_show$}
+                on_create_object$={draft=>{
+                    if(draft instanceof rest_attachment)draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$)
+                }}>
+                <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}>
+                    <AttachmentRelatedNew$ command_source$={AttachmentRelated$} standard_command_key$={keyNames$.add_catalog$} title$="Add"/>
+                    <AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/>
+                </AttachmentRelatedBar$>
             </AttachmentRelated$>
             </AttachmentRelatedPage$>
         </Pages$>
         <Balances$/>
+        <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} child_items_width$={ui_enum_child_form_items_width.equal$} representation$={ui_enum_usual_group_representation.normal_separation$} horizontal_stretch$>
+            <Author$ on_change$={applyAuthor} data_path$={p.author$} horizontal_stretch$/>
+            <Editor$ data_path$={p.editor$} horizontal_stretch$/>
+            <Total$ data_path$={p.total$} width$={15}/>
+        </Extra1$>
+        <Extra2$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
+            <Comment$ data_path$={p.comment$} horizontal_stretch$ auto_max_width$={false}/>
+        </Extra2$>
     </Form$>
 }

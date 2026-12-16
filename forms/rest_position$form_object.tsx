@@ -2,7 +2,7 @@ import {md_form, sys_include_in_interface} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues} from "typeser/types";
 import type {FForm} from "typeser/ui";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_column_edit_mode} from "typeser/ui-enums";
+import {ui_enum_column_edit_mode, ui_enum_child_form_items_group, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
 import {rest_position, app_site} from "../md";
 
@@ -26,6 +26,7 @@ export interface rest_position$form_object extends rest_position {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, ChecksBar$, ExpensesBar$}=items(sys_ui_f_group_command_bar)
     const {Description$, Code$, ChecksInspection$, ExpensesPartner$, ExpensesExpenseItem$, Parent$, Rate$}=items(sys_ui_f_field_input)
     const {Salary$, ExpenseItem$}=items(sys_ui_f_field_input)
@@ -36,20 +37,24 @@ function FormJSX(f: FForm<Form>) {
     const {Pages$}=items(sys_ui_f_group_pages)
     return <Form$ auto_fill_check$>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        <Code$ data_path$={p.code$}/>
-        </Header1$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+                <Code$ data_path$={p.code$}/>
+            </Header1$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <Parent$ data_path$={p.parent$}/>
-            <Rate$ data_path$={p.rate$}/>
-            </Detail1$>
-            <Detail2$ horizontal_stretch$ >
-            <Salary$ data_path$={p.salary$}/>
-            <ExpenseItem$ data_path$={p.expense_item$}/>
-            </Detail2$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Parent$ data_path$={p.parent$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Rate$ data_path$={p.rate$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Salary$ data_path$={p.salary$} horizontal_stretch$ auto_max_width$={false}/>
+                    <ExpenseItem$ data_path$={p.expense_item$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+            </DetailFields$>
             </DetailsPage$>
             <ChecksPage$ title$="Checks" vertical_stretch$ horizontal_stretch$ >
             <Checks$ data_path$={p.checks$} use_alternation_row_color$ height_in_table_rows$={8} >

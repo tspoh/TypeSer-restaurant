@@ -4,7 +4,7 @@ import type {FForm} from "typeser/ui";
 import {sameRef$, isEmptyRef$} from "typeser/ref";
 import {path} from "typeser/metadata/path";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_group_usual, sys_ui_f_group_page, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group} from "typeser/ui-enums";
+import {ui_enum_child_form_items_group, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
 import {available} from "../shared-ui/cost";
 import {rest_partner_sku, app_site, rest_uom} from "../md";
@@ -29,6 +29,7 @@ export interface rest_partner_sku$form_object extends rest_partner_sku {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$}=items(sys_ui_f_group_command_bar)
     const {Description$, Code$, Owner$, Sku$, Parent$, Details$, BaseUnit$}=items(sys_ui_f_field_input)
     const {VatRate$, ExternalCode$}=items(sys_ui_f_field_input)
@@ -39,27 +40,31 @@ function FormJSX(f: FForm<Form>) {
         if(!isEmptyRef$(f.base_unit$)&&!sameRef$((await f.base_unit$.get_object_$().then(available)).owner$,f.sku$))event.report_error_$(p.base_unit$,"Choose a unit for the stock item.")
     }}>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        <Code$ data_path$={p.code$}/>
-        <Owner$ data_path$={p.owner$}/>
-        </Header1$>
-        <Header2$ horizontal_stretch$ >
-        <Sku$ data_path$={p.sku$} title$="SKU"/>
-        </Header2$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+                <Code$ data_path$={p.code$}/>
+                <Owner$ data_path$={p.owner$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Sku$ data_path$={p.sku$} title$="SKU" horizontal_stretch$ auto_max_width$={false}/>
+            </Header2$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ horizontal_stretch$ >
-            <Parent$ data_path$={p.parent$}/>
-            <Details$ data_path$={p.details$}/>
-            </Detail1$>
-            <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <BaseUnit$ data_path$={p.base_unit$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:p.sku$,change_mode$:"DontChange"}]}/>
-            <VatRate$ data_path$={p.vat_rate$}/>
-            </Detail2$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Parent$ data_path$={p.parent$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Details$ data_path$={p.details$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <BaseUnit$ data_path$={p.base_unit$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_uom,path$:path<typeof rest_uom>().owner$}},source$:p.sku$,change_mode$:"DontChange"}]}/>
+                    <VatRate$ data_path$={p.vat_rate$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+            </DetailFields$>
             </DetailsPage$>
             <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
+            <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
             <ExternalCode$ data_path$={p.external_code$}/>
             </Extra1$>
             </AdditionalPage$>

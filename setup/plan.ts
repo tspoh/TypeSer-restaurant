@@ -1,9 +1,6 @@
-// One calendar for both sizes. Monetary calculations use cents, recipe weights use grams.
-export const version = "restaurant-2025-v2"
 export const seed = 20250101
-export const batchSize = 48
 type Fields = Record<string, any>
-export type Entry = {key: string, type: string, data: Fields}
+export type Entry = {key: string, type: string, data: Fields, files?:string[]}
 type Model = Record<string, any>
 
 function uuid(key: string, tag = 0) {
@@ -15,350 +12,380 @@ function uuid(key: string, tag = 0) {
     return [hex.slice(0,8), hex.slice(8,12), "5"+hex.slice(13,16), "8"+hex.slice(17,20),
         hex.slice(20,28)+tag.toString(16).padStart(4,"0")].join("-")
 }
-const pad = (n:number) => String(n).padStart(4,"0")
-const range = (length:number) => Array.from({length}, (_,i)=>i)
-// Indices are persistent product identities. Append new products only in a new plan revision.
-const names = [
-    "Green coffee", "Roasted coffee", "Coffee 250 g", "Coffee bag", "Paper label", "Bread flour", "Salt",
-    "Pastry dough", "Croissant", "Morning breakfast", "Milk", "Cocoa beans", "Cocoa blend", "Mineral water",
-    "Lemon slice", "Mint", "Whipped cream", "Cream", "Honey", "Breakfast tray", "Picnic tray", "Cinnamon",
-    "Oats", "Rice", "Brown sugar", "Vanilla", "Cardamom", "Hazelnuts", "Almonds", "Walnuts",
-    "Dried berries", "Orange peel", "Coconut", "Sesame", "Rye flour", "Yeast", "Tea leaves", "Butter",
-    "Caramel", "Chocolate", "Apricot jam", "Apple juice", "Peach nectar", "Grape juice", "Lemonade",
-    "Cranberry juice", "Soda", "Apple chips", "Chocolate bar", "Muesli", "Granola", "Coffee filter",
-    "Tea bag", "Cookie box", "Paper cup", "Lid", "Napkin", "Straw", "Gift card", "Paper wrap"
-]
-const products = [1,2,7,8,9,12,16]
-const modes = [
-    [3,4,6,9,13,14,15,16,17,19,20,51,52,53,54,55,56,57,58,59],
-    [5,10,18,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37]
-]
-const mode = (i:number) => modes[0].includes(i) ? "none" : modes[1].includes(i) ? "quantity" : "quantity_cost"
-const weight = (i:number) => [0,1,5,6,7,10,11,12,17,18].includes(i) || (i>=21 && i<41)
-const kind = (i:number) => products.includes(i) ? "product" : i===3 || i===4 || i>=51 ? "material" :
-    i===13 || i===19 || i===20 || i>=41 ? "good" : "ingredient"
 
-export function* restaurantPlan(m:Model, large:boolean): Generator<Entry> {
-    // Fictional brands and trading names. Technical indices never enter a display name.
-    const places = ["Willow","Elm","Aspen","Oak","Maple","Pine","Birch","Cedar","Ash","Alder","Beech","Linden"]
-    const brands = places.flatMap(tree=>["Meadow","Vale","Point","Brook","Ridge"].map(place=>tree+" "+place))
-    const productName = (family:number,i:number) => family ? names[i]+" · "+brands[family] : names[i]
-    const pre = (t:string, k:string):string => m["rest_"+t][k+"$"].ref_guid_$
-    const ref = (type:string,k:string) => uuid(type+"/"+k,m["rest_"+type].code$)
-    const rows:Entry[] = []
-    function add(type:string,k:string,fields:Fields,register=false) {
-        const id = ref(type,k)
-        rows.push({key:type+"/"+k,type:"rest_"+type,data:register?fields:{ref:id,...fields}})
+// The pack is generated at build time. The client can only request status, fill or clear.
+export function demoPlan(m:Model): Entry[] {
+    const rows: Entry[] = []
+    const pre = (type:string,key:string) => m["rest_"+type][key+"$"].ref_guid_$
+    const ref = (type:string,key:string) => uuid("quay/"+type+"/"+key,m["rest_"+type].code$)
+    const counts = new Map<string,number>()
+    const date = (day:number,time="00:00") => "2026-12-"+String(day).padStart(2,"0")+"T"+time+":00.000Z"
+    const cents = (value:number) => Math.round(value*100)/100
+    function add(type:string,key:string,data:Fields,independent=false) {
+        const id=ref(type,key), fields=m["rest_"+type].fields_$
+        for (const k of Object.keys(data)) if (!fields[k+"$"]) throw Error(type+"/"+key+": unknown field "+k)
+        if (fields.code$ && data.code===undefined) {
+            const n=(counts.get(type)??0)+1
+            counts.set(type,n)
+            const size=fields.code$.value_type$.length$
+            data.code="Q"+String(n).padStart(size-1,"0")
+        }
+        rows.push({key:type+"/"+key,type:"rest_"+type,data:independent?data:{ref:id,...data}})
         return id
     }
-    const counters = new Map<string,number>()
-    const prefixes = new Map<string,string>()
-    function next(type:string,scope:string,prefix:string) {
-        const key=type+"/"+scope
-        const n=(counters.get(key)??0)+1
-        counters.set(key,n)
-        const width=m["rest_"+type].fields_$.code$.value_type$.length$-prefix.length
-        if (!(width>=String(n).length)) throw Error(key+" code overflow")
-        return prefix+String(n).padStart(width,"0")
+    const card=(type:string,key:string,description:string,fields:Fields={})=>add(type,key,{description,...fields})
+    const reg=(type:string,key:string,fields:Fields)=>add(type,key,fields,true)
+    const start=date(1)
+    const currency=card("currency","usd","US dollar",{code:"USD",full_name:"United States dollar"})
+    const euro=card("currency","eur","Euro",{code:"EUR",full_name:"Euro"})
+    for (const [i,unit] of [currency,euro].entries())
+        reg("exchange_rate",String(i),{currency:unit,period:start,exchange_rate:i?1.08:1,multiplier:1})
+    const bank=card("bank","harbor","Harbor Community Bank",{code:32810})
+    const email=card("contact_kind","office","Office email")
+    const contacts=[{kind:email,category:pre("contact_type","email_address"),representation:"orders@quaykitchen.example"}]
+    const organization=card("organization","quay","Quay Kitchen & Roastery LLC",{prefix:"QK",contacts})
+    const division=card("organization_department","quay","Waterfront branch",{owner:organization})
+    const enterprise=card("enterprise","quay","The Quay • Coffee & Kitchen",{prefix:"QY",organizations:[{organization,division}]})
+    const scope={enterprise,organization}
+    const department=card("department","kitchen","Hot kitchen",{owner:enterprise})
+    const bar=card("department","bar","Espresso bar",{owner:enterprise})
+    const staff={enterprise,department}
+    const person=card("person","robin","Robin Ellis",{gender:pre("gender","female"),birth_date:"1992-07-16T00:00:00.000Z"})
+    const chef=card("person","mateo","Mateo Silva",{gender:pre("gender","male"),birth_date:"1989-03-09T00:00:00.000Z"})
+    const porter=card("person","leah","Leah Hart")
+    const warehouse=card("warehouse","kitchen","Kitchen pantry",{owner:enterprise,department,keeper:chef})
+    const other=card("warehouse","bar","Bar & espresso counter",{owner:enterprise,department:bar,keeper:person})
+    const store={...scope,warehouse}
+    const author=card("user","manager","Claire Morgan",{contacts,default_enterprise:enterprise,
+        default_organization:organization,default_department:department,default_warehouse:warehouse})
+    const till=card("till","front","Front counter",{owner:enterprise,organization,currency,point_of_sale:true})
+    const venue=card("venue","loft","Upstairs loft · 24 seats")
+    const external_system=card("external_system","pos","Quay counter POS",{enterprise})
+    card("legal_profile","quay","Authorized signatories",{owner:organization,director:"Claire Morgan",
+        director_position:"Managing partner",chief_accountant:"James Foster",cashier:"Robin Ellis"})
+    const bank_account=card("bank_account","operating","Operating account · 0842",{code:32811,bank,owner:organization,currency,account_number:"4829500842"})
+    const income_item=card("income_item","food","Food & beverage sales")
+    const expense_item=card("expense_item","service","Kitchen supplies and maintenance")
+    const loss=card("expense_item","loss","Spoilage and kitchen waste")
+    const cash_item=card("cash_flow_item","sales","Catering receipts",{direction:pre("flow_direction","inflow"),activity:pre("activity","operating")})
+    const payments=card("cash_flow_item","supply","Supplier payments",{direction:pre("flow_direction","outflow"),activity:pre("activity","operating")})
+    const cash=card("payment_type","cash","Cash",{payment_method:pre("settlement_method","cash_payment")})
+    const cardPay=card("payment_type","card","Contactless card",{payment_method:pre("settlement_method","card_payment")})
+    card("cash_receipt_type","table","Table service receipt")
+    const account={enterprise,department,expense_item}
+    const numbers={account_number:"4829500842",bank_identifier:"328100842"}
+    reg("customer_account","pos",{...account,...numbers,commission_rate:1.75})
+    reg("expense_account","supply",{...account,...numbers,cash_item:payments})
+    reg("customer_bank","pos",{...account,bank_account,commission_rate:1.75})
+    reg("expense_bank","supply",{department,bank_account,expense_item,cash_item:payments})
+    reg("advance_bank","travel",{enterprise,person,bank_account})
+    reg("enterprise_policy","branch",{period:start,enterprise})
+    reg("organization_policy","branch",{period:start,organization,vat_payer:false})
+    reg("import_log","opening",{period:date(1,"06:00"),import_date:start,external_system,message:"Winter menu synchronized with the front counter."})
+    const vendor=(key:string,name:string,address:string)=>card("partner",key,name,
+        {currency,enterprise,supplier:true,by_document:true,payment_days:14,address,legal_status:true})
+    const partner=vendor("market","Cedar Valley Produce","18 Cooper Lane, Portland")
+    const beans=vendor("coffee","Andes Green Coffee Co.","35 Dock Street, Portland")
+    const dairy=vendor("milk","Meadow Creek Dairy","450 Hill Road, Freeport")
+    const brewery=vendor("beer","Breakwater Brewing","75 Wharf Lane, Portland")
+    const service=vendor("crew","North Coast Equipment Care","42 Alder Avenue, Portland")
+    const customer=card("partner","studio","Alder Street Architects",{enterprise,currency,buyer:true,by_document:true,payment_days:7})
+    const hotel=card("partner","inn","Pearl Wharf Inn",{enterprise,currency,buyer:true,by_document:true,payment_days:14})
+    const owner=card("partner","claire","Claire Morgan",{enterprise,currency,founder_role:true})
+    card("transaction_template","daily","Settle fresh produce invoice",{...scope,operation:pre("expense_operation","pay_supplier"),
+        cash_item:payments,cash_location:bank_account,partner,amount:350,comment:"Weekly produce delivery"})
+    reg("payment_calendar","supply",{period:date(16),enterprise,partner,item:expense_item,recurring:true,
+        direction:pre("flow_direction","outflow"),amount:350})
+    const exam=card("staff_check","food","Food handler certificate",{validity:365})
+    const position=card("position","barista","Lead barista",{expense_item,rate:22,checks:[{inspection:exam}]})
+    const cook=card("position","chef","Sous chef",{expense_item,rate:29,checks:[{inspection:exam}]})
+    const helper=card("position","relief","Relief kitchen assistant",{expense_item,rate:18})
+    const shift_type=card("shift_type","early","Opening shift",{full_name:"Breakfast and lunch",hours:8,
+        start_time:"0001-01-01T06:00:00.000Z",end_time:"0001-01-01T14:00:00.000Z"})
+    card("work_schedule","early","Weekday opening team",{days:Array.from({length:5},()=>({shift_type}))})
+    const team=[{person,position,hourly_rate:22},{person:chef,position:cook,hourly_rate:29},{person:porter,position:helper,hourly_rate:18}]
+    for (const [i,member] of team.entries()) {
+        const employee=member.person, position=member.position
+        reg("staffing",String(i),{...staff,period:start,employee,position,shift_type})
+        reg("employee_card",String(i),{enterprise,employee,position,name:["Robin Ellis","Mateo Silva","Leah Hart"][i],external_code:"QY-10"+i})
     }
-    function card(type:string,n:number,description:string,fields:Fields={},code?:string|number) {
-        if (m["rest_"+type].auto_numbering$ && code===undefined) {
-            const owner=fields.owner
-            code=next(type,owner??"",owner ? prefixes.get(owner)??"" : "D")
-        }
-        const id=add(type,String(n),{description,code,...fields})
-        if (fields.prefix) prefixes.set(id,fields.prefix)
-        return id
+    const prep=card("preparation_type","stove","Stovetop & oven")
+    const espresso=card("preparation_type","coffee","Espresso machine")
+    reg("production_map","line",{...staff,warehouse,preparation_type:prep,output_method:pre("output_operation","standard")})
+    card("discount","club","Neighbourhood card",{size:10,category:pre("discount_type","percent"),
+        applicability:pre("discount_scope","receipt"),rounding:pre("rounding","step_001"),rounding_method:pre("rounding_method","standard")})
+    card("bonus_scale","quay","Quay regulars",{tiers:[{minimum:0,maximum:149.99,rate:2},{minimum:150,maximum:9999,rate:5}]})
+    const beer=card("alcohol_type","lager","Pale lager · 4.5% ABV",{license_kind:pre("license_type","beer"),product_code:"500"})
+    reg("alcohol_license","brewery",{period:start,end_date:"2027-11-30T00:00:00.000Z",supplier:brewery,license_type:pre("license_type","beer"),
+        issuer:"Municipal licensing office",license_series:"ME",license_number:"BR-260184"})
+    const content=card("report_content","sales","Daily sales by station · December 2")
+    rows[rows.length-1].files=["Station,Item,Quantity,Net sales (USD)\nKitchen,Syrniki with sour cream,7,45.50\nBar,Flat white,6,28.50\n"]
+    reg("mobile_report","sales",{content,kind:pre("report_type","sales_analysis"),recipient:"manager@quaykitchen.example",settings:"{}",drilldown:"Department"})
+    card("discount_content","club","Neighbourhood coffee club")
+    rows[rows.length-1].files=["Item,Discount (%)\nFlat white,10\nDouble espresso,10\n","Card,Valid through\nQY-4028,2027-12-31\n"]
+
+    const units:Record<string,string>={}
+    for (const [code,full_name,category] of [["kg","Kilogram","Weight"],["g","Gram","Weight"],["pc","Piece","Count"],["srv","Serving","Count"]])
+        units[code]=card("unit",code,code,{code,full_name,category})
+    const categories:Record<string,string>={}
+    for (const [key,name] of Object.entries({bar:"Coffee & chocolate",bakery:"Breakfast & pastry",hot:"Lunch specials",
+        larder:"Dry goods",chilled:"Dairy & eggs",produce:"Fresh produce",cellar:"Craft beer",packing:"Takeaway supplies",equipment:"Bar equipment"}))
+        categories[key]=card("sku_category",key,name,{alcohol:key==="cellar",item:expense_item})
+    type Item={sku:string,uom:string}
+    type Part=Item & {quantity:number,net_weight:number,processing_one:number,processing_two:number,yield_quantity:number,yield_weight:number}
+    const stock:Record<string,Item>={}
+    const exemption=pre("vat_rate","exempt")
+    function product(key:string,description:string,kind:string,type:string,group:string,symbol="kg",mode="none",fields:Fields={}) {
+        const sku=card("sku",key,description,{kind:pre("sku_kind",kind),sku_type:pre("sku_type",type),sku_category:categories[group],
+            series_mode:pre("series_mode",mode),uom:ref("uom",key),income_item,inventory_enabled:type!=="service",vat_rate:exemption,...fields})
+        const uom=card("uom",key,({kg:"Kilogram",pc:"Piece",srv:"Serving"} as Record<string,string>)[symbol],
+            {code:"Q0001",owner:sku,standard_unit:units[symbol],symbol,factor:1})
+        const saved={sku,uom}
+        stock[key]=saved
+        return saved
     }
-    const usd = card("currency",0,"Demo dollar",{full_name:"US dollar"},"USD")
-    const eur = card("currency",1,"Demo euro",{full_name:"Euro"},"EUR")
-    const bank = card("bank",0,"Fable Bank",{},93001)
-    const income = card("income_item",0,"Cafe sales")
-    const expense = card("expense_item",0,"Kitchen costs")
-    const cashItems = ["inflow","outflow"].map((side,i)=>card("cash_flow_item",i,i?"Purchases":"Sales",
-        {direction:pre("flow_direction",side),activity:pre("activity","operating")}))
-    const payments = ["cash_payment","card_payment"].map((method,i)=>card("payment_type",i,i?"Card":"Cash",
-        {payment_method:pre("settlement_method",method)}))
-    const contacts = (n:number) => [{category:pre("contact_type","email_address"),
-        representation:"team"+n+"@example.invalid",fields:[{name:"Team",value:"Kitchen "+n}]}]
-    const profile = (n:number,owner:string) => card("legal_profile",n,["Company officers","Operations team","Authorized suppliers"][n%3],
-        {owner,director:"Robin Sample",director_position:"Director",chief_accountant:"Morgan Example",cashier:"Sam Demo"})
-    for (let c=0;c<(large?250:1);c++) {
-        const day = Math.floor(c*365/250)
-        const date = (minute:number,offset=0) => new Date(Date.UTC(2025,0,day+1+offset,6,minute)).toISOString()
-        const site = c%5, group = c%25, family = c<60?c:1+(c-1)%59
-        const location = ["Harbor","Grove","Hill","River","Market"][site]
-        if (c<5) {
-            const organization = card("organization",site,"Fable Foods "+location,{contacts:contacts(site),prefix:"F"+site})
-            const division = card("organization_department",site,"Food service",{owner:organization})
-            const owner = card("enterprise",site,location+" Coffee",
-                {prefix:"C"+site,organizations:[{organization,division}]})
-            const department = card("department",site*2,"Kitchen",{owner})
-            card("department",site*2+1,"Coffee bar",{owner})
-            const keeper = card("person",site,["Alex Baker","Casey Reed","Dana Lewis","Elliot Moss","Jo Avery"][site])
-            const stores = ["Raw materials","Roasting and packing","Bakery","Cafe"].map((name,i)=>
-                card("warehouse",site*4+i,name,{owner,department:i===3?ref("department",String(site*2+1)):department,keeper}))
-            card("user",site,["Kim Stone","Ari Ford","Lee Hayes","Jules Hart","Rae Wells"][site],{contacts:contacts(10+site),default_enterprise:owner,
-                default_organization:organization,default_department:department,default_warehouse:stores[0]})
-            card("till",site,"Cafe till",{owner,organization,currency:usd,point_of_sale:true})
-            for (const i of [0,1]) {
-                card("external_system",site*2+i,location+(i?" Dispatch":" Checkout"),{enterprise:owner})
-                card("bank_account",site*2+i,i?"Payroll":"Operating account",{bank,owner:organization,currency:usd,
-                    account_number:"DEMO-"+site+"-"+i},94001+site*2+i)
-            }
-            profile(site*3,organization)
-            profile(site*3+1,owner)
+    const property=(key:string,name:string,value:unknown)=>reg("sku_value",key+"/"+name,{sku:stock[key].sku,property:pre("sku_property",name),value})
+    const quotes:Fields[]=[]
+    const supplies:Record<string,{item:Item,qty:number,price:number}[]>={market:[],milk:[]}
+    function ingredient(key:string,name:string,price:number,qty=5,group="larder",days=180,ready=false) {
+        const item=product(key,name,ready?"product":"ingredient",ready?"intermediate":"ingredient",group)
+        const sku=item.sku
+        // The quantity type keeps thousandths. Use grams for fractional doses and the bar,
+        // and the purchasing unit for pantry ingredients measured in whole grams.
+        const inGrams=group==="bar" || key==="oil" || key==="milk"
+        const uom=inGrams?card("uom",key+"-g","Gram",{owner:sku,code:"Q0002",standard_unit:units.g,symbol:"g",factor:0.001}):item.uom
+        if (!ready) {
+            property(key,"shelf_life",days)
+            quotes.push({partner_sku:sku,partner_unit:item.uom,gross_price:price,net_price:price})
+            supplies[group==="chilled"?"milk":"market"].push({item,qty,price})
         }
-        const at = (type:string,n=site) => ref(type,String(n))
-        const enterprise=at("enterprise"), organization=at("organization"), author=at("user"), till=at("till")
-        const department=at("department",site*2), bar=at("department",site*2+1), person=at("person")
-        const [raw,roast,bakery,cafe] = range(4).map(i=>at("warehouse",site*4+i))
-        const partner = (i:number) => at("partner",group*12+i)
-        if (c<25) {
-            for (const i of range(12)) {
-                const n=group*12+i
-                const supplier=i<6
-                const business=brands[group]+" "+["Farms","Mills","Orchards","Packaging","Dairy","Foods",
-                    "Bistro","Bakery","Hotel","Deli","Kitchen","Cafe"][i]
-                const catalog=card("partner_catalog",n,business+" prices")
-                card("partner",n,group===0&&(i===6||i===7)?(i===6?"Customer A":"Customer B"):business,
-                    {currency:usd,supplier,buyer:!supplier,enterprise,by_document:true,default_catalog:catalog})
-            }
-            if (c<5) profile(site*3+2,partner(0))
+        return (quantity:number,processing_two=0):Part=>{
+            const output=quantity*(1-processing_two/100)
+            if (!inGrams && !Number.isInteger(quantity)) throw Error("Gram unit required for "+key)
+            const units=inGrams?quantity:quantity/1000
+            return {sku,uom,quantity:units,net_weight:units,processing_one:0,processing_two,
+                yield_quantity:Number((inGrams?output:output/1000).toFixed(3)),yield_weight:Number((output/1000).toFixed(3))}
         }
-        for (const [i,currency] of [usd,eur].entries())
-            add("exchange_rate",c+"/"+i,{period:date(-360),currency,exchange_rate:i?(10800+c%300)/10000:1,multiplier:1},true)
-        const index = (i:number) => family*60+i
-        const sku = (i:number) => at("sku",index(i))
-        const unit = (i:number,alternate=false) => at("uom",index(i)*2+Number(alternate))
-        const item = (i:number,q:number,alternate=false) => ({sku:sku(i),uom:unit(i,alternate),quantity:q})
-        if (c<60) for (const i of names.keys()) {
-            const n=index(i), description=productName(family,i)
-            card("sku",n,description,{kind:pre("sku_kind",kind(i)),series_mode:pre("series_mode",mode(i)),
-                sku_type:pre("sku_type",i===9?"bundle":kind(i)==="material"?"supplies":products.includes(i)?"intermediate":"ingredient"),
-                inventory_enabled:true,uom:unit(i),income_item:income,vat_rate:pre("vat_rate","exempt")})
-            for (const a of [0,1]) {
-                const symbol=weight(i)?a?"g":"kg":a?"pack":"pc"
-                card("uom",n*2+a,weight(i)?a?"Gram":"Kilogram":a?"Pack":"Piece",{owner:sku(i),symbol,factor:a?weight(i)?0.001:6:1})
-            }
-            add("barcode",String(n),{sku:sku(i),barcode:"DEMO-"+pad(n)},true)
-            function property(name:string,value:unknown) {
-                add("sku_value",n+"/"+name,{sku:sku(i),property:pre("sku_property",name),value},true)
-            }
-            if (kind(i)==="ingredient") property("shelf_life",30+n%90)
-            if (kind(i)==="product") {
-                property("origin",["Colombia","Brazil","Ethiopia","Peru","Kenya"][family%5])
-                property("organic",n%2===0)
-            }
-        }
-        const trade = (p:number,i:number) => card("partner_sku",c*12+p,productName(family,i),
-            {owner:at("partner_catalog",group*12+p),sku:sku(i),base_unit:unit(i)})
-        const imported = trade(0,0), other = trade(2,5)
-        const customers = [6,7,8+Math.floor(c/25)%4]
-        const buyers = customers.map(p=>trade(p,p>=8?13:2))
-        let step=0
-        function doc(type:string,k:string,fields:Fields) {
-            const id=c+"/"+k
-            const time=++step*10
-            const common={code:next(type,date(time).slice(0,4),"D"),date:date(time),posted:false,author}
-            const data:Fields={...common,...(type==="supplier_prices"||type==="recipe"?{}:
-                type==="menu"?{enterprise}:{enterprise,organization}),...fields}
-            add(type,id,data)
-            return data
-        }
-        const docRef=(type:string,k:string)=>ref(type,c+"/"+k)
-        const line=(k:string)=>uuid("line/"+c+"/"+k)
-        const section=(k:string)=>pre("stock_section",k)
-        const alloc = (key:string,i:number,series:string,q:number,warehouse:string,source?:Fields,alternate=false) =>
-            ({line_key:line(key),series,quantity:q,uom:unit(i,alternate),warehouse,...source})
-        const from = (type:string,k:string,key:string,series:string,part="goods") =>
-            ({source_document:docRef(type,k),source_section:section(part),source_line:line(key),source_series:series})
-        const seriesCount = new Map<number,number>()
-        function lot(i:number,label:string) {
-            const j=(seriesCount.get(i)??0)+1
-            seriesCount.set(i,j)
-            return add("series",c+"/"+label,{description:/^[LS]\d+$/.test(label)?(label[0]==="L"?"Primary delivery":"Second delivery"):label,owner:sku(i),code:10*c+j,
-                produced_at:date(step*10+10),expires_at:date(0,14+j),supplier_number:products.includes(i)?"":"LOT-"+pad(c)+"-"+j})
-        }
-        const bagPrice=1200+(c%13)*25, breakfastPrice=800+(c%7)*20
-        const roastYield=8500-(c%4)*100
-        // Keep the roast cost per kg exact as the yield varies.
-        const perKg=[1000+c%11*100,1200+c%11*100]
-        const beanPrices=perKg.map(p=>p*roastYield/10000)
-        // Recipe parts are [item, quantity, optional alternate unit flag].
-        const recipes = [
-            [1,roastYield/1000,[[0,10]]], [2,1,[[1,250,1],[3,1],[4,1]]],
-            [7,20,[[5,20],[6,1]]], [8,120,[[7,20]]], [9,1,[[1,20,1],[8,1],[10,1]]],
-            [12,10,[[11,10]]]
-        ] as const
-        for (const [j,[i,q,parts]] of recipes.entries()) doc("recipe","recipe"+j,{
-            ...withoutQuantity(item(i,q)),input_norm:q,print_enterprise:enterprise,print_organization:organization,
-            print_warehouse:raw,department,estimator:person,method:"Prepare "+names[i],
-            ingredients:parts.map(p=>item(p[0],p[1],p.length===3))})
-        for (const j of [0,1]) {
-            doc("supplier_prices","price"+j,{partner:partner(j),partner_input:!j,
-                goods:[{partner_sku:j?sku(0):imported,partner_unit:unit(0),gross_price:beanPrices[j]/100,net_price:beanPrices[j]/100}]})
-            doc("menu","menu"+j,{till,partner:partner(9+j),department:j?bar:department,list:[{sku:sku(j?9:2),
-                price:(j?breakfastPrice:bagPrice)/100,departments:[department,bar].map((d,n)=>
-                    ({department:d,price:((j?breakfastPrice:bagPrice)+n*50)/100}))}]})
-        }
-        const money=(cents:number,total:number)=>({net_price:cents/100,gross_price:cents/100,net_total:total/100,gross_total:total/100})
-        const deliveries:Fields[][]=[
-            [{i:0,q:10,price:beanPrices[0],label:"G1",alias:imported}],
-            [{i:0,q:10,price:beanPrices[1],label:"G2"}],
-            [{i:5,q:25,price:1195,label:"F",alias:other}],
-            [{i:3,q:44,price:35},{i:4,q:44,price:15}],
-            [{i:6,q:1,price:100},
-                {i:10,q:100,price:80,label:"M"},{i:11,q:4,price:600,label:"C1"},{i:11,q:6,price:600,label:"C2"},
-                {i:13,q:10,price:498,alt:true},{i:14,q:40,price:20},{i:15,q:40,price:10},
-                {i:17,q:10,price:50},{i:18,q:5000.001,price:0,label:"H",alt:true}],
-            []
-        ]
-        for (const i of range(60).slice(19)) deliveries[4+i%2].push({i,q:10+c%9,price:50+i+c%19,label:"L"+i})
-        for (const i of range(6).map(n=>21+n)) deliveries[5-i%2].push({i,q:5,price:65+i+c%19,label:"S"+i})
-        const lots:Record<string,string>={}
-        for (const [j,entries] of deliveries.entries()) {
-            const allocations:Fields[]=[]
-            let total=0
-            const goods=entries.map(({i,q,price,label,alias,alt})=>{
-                const key="buy"+j+"/"+(label??i)
-                if (mode(i)!=="none") {
-                    lots[label]=lot(i,label)
-                    allocations.push({...alloc(key,i,lots[label],q,raw,undefined,alt),section:section("goods")})
-                }
-                const amount=price*q
-                total+=amount
-                return {stock_sku:sku(i),uom:unit(i,alt),quantity:q,book_quantity:q,partner_sku:alias??sku(i),
-                    ...money(price,amount),book_cost:amount/100,line_key:line(key)}
-            })
-            doc("receipt","buy"+j,{partner:partner(j),warehouse:j===3?roast:raw,currency:usd,partner_input:!!entries[0].alias,
-                source_number:"SOURCE-"+pad(c)+j,incoming_number:"IN-"+pad(c)+j,
-                ...(j<2?{external_system:at("external_system",site*2+j),external_code:"E"+pad(c)}:{}),
-                goods,total:total/100,allocations})
-        }
-        const bought=(j:number,label:string)=>from("receipt","buy"+j,"buy"+j+"/"+label,lots[label])
-        const made=(k:string)=>from("preparation",k,k,lots[k],"outputs")
-        type Part = [number,number,number,string?,Fields?,boolean?]
-        function produce(k:string,i:number,q:number,recipe:number,source:string,dest:string,parts:Part[],pooled:boolean) {
-            const outputs=lot(i,k)
-            lots[k]=outputs
-            const allocations:Fields[]=[{...alloc(k,i,outputs,q,dest),section:section("outputs")}]
-            const conversions:Fields[]=[]
-            let total=0
-            const inputs=parts.map(([n,qty,cost,label,origin,alt])=>{
-                total+=cost
-                const key=k+"/use/"+(label??n)
-                const part=item(n,qty,alt)
-                if (label) allocations.push({...alloc(key,n,lots[label],qty,source,origin,alt),section:section("inputs")})
-                conversions.push({input_line:line(key),input_series:label?lots[label]:undefined,output_line:line(k),
-                    output_series:outputs,input_quantity:qty,input_uom:part.uom})
-                return {part,line_key:line(key),cost:cost/100}
-            })
-            doc("preparation",k,{source_warehouse:source,destination_warehouse:dest,pooled,specify_cost:true,
-                total:total/100,inputs:pooled?inputs:[],outputs:[{...item(i,q),cost:total/100,line_key:line(k),
-                    recipe:docRef("recipe","recipe"+recipe),inputs:pooled?[]:inputs}],allocations,conversions})
-        }
-        for (const j of [0,1]) produce("R"+(j+1),1,roastYield/1000,0,raw,roast,
-            [[0,10,beanPrices[j]*10,"G"+(j+1),bought(j,"G"+(j+1))]],!!j)
-        for (const j of [0,1]) {
-            const n=j?20:24, label="R"+(j+1)
-            produce("P"+(j+1),2,n,1,roast,roast,[[1,n*250,perKg[j]*n/4,label,made(label),true],
-                [3,n,n*35],[4,n,n*15]],!!j)
-        }
-        produce("Dough",7,20,2,raw,bakery,[[5,20,23900,"F",bought(2,"F")],[6,1,100]],false)
-        produce("Bread",8,120,3,bakery,bakery,[[7,20,24000,"Dough",made("Dough")]],true)
-        produce("Blend",12,10,5,raw,roast,[[11,4,2400,"C1",bought(4,"C1")],[11,6,3600,"C2",bought(4,"C2")]],false)
-        const moves:Part[]=[[8,100,20000,"Bread",made("Bread")],[1,2,perKg[0]*2,"R1",made("R1")],[10,100,8000,"M",bought(4,"M")]]
-        for (const [j,[i,q,cost,label,origin]] of moves.entries()) {
-            const k="move"+j
-            const goods=[{...item(i,q),cost:cost/100,line_key:line(k)}]
-            if (j===2) goods.push({...item(17,4),cost:2,line_key:line("cream")})
-            doc("transfer",k,{source_warehouse:[bakery,roast,raw][j],destination_warehouse:cafe,goods,specify_cost:true,
-                allocations:[{...alloc(k,i,lots[label!],q,[bakery,roast,raw][j],origin),section:section("goods")}]})
-        }
-        const packCosts=perKg.map(p=>p/4+50)
-        for (const j of [0,1,2]) {
-            const k="sale"+j, extra=j===2
-            const q=extra?2:10, price=extra?200:bagPrice
-            const cost=extra?166:j?packCosts[0]*6+packCosts[1]*4:packCosts[0]*10
-            const total=q*price+(extra?50:0)
-            const child={stock_sku:sku(14),quantity:1,uom:unit(14),...money(50,50),cost:0.2,line_key:line("lemon")}
-            doc("sale",k,{warehouse:extra?raw:roast,currency:usd,partner:partner(customers[j]),department,
-                operation:pre("sale_operation","customer_sale"),seller:person,total:total/100,payable:total/100,specify_cost:true,
-                goods:[{stock_sku:sku(extra?13:2),partner_sku:buyers[j],uom:unit(extra?13:2),quantity:q,...money(price,q*price),
-                    cost:cost/100,line_key:line(k),_r:extra?[child]:[]}],
-                allocations:extra?[]:(j?["P1","P2"]:["P1"]).map(label=>({
-                    ...alloc(k,2,lots[label],!j?10:label==="P1"?6:4,roast,made(label)),section:section("goods")}))})
-        }
-        doc("customer_return","back",{sale:docRef("sale","sale1"),warehouse:roast,currency:usd,partner:partner(7),
-            write_off:false,total:bagPrice*2/100,goods:[{stock_sku:sku(2),partner_sku:buyers[1],quantity:2,uom:unit(2),
-                line_key:line("back"),...money(bagPrice,bagPrice*2)}],
-            allocations:[{...alloc("back",2,lots.P2,2,roast,from("sale","sale1","sale1",lots.P2)),section:section("goods")}]})
-        doc("supplier_return","flour",{partner:partner(2),currency:usd,partner_input:true,warehouse:raw,total:11.95,
-            goods:[{partner_sku:other,stock_sku:sku(5),receipt:docRef("receipt","buy2"),line_key:line("flour"),
-                uom:unit(5),quantity:1,book_quantity:1,...money(1195,1195),cost:11.95}],
-            allocations:[{...alloc("flour",5,lots.F,1,raw,bought(2,"F")),section:section("goods")}]})
-        const paid=(i:number,cents:number)=>({payment_type:payments[i],amount:cents/100})
-        const saleLine=(k:string,i:number,q:number,price:number,parent?:string,alternate=false)=>({
-            ...item(i,q,alternate),department:bar,line_key:line(k),gross_price:price/100,gross_total:q*price/100,
-            component_of:parent?line(parent):undefined})
-        const shift={warehouse:cafe,till,responsible:person,head_cashier:person,income_item:income}
-        const checks=[40,60].map((q,j)=>{
-            const k="check"+j, cost=q*breakfastPrice
-            return {operation_number:"C"+pad(c)+j,operation_start:date(step*10+2+j),operation_end:date(step*10+6+j),
-                cashier:person,line_key:line("operation"+j),department:bar,
-                lines:[saleLine(k,9,q,breakfastPrice),saleLine(k+"coffee",1,q*20,0,k,true),
-                    saleLine(k+"bread",8,q,0,k),saleLine(k+"milk",10,q,0,k)],
-                payment_types:j?[paid(1,cost)]:[paid(0,cost/2),paid(1,cost/2)]}
-        })
-        doc("shift","morning",{...shift,operations:checks,revenue:breakfastPrice,total:breakfastPrice,payable:breakfastPrice,
-            cash_received:breakfastPrice/5,cash_total:breakfastPrice/5,card_received:4*breakfastPrice/5,card_total:4*breakfastPrice/5})
-        doc("shift","evening",{...shift,customer:partner(11),lines:[{...saleLine("cup",16,4,300),_r:[saleLine("extra",17,1,50)]}],
-            payment_types:[paid(0,1250)],total:12.5,revenue:12.5,payable:12.5,cash_received:12.5,cash_total:12.5})
-        const outputs:Fields[]=[],inputs:Fields[]=[],allocations:Fields[]=[],conversions:Fields[]=[]
-        const total=perKg[0]*2+28000
-        for (const [j,[i,q,cost,label]] of moves.entries()) {
-            const key="breakfast/"+i, qty=j===1?2000:q, part=item(i,qty,j===1)
-            inputs.push({line_key:line(key),part,warehouse:cafe,cost:cost/100})
-            allocations.push({...alloc(key,i,lots[label!],qty,cafe,from("transfer","move"+j,"move"+j,lots[label!]),j===1),
-                section:section("inputs")})
-            for (const n of [40,60]) conversions.push({input_line:line(key),input_series:lots[label!],output_line:line("out"+n),
-                input_quantity:qty*n/100,input_uom:part.uom})
-        }
-        for (const [j,n] of [40,60].entries()) outputs.push({...item(9,n),line_key:line("out"+n),sale_line:line("check"+j),
-            cost:total*n/10000,recipe:docRef("recipe","recipe4")})
-        doc("output","breakfast",{shift:docRef("shift","morning"),warehouse:cafe,department:bar,pooled:true,total:total/100,
-            specify_cost:true,outputs,inputs,allocations,conversions})
-        doc("output","cup",{shift:docRef("shift","evening"),warehouse:cafe,department:bar,pooled:false,total:1.5,
-            specify_cost:true,outputs:[{...item(16,4),sale_line:line("cup"),line_key:line("outCup"),cost:1.5,
-                inputs:[{part:item(17,3),warehouse:cafe,cost:1.5,line_key:line("useCream")}]}],
-            conversions:[{input_line:line("useCream"),output_line:line("outCup"),input_quantity:3,input_uom:unit(17)}]})
-        doc("write_off","loss",{warehouse:bakery,expense_item:expense,specify_cost:true,total:10,
-            goods:[{...item(8,5),line_key:line("loss"),cost:10}],
-            allocations:[{...alloc("loss",8,lots.Bread,5,bakery,made("Bread")),section:section("goods")}]})
-        const counted=(key:string,book:number,actual:number)=>({...withoutQuantity(item(18,0)),line_key:line(key),
-            book_quantity:book,actual_quantity:actual})
-        const counts=[counted("left",2,2),counted("right",3.000001,3)]
-        const summary=counted("sum",5.000001,5)
-        doc("inventory","count",{warehouse:raw,loss_item:expense,stock:counts.map((row,i)=>({
-            ...item(19+i,10+c%9),line_key:line("tray"+i),book_quantity:10+c%9,actual_quantity:10+c%9,_r:[row]})),
-            components:[summary],allocations:[...counts,summary].map(({line_key,book_quantity,actual_quantity},i)=>({
-                line_key,book_quantity,actual_quantity,uom:unit(18),series:lots.H,warehouse:raw,
-                section:section(i===2?"components":"stock"),...bought(4,"H")}))})
-        for (const j of [0,1,2]) {
-            const out=j===2, amount=out?beanPrices[0]*10:bagPrice*(j?8:10)
-            const basis=out?docRef("receipt","buy0"):docRef("sale","sale"+j)
-            doc(out?"cash_out":"cash_in","cash"+j,{basis,currency:usd,cash_location:till,cash:true,exchange_rate:1,
-                operation:out?pre("expense_operation","pay_supplier"):pre("income_operation","customer_receipt"),
-                partner:partner(out?0:j+6),cash_item:cashItems[Number(out)],total:amount/100,
-                payment_details:[{settlement_document:basis,item:out?expense:income,exchange_rate:1,multiplier:1,payment_amount:amount/100}]})
-        }
-        yield* rows
-        rows.length=0
     }
+    const curd=ingredient("curd","Farmer cheese 9%",6.8,9,"chilled",7),flour=ingredient("flour","All-purpose flour",1.15)
+    const egg=ingredient("egg","Liquid whole egg",4.1,12,"chilled",10),sugar=ingredient("sugar","Granulated sugar",1.25)
+    const oil=ingredient("oil","Sunflower oil",2.85),sour=ingredient("sour","Sour cream 20%",4.6,5,"chilled",14)
+    const water=ingredient("water","Filtered drinking water",0.03,30),cocoa=ingredient("cocoa","Cocoa powder 22%",14.5,2,"bar")
+    const peas=ingredient("peas","Green peas, drained",3.2,4,"produce",5)
+    const milk=ingredient("milk","Whole milk 3.5%",1.2,60,"chilled",7),rice=ingredient("rice","Arborio rice",3.95,10)
+    const yeast=ingredient("yeast","Baker’s yeast",8.9,1),butter=ingredient("butter","Unsalted butter 82%",9.5,5,"chilled",45)
+    const jam=ingredient("jam","Apricot preserve",5.2),pumpkin=ingredient("squash","Butternut squash, peeled",2.85,12,"produce",4)
+    const garlic=ingredient("garlic","Garlic cloves",6.2,1,"produce",14),onion=ingredient("onion","Yellow onion",1.45,6,"produce",21)
+    const cream=ingredient("cream","Heavy cream 35%",5.6,5,"chilled",14),parmesan=ingredient("cheese","Parmesan, aged 18 months",22,3,"chilled",60)
+    const mushroom=ingredient("cap","Cremini mushrooms",6.5,8,"produce",5),lemon=ingredient("lemon","Fresh lemon juice",5,2,"produce",4)
+    const chicken=ingredient("chicken","Chicken breast, boneless",9.6,12,"produce",3),parsley=ingredient("parsley","Flat-leaf parsley",12,1,"produce",4)
+    const salt=ingredient("salt","Fine sea salt",1.25,1),syrup=ingredient("syrup","Vanilla syrup",8.2,2,"bar")
+    const coffee=ingredient("roast","Huila • medium espresso roast",14,0,"bar",0,true)
+    property("roast","origin","Huila, Colombia")
+    property("roast","organic",true)
+    const green=product("green","Colombia Huila · washed arabica","ingredient","ingredient","bar","kg","quantity_cost")
+    property("green","shelf_life",365)
+    const lager=product("lager","Breakwater pale lager · 330 ml","good","ingredient","cellar","pc","quantity",{alcohol_type:beer,unit_volume:0.33})
+    const cup=product("cup","Kraft cup · 8 oz","material","supplies","packing","pc")
+    const lid=product("lid","Compostable lid · 80 mm","material","supplies","packing","pc")
+    const kit=product("kit","Travel cup with lid","product","bundle","packing","pc")
+    product("tamper","Calibrated tamper · 58 mm","material","tools","equipment","pc")
+    product("catering","Off-site coffee service","good","service","bar","srv")
+    const catalog=card("partner_catalog","andes","Andes · winter green coffee list")
+    card("partner_sku","huila","Huila Excelso EP, crop 2026",{owner:catalog,sku:green.sku,base_unit:green.uom})
+    for (const [i,item] of [green,lager,cup,lid,stock.milk,stock.roast].entries()) {
+        const base="21000428"+String(i+1).padStart(4,"0")
+        const check=(10-[...base].reduce((s,n,j)=>s+Number(n)*(j%2?3:1),0)%10)%10
+        reg("barcode",String(i),{sku:item.sku,barcode:base+check})
+    }
+    function doc(type:string,key:string,day:number,time:string,fields:Fields,posted=true) {
+        return add(type,key,{date:date(day,time),posted,author,...fields})
+    }
+    const menu:Fields[]=[]
+    const specials=new Set(["101","108","112","107","109","111","106","104","113"])
+    const cards:Record<string,{item:Item,recipe:string,ingredients:Part[],price:number}>={}
+    function dish(key:string,name:string,grams:number,price:number,ingredients:Part[],basis:string,method:string,station=department) {
+        const item=product(key,name,"product","dishes",station===bar?"bar":Number(key)<107?"bakery":"hot","srv","none",
+            {unit_weight:grams/1000,preparation_type:station===bar?espresso:prep})
+        const recipe=doc("recipe",key,1,"05:15",{...item,input_norm:1,input_weight:grams/1000,print_enterprise:enterprise,
+            print_organization:organization,department:station,print_warehouse:warehouse,estimator:chef,ingredients,method,
+            comment:basis+" · "+grams+" g"},specials.has(key))
+        cards[key]={item,recipe,ingredients,price}
+        if (specials.has(key)) menu.push({sku:item.sku,price,departments:[{department:station,price}]})
+    }
+    const roastCard=doc("recipe","roast",1,"05:00",{...stock.roast,input_norm:8.5,input_weight:8.5,print_enterprise:enterprise,
+        print_organization:organization,department:bar,print_warehouse:warehouse,estimator:person,
+        ingredients:[{...green,quantity:10,net_weight:10,processing_two:15,yield_quantity:8.5,yield_weight:8.5}],
+        method:"Roast in small batches to a medium profile. Cool rapidly and rest before grinding.",comment:"Huila · 15% roasting loss"})
+    // OP-1 for syrniki: https://itogovo.ru/kalkulyatsionnaya-karta (per 100 portions).
+    // Other card numbers refer to the published Armavir collection:
+    // https://madou50armavir.ru/wp-content/uploads/2023/05/Технологические-карты.pdf
+    // We use the stated portion yields. Ingredient-level evaporation, retention and USD prices
+    // are demo assumptions. The original cards specify only the finished mass.
+    dish("101","Syrniki with sour cream",200,6.5,
+        [curd(140,30),flour(20),egg(10),sugar(15),oil(9.2,23.91),sour(50)],
+        "OP-1 · 150 g cakes + 50 g sour cream",
+        "Mix cheese, egg, sugar and most of the flour. Shape two cakes, dust with the rest and pan-fry until cooked through. Serve the sour cream separately. Allow 50 g per shelled egg and 0.92 g per ml of oil.")
+    dish("102","Oven pancakes with apricot jam",120,4.5,
+        [milk(50,40),flour(60),oil(8,50),sugar(10),yeast(2),jam(14)],
+        "Armavir 432 × 2 · 106 g pancakes + 14 g jam",
+        "Dissolve yeast and sugar in warm milk. Stir in flour and leave the batter to rise. Portion onto an oiled tray, bake until golden and serve with apricot jam.")
+    dish("103","Creamy rice porridge",180,3.5,[rice(20),milk(130),water(25,16),sugar(6),butter(3)],
+        "Armavir 178/2","Start the rice in water. Stir in hot milk and simmer gently until tender. Sweeten and finish with butter.")
+    dish("104","Baked butter omelet",170,4.75,[egg(120,5),milk(60,10),butter(4,50)],
+        "Armavir 229 × 2 · net egg and milk weights",
+        "Blend liquid egg and milk without whipping. Butter the dish and bake until set throughout. Cut into portions while warm.")
+    dish("105","Green pea omelet",170,5.25,[egg(120,10),milk(30,20),peas(36),butter(4,50)],
+        "Armavir 233 × 2","Drain the peas and warm in butter. Spread in a shallow dish, cover with the egg and milk mixture and bake until set.")
+    dish("106","Hot cocoa with milk",180,2.75,[cocoa(1.8),sugar(9),milk(140),water(40,27)],
+        "Armavir 416","Mix cocoa and sugar to break up lumps. Whisk in hot water, then add hot milk. Bring to a simmer and serve in a warmed cup.",bar)
+
+    dish("107","Roasted squash soup with cream",320,8.5,
+        [pumpkin(210,20),onion(30,20),garlic(3),cream(30),water(100,15),butter(8),salt(2)],
+        "Lunch • soup bowl","Roast the squash until caramelized. Soften onion and garlic in butter. Add water, simmer with the squash, blend smooth and finish with cream.")
+    dish("108","Wild mushroom risotto",340,16,
+        [rice(80),mushroom(100,32),onion(25,20),water(180,30),butter(15),parmesan(22),garlic(3),parsley(4),salt(2)],
+        "Lunch • made to order","Sauté the mushrooms separately. Toast the rice with onion and garlic, adding hot water a ladle at a time. Fold in the mushrooms, butter and Parmesan. Garnish with parsley.")
+    dish("109","Lemon chicken with squash purée",385,18.5,
+        [chicken(200,25),pumpkin(185,20),cream(30),butter(12),lemon(22,25),garlic(4),oil(10,25),parsley(5),salt(2),onion(12,16.67)],
+        "Lunch • roast chicken","Roast the squash and onion and purée with cream. Sear the chicken, finish it in the oven and rest. Reduce lemon and garlic in the pan and whisk in butter. Spoon the sauce over the sliced chicken.")
+    dish("110","Parmesan and herb omelet",195,7.5,[egg(135,10),cream(40),parmesan(20),parsley(5),butter(8,6.25),salt(1)],
+        "Breakfast • folded omelet","Whisk eggs with cream. Fold over shaved Parmesan and finish with chopped herbs.")
+    dish("111","Double espresso",36,3.25,[coffee(18,100),water(54,33.33)],
+        "Espresso • 1:2","Grind to order. Extract a 36 g double shot from an 18 g dose in about 28 seconds.",bar)
+    dish("112","Flat white",180,4.75,[coffee(18,100),water(54,33.33),milk(150,4)],
+        "Espresso • 6 oz","Pull a double espresso. Steam the milk to a glossy texture and pour a thin layer of microfoam.",bar)
+    dish("113","Vanilla latte",280,5.5,[coffee(18,100),water(54,33.33),milk(240,5),syrup(16)],
+        "Espresso • 10 oz","Stir vanilla syrup into the espresso and top with steamed milk.",bar)
+    dish("114","Dark chocolate mocha",250,5.75,[coffee(18,100),water(54,33.33),milk(200,5),cocoa(12),sugar(12)],
+        "Espresso • 9 oz","Mix cocoa and sugar with the espresso until smooth, then pour in textured milk.",bar)
+    property("111","origin","Huila, Colombia")
+    property("112","organic",false)
+    card("attachment","coffee","Espresso dial-in sheet · Huila",{owner:stock.roast.sku,file_name:"huila-espresso.txt",
+        created_by:author,updated_by:author,created_at:date(1,"05:20"),updated_at:date(1,"05:20")})
+    rows[rows.length-1].files=["Huila espresso · 18 g in, 36 g out, 27–30 s. Adjust the grind before opening and after every hopper refill.\n"]
+    doc("supplier_prices","winter",1,"05:30",{partner,goods:quotes.filter(x=>supplies.market.some(s=>s.item.sku===x.partner_sku))})
+    doc("supplier_prices","milk",1,"05:35",{partner:dairy,goods:quotes.filter(x=>supplies.milk.some(s=>s.item.sku===x.partner_sku))})
+    doc("menu","winter",1,"05:45",{...staff,till,partner:customer,list:menu,comment:"Winter brunch and lunch"})
+    const month={enterprise,interval:pre("planning_interval","month"),plan_start:start}
+    doc("cash_plan","dec",1,"05:50",{...month,total:42500,income:[{amount:42500,cash_flow_item:cash_item}]})
+    doc("profit_plan","dec",1,"05:55",{...month,department,total:39000,income:[{amount:39000,income_item}]})
+    doc("hiring","team",1,"06:00",{...staff,hire_date:start,employees:team})
+    doc("inspection","food",1,"06:05",{enterprise,employees:team.map(m=>({employee:m.person,inspection:exam,inspection_date:start,
+        expiration:"2027-12-01T00:00:00.000Z"}))})
+    doc("opening","float",1,"06:10",{...scope,operation:pre("opening_operation","cash_balances"),total:600,
+        cash_balances:[{cash_location:till,currency,amount:600,currency_amount:600}]})
+    const line=(key:string)=>uuid("quay/line/"+key)
+    function goods(item:Item,quantity:number,price:number,key:string) {
+        const amount=cents(quantity*price)
+        return {stock_sku:item.sku,uom:item.uom,quantity,net_price:price,gross_price:price,
+            net_total:amount,gross_total:amount,line_key:line(key)}
+    }
+    const eventItem=(item:Item,quantity:number,price:number)=>{
+        const total=cents(quantity*price)
+        return {stock_sku:item.sku,uom:item.uom,quantity,factor:1,net_price:price,gross_price:price,net_total:total,gross_total:total}
+    }
+    function receipt(key:string,day:number,time:string,supplier:string,entries:{item:Item,qty:number,price:number,lot?:string}[]) {
+        const lines=entries.map(({item,qty,price},i)=>({...goods(item,qty,price,key+"/"+i),book_quantity:qty,book_cost:cents(qty*price)}))
+        const total=cents(lines.reduce((s,l)=>s+l.gross_total,0))
+        const allocations=entries.flatMap(({item,qty,lot},i)=>lot?[{warehouse,line_key:lines[i].line_key,series:lot,
+            section:pre("stock_section","goods"),quantity:qty,uom:item.uom}]:[])
+        const basis=doc("receipt",key,day,time,{...store,partner:supplier,currency,incoming_number:key,source_number:key,goods:lines,total,allocations})
+        return {basis,total,lines}
+    }
+    const lot=(key:string,code:number,owner:string,name:string,supplier_number:string,expires_at:string)=>
+        card("series",key,name,{owner,code,produced_at:"2026-11-24T00:00:00.000Z",expires_at,supplier_number})
+    const first=lot("huila1",1,green.sku,"Huila · San Agustín · Nov 2026","HSA-1124","2027-11-24T00:00:00.000Z")
+    const second=lot("huila2",2,green.sku,"Huila · Pitalito · Nov 2026","HPT-1124","2027-11-24T00:00:00.000Z")
+    const batch=lot("lager",3,lager.sku,"Pale lager · bottled Nov 24","BW-2411","2027-05-24T00:00:00.000Z")
+    const delivery=receipt("AC-6012",1,"06:20",beans,[{item:green,qty:10,price:10.2,lot:first},{item:green,qty:10,price:11.9,lot:second}])
+    receipt("BW-3821",1,"06:30",brewery,[{item:lager,qty:48,price:1.7,lot:batch}])
+    receipt("MC-8820",1,"06:40",dairy,supplies.milk)
+    const fresh=supplies.market.filter(x=>[stock.cap,stock.chicken,stock.parsley,stock.squash].includes(x.item))
+    const dry=supplies.market.filter(x=>!fresh.includes(x))
+    const market=receipt("CV-8101",1,"06:45",partner,[...dry,{item:cup,qty:400,price:0.12},{item:lid,qty:400,price:0.05},{item:kit,qty:50,price:0.17}])
+    doc("supplier_return","oil",1,"06:55",{...store,partner,currency,total:2.85,comment:"Leaking bottle returned to driver",
+        goods:[{...goods(stock.oil,1,2.85,"oil-return"),book_quantity:1,receipt:market.basis,cost:2.85}]})
+    doc("preparation","roast",1,"07:00",{...scope,source_warehouse:warehouse,destination_warehouse:warehouse,specify_cost:true,total:102,
+        outputs:[{...stock.roast,quantity:8.5,cost:102,recipe:roastCard,line_key:line("coffee"),
+            inputs:[{part:{...green,quantity:10},line_key:line("raw"),cost:102}]}],
+        allocations:[{warehouse,line_key:line("raw"),quantity:10,uom:green.uom,series:first,section:pre("stock_section","inputs"),
+            source_document:delivery.basis,source_section:pre("stock_section","goods"),source_line:delivery.lines[0].line_key,source_series:first}]})
+    doc("disassembly","kits",1,"07:15",{...scope,source_warehouse:warehouse,destination_warehouse:warehouse,
+        inputs:[{...kit,line_key:line("kit"),quantity:10,outputs:[{part:{...cup,quantity:10},cost_percent:70,line_key:line("cup")},
+            {part:{...lid,quantity:10},cost_percent:30,line_key:line("lid")}]}],comment:"Separate spare cups and lids for counter service"})
+    doc("transfer","cups",1,"07:30",{...scope,source_warehouse:warehouse,destination_warehouse:other,receipt:market.basis,
+        goods:[{...cup,quantity:200,cost:24,line_key:line("cups")},{...lid,quantity:200,cost:10,line_key:line("lids")}],specify_cost:true})
+    const pay=(key:string,day:number,time:string,incoming:boolean,basis:string,partner:string,total:number)=>
+        doc(incoming?"cash_in":"cash_out",key,day,time,{...scope,basis,currency,cash_location:till,cash:true,exchange_rate:1,
+            operation:incoming?pre("income_operation","customer_receipt"):pre("expense_operation","pay_supplier"),
+            partner,cash_item:incoming?cash_item:payments,total,payment_details:[{settlement_document:basis,exchange_rate:1,multiplier:1,payment_amount:total}]})
+    pay("coffee",1,"08:00",false,delivery.basis,beans,delivery.total)
+
+    const parts=(key:string,n:number,ingredients:Part[])=>ingredients.map((p,j)=>({
+        line_key:line(key+"/"+j),part:{sku:p.sku,uom:p.uom,quantity:p.quantity*n}}))
+    // Each day has a wholesale order, a counter shift and a kitchen issue based on that shift.
+    for (let i=0;i<2;i++) {
+        const day=i+2
+        if (i===0) receipt("CV-8112",day,"06:10",partner,fresh)
+        const dish=cards[i?"108":"101"]
+        const qty=i?7:8
+        doc("preparation","lunch"+day,day,"07:10",{...scope,source_warehouse:warehouse,destination_warehouse:warehouse,
+            outputs:[{...dish.item,quantity:qty+1,line_key:line("lunch"+day),recipe:dish.recipe,
+                inputs:parts("kitchen"+day,qty+1,dish.ingredients)}]})
+        const buyer=i?customer:hotel
+        const total=cents(qty*dish.price)
+        const sale=doc("sale","catering"+day,day,"10:30",{...store,department,currency,partner:buyer,seller:person,income_item,
+            operation:pre("sale_operation","customer_sale"),total,payable:total,goods:[goods(dish.item,qty,dish.price,"order"+day)]})
+        if (!i) doc("customer_return","short",day,"10:45",{...store,department,currency,partner:buyer,sale,total:dish.price,
+            goods:[goods(dish.item,1,dish.price,"cancel")],comment:"One unopened breakfast box returned by the inn"})
+        pay("order"+day,day,"11:00",true,sale,buyer,cents(total-(i?0:dish.price)))
+        const drink=cards[i?"106":"112"]
+        const count=6+i, amount=cents(count*drink.price)
+        const orders=Array.from({length:count},(_,j)=>({
+            operation_number:"R"+day+"-"+(100+j),operation_start:date(day,"11:"+String(j*3).padStart(2,"0")),
+            operation_end:date(day,"11:"+String(j*3+2).padStart(2,"0")),cashier:person,department:bar,
+            lines:[{...drink.item,quantity:1,department:bar,line_key:line("bar"+day+"/"+j),gross_price:drink.price,gross_total:drink.price}],
+            payment_types:[{payment_type:j%3?cardPay:cash,amount:drink.price}]}))
+        const bills=cents(Math.ceil(count/3)*drink.price),cardsTotal=cents(amount-bills)
+        const shift=doc("shift","bar"+day,day,"13:00",{...store,till,head_cashier:person,responsible:person,income_item,revenue:amount,
+            total:amount,payable:amount,cash_received:bills,cash_total:bills,card_received:cardsTotal,card_total:cardsTotal,operations:orders})
+        doc("output","bar"+day,day,"13:05",{...store,department:bar,shift,pooled:true,
+            outputs:[{...drink.item,line_key:line("drinks"+day),quantity:count,recipe:drink.recipe}],
+            inputs:parts("drinks"+day,count,drink.ingredients).map(p=>({...p,warehouse}))})
+        doc("write_off","waste"+day,day,"13:45",{...store,department,expense_item:loss,comment:"End of service · unsold portion",
+            goods:[{...dish.item,quantity:1,line_key:line("waste"+day)}]})
+    }
+    doc("inventory","pack",11,"15:00",{...store,loss_item:pre("expense_item","shortage"),
+        stock:[{...cup,line_key:line("count"),reconciled:true,quantity:208,book_quantity:210,actual_quantity:208}]})
+    doc("surplus","lids",11,"15:10",{...store,total:0.5,specify_cost:true,expense_item:pre("expense_item","surplus"),
+        goods:[{...lid,quantity:10,cost:0.5,line_key:line("over")}]})
+    const cleaning=doc("service_receipt","cleaning",11,"15:30",{...scope,partner:service,total:160,incoming_number:"NC-1051",
+        services:[{expense_item,amount:160}]})
+    doc("offset","rebate",11,"15:40",{...scope,partner:service,partner_type:pre("partner_type","supplier"),
+        basis:cleaning,total:20,costs:[{amount:20,expense_item,department}]})
+    doc("banquet","winter",12,"09:30",{...scope,department,partner:customer,venue,event_date:date(19,"13:00"),
+        status:pre("banquet_status","approved"),guests:18,currency,total:510,banquet_total:510,
+        goods:[eventItem(cards["107"].item,18,8.5),eventItem(cards["109"].item,18,18.5),eventItem(cards["111"].item,8,3)],
+        comment:"Alder Street · holiday lunch, upstairs loft"},false)
+    doc("timesheet","week",12,"13:00",{...staff,days:team.map(({person,position},i)=>({employee:person,position,norm:160,
+        hours:[1,2,3,4,7,8,9,10,11].map(day=>({date:date(day),hours:i===2?5:8}))}))})
+    const wages=team.map(({person,position,hourly_rate},i)=>({person,position,accrual_type:pre("accrual_type","hourly_rate"),
+        quantity:i===2?45:72,rate:hourly_rate,amount:hourly_rate*(i===2?45:72)}))
+    doc("payroll","week",12,"13:15",{...staff,accrual_period:start,total:wages.reduce((s,l)=>s+l.amount,0),employees:wages})
+    doc("expense_report","petty",12,"13:25",{...scope,department,employee:person,total:26,
+        operations:[{amount:26,item:expense_item,operation:pre("advance_operation","expense")}]})
+    doc("dividends","owner",12,"14:00",{...scope,total:120,accruals:[{founder:owner,amount:120}]},false)
+    doc("dismissal","relief",13,"15:30",{...staff,dismissal_date:date(13),employees:[{person:porter,position:helper}],comment:"End of relief assignment"},false)
+    // The kitchen has a draft production order for each course of the upcoming event.
+    for (const key of ["107","109"]) {
+        const {item,recipe,ingredients}=cards[key], quantity=18
+        doc("preparation","event"+key,19,key==="107"?"08:00":"09:00",{...scope,source_warehouse:warehouse,destination_warehouse:warehouse,
+            outputs:[{...item,quantity,line_key:line("event"+key),recipe,inputs:parts("event"+key,quantity,ingredients)}],
+            comment:"Alder Street lunch"},false)
+    }
+    return rows
 }
-
-function withoutQuantity({sku,uom}:{sku:string,uom:string}) { return {sku,uom} }
 
 export function namesJSON(value:any):any {
     if (Array.isArray(value)) return value.map(namesJSON)
@@ -369,21 +396,5 @@ export function namesJSON(value:any):any {
 
 export function wire(m:Model,entry:Entry) {
     const obj=m[entry.type].adjust_value$(namesJSON(entry.data))
-    return [entry.key,entry.type,obj.toJSON("0")]
-}
-
-export function* batches(m:Model,large:boolean) {
-    let batch:unknown[]=[]
-    for (const row of restaurantPlan(m,large)) {
-        if (row.type==="rest_sku" && batch.length>batchSize-3) {
-            yield JSON.stringify(batch)
-            batch=[]
-        }
-        batch.push(wire(m,row))
-        if (batch.length===batchSize || row.key==="cash_out/0/cash2") {
-            yield JSON.stringify(batch)
-            batch=[]
-        }
-    }
-    if (batch.length) yield JSON.stringify(batch)
+    return [entry.key,entry.type,obj.toJSON("0"),...(entry.files?[entry.files]:[])]
 }

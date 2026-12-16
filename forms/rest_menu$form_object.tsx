@@ -1,3 +1,7 @@
+import * as application from "../md";
+import {keyNames$} from "src/platform/core/key-names";
+import {documentEdits} from "../shared-ui/document";
+import {ui_enum_row_actions_show_type, ui_enum_child_form_items_group, ui_enum_column_edit_mode, ui_enum_form_item_title_location, ui_enum_usual_group_representation, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {FForm} from "typeser/ui";
 import {md_form, sys_include_in_interface, attr_ref, attr_scalar, sys_bool} from "typeser";
 import type {MdModelClassSpec, SpecStatic, SpecStaticValues, SpecFields} from "typeser/types";
@@ -5,14 +9,12 @@ import {type Ref, isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {path} from "typeser/metadata/path";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_field_check_box, sys_ui_f_group_usual, sys_ui_f_table_view, sys_ui_f_group_page, sys_ui_f_button, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group, ui_enum_column_edit_mode} from "typeser/ui-enums";
 import {Decoration} from "typeser/ui/decoration";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
-import {persistentEditorParameters$} from "src/platform/ui/form/standard-object-actions";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
-import {records, preview, openRecipe, metrics, profileDefaults} from "../shared-ui/records";
+import {records, preview, openRecipe, metrics} from "../shared-ui/records";
 import {money} from "../shared-ui/cost";
-import {rest_menu, app_site, rest_department, rest_recipe, rest_norm, rest_menu$list, rest_attachment, rest_attachment_owner} from "../md";
+import {rest_menu, app_site, rest_department, rest_recipe, rest_norm, rest_attachment, rest_attachment_owner, type rest_menu$list} from "../md";
 
 // auto code here:
 /*<<MD*/
@@ -42,6 +44,10 @@ export interface rest_menu$form_object extends rest_menu {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {Accept$, Save$, Post$}=items(sys_ui_f_button)
+    const {ListAdd$}=items(sys_ui_f_button)
+    const edits=documentEdits(f,application)
+    const {HeadingFields$}=items(sys_ui_f_group_usual)
     const {Commands$, ListBar$, ListDepartmentsBar$, AttachmentRelatedBar$}=items(sys_ui_f_group_command_bar)
     const {Code$, Date$, Enterprise$, Partner$, Department$, Till$, ListSku$}=items(sys_ui_f_field_input)
     const {ListPrice$, ListVatRate$, ListDepartmentsPrice$, ListDepartmentsVatRate$, ListDepartmentsDepartment$, VersionPick$, ByDepartment$}=items(sys_ui_f_field_input)
@@ -50,7 +56,7 @@ function FormJSX(f: FForm<Form>) {
     const {Header1$, Header2$, Header3$, ListDepartmentsGroup$, Pricing$, Extra1$, Extra2$}=items(sys_ui_f_group_usual)
     const {List$}=items(sys_ui_f_table_view<typeof f.list$>)
     const {ListDepartments$}=items(sys_ui_f_table_view<rest_menu$list["departments$"]>)
-    const {ListPage$, AdditionalPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
+    const {ListPage$, AttachmentRelatedPage$}=items(sys_ui_f_group_page)
     const {Quote$}=items(Decoration)
     const {Estimate$, Suggest$, AttachmentRelatedNew$, AttachmentRelatedOpen$}=items(sys_ui_f_button)
     const {AttachmentRelated$}=items(sys_ui_f_dynamic_view)
@@ -75,29 +81,30 @@ function FormJSX(f: FForm<Form>) {
     }
     syncAttachmentRelated()
     f.use$(p.ref$)(syncAttachmentRelated)
-    const {Profile$}=items(sys_ui_f_button)
-    Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)
-    f.use$(p.ref$)(()=>{Profile$.visible$=isEmptyRef$(f.parameters$.main$.ref$)})
-    return <Form$ auto_fill_check$>
-        <Commands$>
-            <Profile$ command$={formCommand$("Author defaults",()=>profileDefaults(f,{department:true,organization:false,warehouse:false,source:false}))}/>
-            <Estimate$ command$={formCommand$("Estimate", async()=>{const item=List$.current_data$,row=target();if(!row||!item)return;await openRecipe(f,f.version_pick$,item.sku$, {price:row.price$,report:cost=>{if(cost===undefined)estimates.delete(row)
-            else estimates.set(row,{cost,sku:item.sku$.ref_guid_$,version:f.version_pick$.ref_guid_$,department:f.by_department$?ListDepartments$.current_data$?.department$.ref_guid_$:undefined})
-            quote()}})})}/>
-        <Suggest$ command$={formCommand$("Propose price", async()=>{const row=target(),cost=row&&estimate(row);if(!row||cost===undefined){Quote$.title$="Complete the estimate for this price first.";return}const price=Number((cost*(1+f.target_markup$/100)).toFixed(2));await preview(f,"Apply price?",[money(row.price$)+" → "+money(price)],()=>{row.price$=price;f.modified$=true;quote()})})}/></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Code$ data_path$={p.code$}/>
-        <Date$ data_path$={p.date$}/>
-        <Enterprise$ data_path$={p.enterprise$}/>
-        </Header1$>
-        <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-        <Partner$ data_path$={p.partner$}/>
-        <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]}/>
-        <Till$ data_path$={p.till$}/>
-        </Header2$>
-        <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-        <Posted$ data_path$={p.posted$} read_only$/>
-        </Header3$>
+    const applyAuthor=edits.author({target:f,fields:{department:true,organization:false,warehouse:false,source:false}})
+    return <Form$ auto_fill_check$ on_fill_check_processing$={async event=>{
+        if(!await edits.finish()){event.report_error_$(p.code$,"Check the changed fields before saving.");return}
+    }}>
+        <Commands$ all_actions_text$="More">
+            <Accept$ command_source$={Form$} standard_command_key$={keyNames$.accept_object$} default_button$/>
+            <Save$ command_source$={Form$} standard_command_key$={keyNames$.save_object$}/>
+            <Post$ command_source$={Form$} standard_command_key$={keyNames$.post_object$}/>
+        </Commands$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Code$ data_path$={p.code$} title$="Number"/>
+                <Date$ data_path$={p.date$} width$={20}/>
+                <Enterprise$ data_path$={p.enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Partner$ data_path$={p.partner$} horizontal_stretch$ auto_max_width$={false}/>
+                <Department$ data_path$={p.department$} choice_parameter_links$={[{parameter$:{field$:{root_type$:rest_department,path$:path<typeof rest_department>().owner$}},source$:p.enterprise$,change_mode$:"DontChange"}]} horizontal_stretch$ auto_max_width$={false}/>
+                <Till$ data_path$={p.till$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header2$>
+            <Header3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Posted$ data_path$={p.posted$} read_only$/>
+            </Header3$>
+        </HeadingFields$>
         <Pricing$ horizontal_stretch$ >
         <VersionPick$ data_path$={p.version_pick$}/>
         <ByDepartment$ data_path$={p.by_department$}/>
@@ -106,36 +113,46 @@ function FormJSX(f: FForm<Form>) {
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <ListPage$ title$="Dishes" vertical_stretch$ horizontal_stretch$ >
             <List$ data_path$={p.list$} use_alternation_row_color$ height_in_table_rows$={5} >
-            <ListBar$ command_source$={List$}/>
-            <ListSku$ data_path$={List$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17} title$="SKU"/>
+            <ListBar$ command_source$={List$}>
+                <ListAdd$ command_source$={List$} standard_command_key$={keyNames$.add_row$}/>
+                <Estimate$ command$={formCommand$("Estimate", async()=>{const item=List$.current_data$,row=target();if(!row||!item)return;await openRecipe(f,f.version_pick$,item.sku$, {price:row.price$,report:cost=>{if(cost===undefined)estimates.delete(row)
+            else estimates.set(row,{cost,sku:item.sku$.ref_guid_$,version:f.version_pick$.ref_guid_$,department:f.by_department$?ListDepartments$.current_data$?.department$.ref_guid_$:undefined})
+            quote()}})})}/>
+                <Suggest$ command$={formCommand$("Propose price", async()=>{const row=target(),cost=row&&estimate(row);if(!row||cost===undefined){Quote$.title$="Complete the estimate for this price first.";return}const price=Number((cost*(1+f.target_markup$/100)).toFixed(2));await preview(f,"Apply price?",[money(row.price$)+" → "+money(price)],()=>{row.price$=price;f.modified$=true;quote()})})}/>
+            </ListBar$>
+            <ListSku$ data_path$={List$.rowPath_$.sku$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={28} title$="SKU"/>
             <ListPrice$ data_path$={List$.rowPath_$.price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
-            <ListVatRate$ data_path$={List$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <ListVatRate$ data_path$={List$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9}/>
             </List$>
             <ListDepartmentsGroup$ title$="Departments" vertical_stretch$ horizontal_stretch$ visible$={List$.path$.has_current_data_$}>
             <ListDepartments$ data_path$={List$.path$.current_data$!.departments$} use_alternation_row_color$ height_in_table_rows$={5} >
             <ListDepartmentsBar$ command_source$={ListDepartments$}/>
             <ListDepartmentsPrice$ data_path$={ListDepartments$.rowPath_$.price$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={11}/>
-            <ListDepartmentsVatRate$ data_path$={ListDepartments$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
+            <ListDepartmentsVatRate$ data_path$={ListDepartments$.rowPath_$.vat_rate$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={9}/>
             <ListDepartmentsDepartment$ data_path$={ListDepartments$.rowPath_$.department$} edit_mode$={ui_enum_column_edit_mode.enter_on_input$} width$={17}/>
             </ListDepartments$>
             </ListDepartmentsGroup$>
             </ListPage$>
-            <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
-            <Author$ data_path$={p.author$}/>
-            <Editor$ data_path$={p.editor$}/>
-            </Extra1$>
-            <Extra2$ horizontal_stretch$ >
-            <Comment$ data_path$={p.comment$}/>
-            </Extra2$>
-            </AdditionalPage$>
             <AttachmentRelatedPage$ title$="Attachments" vertical_stretch$ horizontal_stretch$ >
-            <AttachmentRelatedNew$ command$={formCommand$("New attachments", async()=>{const draft=rest_attachment.create_new_$(); draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$); await rest_attachment.main_object_form$.open_$(persistentEditorParameters$(draft,f));await AttachmentRelated$.refresh_$()})}/>
-            <AttachmentRelated$ automatic_object_commands$={false} read_only$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$>
-            <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}><AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/></AttachmentRelatedBar$>
+            <AttachmentRelated$ horizontal_stretch$ vertical_stretch$ use_alternation_row_color$
+                row_actions_show_type$={ui_enum_row_actions_show_type.dont_show$}
+                on_create_object$={draft=>{
+                    if(draft instanceof rest_attachment)draft.owner$=rest_attachment_owner.adjust_value$(f.parameters$.main$.ref$)
+                }}>
+                <AttachmentRelatedBar$ command_source$={AttachmentRelated$} auto_fill$={false}>
+                    <AttachmentRelatedNew$ command_source$={AttachmentRelated$} standard_command_key$={keyNames$.add_catalog$} title$="Add"/>
+                    <AttachmentRelatedOpen$ command$={formCommand$("Open", ()=>AttachmentRelated$.open_current_row_$())}/>
+                </AttachmentRelatedBar$>
             </AttachmentRelated$>
             </AttachmentRelatedPage$>
         </Pages$>
         <Quote$/>
+        <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} child_items_width$={ui_enum_child_form_items_width.equal$} representation$={ui_enum_usual_group_representation.normal_separation$} horizontal_stretch$>
+            <Author$ on_change$={applyAuthor} data_path$={p.author$} horizontal_stretch$/>
+            <Editor$ data_path$={p.editor$} horizontal_stretch$/>
+        </Extra1$>
+        <Extra2$ child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
+            <Comment$ data_path$={p.comment$} horizontal_stretch$ auto_max_width$={false}/>
+        </Extra2$>
     </Form$>
 }

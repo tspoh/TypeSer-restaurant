@@ -4,7 +4,7 @@ import type {FForm} from "typeser/ui";
 import {isEmptyRef$} from "typeser/ref";
 import {formCommand$} from "typeser/commands";
 import {sys_ui_f_group_command_bar, sys_ui_f_field_input, sys_ui_f_group_usual, sys_ui_f_button, sys_ui_f_group_page, sys_ui_f_field_check_box, sys_ui_f_group_pages} from "typeser/ui-items";
-import {ui_enum_child_form_items_group} from "typeser/ui-enums";
+import {ui_enum_child_form_items_group, ui_enum_form_item_title_location, ui_enum_child_form_items_width} from "typeser/ui-enums";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
 import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
 import {records} from "../shared-ui/records";
@@ -30,6 +30,7 @@ export interface rest_partner$form_object extends rest_partner {
 
 function FormJSX(f: FForm<Form>) {
     const {Form$, path_$:p, createMaterializedItems_$:items}=f
+    const {HeadingFields$, DetailFields$}=items(sys_ui_f_group_usual)
     const {Commands$, BankAccountRelatedBar$, LegalProfileRelatedBar$, PartnerSkuRelatedBar$}=items(sys_ui_f_group_command_bar)
     const {Description$, Code$, Enterprise$, Currency$, Parent$, IdentityDocument$, TaxId$}=items(sys_ui_f_field_input)
     const {StatisticsCode$, RegistrationCode$, DefaultCatalog$, Role$, PaymentDays$, Phone$, Fax$}=items(sys_ui_f_field_input)
@@ -61,56 +62,60 @@ function FormJSX(f: FForm<Form>) {
     f.use$(p.default_catalog$)(syncPartnerSkuRelated)
     return <Form$ auto_fill_check$>
         <Commands$></Commands$>
-        <Header1$ horizontal_stretch$ >
-        <Description$ data_path$={p.description$}/>
-        <Code$ data_path$={p.code$}/>
-        <Enterprise$ data_path$={p.enterprise$}/>
-        </Header1$>
-        <Header2$ horizontal_stretch$ >
-        <Currency$ data_path$={p.currency$}/>
-        </Header2$>
+        <HeadingFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+            <Header1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Description$ data_path$={p.description$} horizontal_stretch$ auto_max_width$={false}/>
+                <Code$ data_path$={p.code$}/>
+                <Enterprise$ data_path$={p.enterprise$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header1$>
+            <Header2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                <Currency$ data_path$={p.currency$} horizontal_stretch$ auto_max_width$={false}/>
+            </Header2$>
+        </HeadingFields$>
         <Pages$ vertical_stretch$ horizontal_stretch$>
             <DetailsPage$ title$="Details" vertical_stretch$ horizontal_stretch$ >
-            <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <Parent$ data_path$={p.parent$}/>
-            <ByDocument$ data_path$={p.by_document$}/>
-            </Detail1$>
-            <Detail2$ horizontal_stretch$ >
-            <IdentityDocument$ data_path$={p.identity_document$}/>
-            <TaxId$ data_path$={p.tax_id$}/>
-            </Detail2$>
-            <Detail3$ horizontal_stretch$ >
-            <StatisticsCode$ data_path$={p.statistics_code$}/>
-            <RegistrationCode$ data_path$={p.registration_code$}/>
-            </Detail3$>
-            <Detail4$ horizontal_stretch$ >
-            <DefaultCatalog$ data_path$={p.default_catalog$}/>
-            <Role$ data_path$={p.role$}/>
-            </Detail4$>
-            <Detail5$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <Buyer$ data_path$={p.buyer$}/>
-            <Supplier$ data_path$={p.supplier$}/>
-            </Detail5$>
-            <Detail6$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <EnterpriseRole$ data_path$={p.enterprise_role$}/>
-            <EmployeeRole$ data_path$={p.employee_role$}/>
-            </Detail6$>
-            <Detail7$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <FounderRole$ data_path$={p.founder_role$}/>
-            <PaymentDays$ data_path$={p.payment_days$}/>
-            </Detail7$>
-            <Detail8$ horizontal_stretch$ >
-            <Phone$ data_path$={p.phone$}/>
-            <Fax$ data_path$={p.fax$}/>
-            </Detail8$>
-            <Detail9$ horizontal_stretch$ >
-            <Address$ data_path$={p.address$}/>
-            <Person$ data_path$={p.person$}/>
-            </Detail9$>
-            <Detail10$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} horizontal_stretch$ >
-            <LegalAddress$ data_path$={p.legal_address$}/>
-            <LegalStatus$ data_path$={p.legal_status$}/>
-            </Detail10$>
+            <DetailFields$ group$={ui_enum_child_form_items_group.vertical$} child_items_title_location$={ui_enum_form_item_title_location.left$} united$ horizontal_stretch$>
+                <Detail1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Parent$ data_path$={p.parent$} horizontal_stretch$ auto_max_width$={false}/>
+                    <ByDocument$ data_path$={p.by_document$}/>
+                </Detail1$>
+                <Detail2$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <IdentityDocument$ data_path$={p.identity_document$} horizontal_stretch$ auto_max_width$={false}/>
+                    <TaxId$ data_path$={p.tax_id$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail2$>
+                <Detail3$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <StatisticsCode$ data_path$={p.statistics_code$} horizontal_stretch$ auto_max_width$={false}/>
+                    <RegistrationCode$ data_path$={p.registration_code$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail3$>
+                <Detail4$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <DefaultCatalog$ data_path$={p.default_catalog$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Role$ data_path$={p.role$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail4$>
+                <Detail5$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Buyer$ data_path$={p.buyer$}/>
+                    <Supplier$ data_path$={p.supplier$}/>
+                </Detail5$>
+                <Detail6$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <EnterpriseRole$ data_path$={p.enterprise_role$}/>
+                    <EmployeeRole$ data_path$={p.employee_role$}/>
+                </Detail6$>
+                <Detail7$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <FounderRole$ data_path$={p.founder_role$}/>
+                    <PaymentDays$ data_path$={p.payment_days$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail7$>
+                <Detail8$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Phone$ data_path$={p.phone$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Fax$ data_path$={p.fax$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail8$>
+                <Detail9$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <Address$ data_path$={p.address$} horizontal_stretch$ auto_max_width$={false}/>
+                    <Person$ data_path$={p.person$} horizontal_stretch$ auto_max_width$={false}/>
+                </Detail9$>
+                <Detail10$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_width$={ui_enum_child_form_items_width.equal$} horizontal_stretch$>
+                    <LegalAddress$ data_path$={p.legal_address$} horizontal_stretch$ auto_max_width$={false}/>
+                    <LegalStatus$ data_path$={p.legal_status$}/>
+                </Detail10$>
+            </DetailFields$>
             </DetailsPage$>
             <BankAccountRelatedPage$ title$="Bank accounts" vertical_stretch$ horizontal_stretch$ >
 
@@ -131,7 +136,7 @@ function FormJSX(f: FForm<Form>) {
             </PartnerSkuRelated$>
             </PartnerSkuRelatedPage$>
             <AdditionalPage$ title$="Additional" vertical_stretch$ horizontal_stretch$ >
-            <Extra1$ horizontal_stretch$ >
+            <Extra1$ group$={ui_enum_child_form_items_group.horizontal_if_possible$} child_items_title_location$={ui_enum_form_item_title_location.left$} horizontal_stretch$>
             <Comment$ data_path$={p.comment$}/>
             </Extra1$>
             </AdditionalPage$>

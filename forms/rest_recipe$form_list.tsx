@@ -36,10 +36,20 @@ function FormJSX(f: FForm<Form>) {
     const {Commands$}=items(sys_ui_f_group_command_bar)
     const {Versions$}=items(sys_ui_f_dynamic_view)
     const {CompareVersion$}=items(sys_ui_f_field_input)
-    const {CompareVersions$}=items(sys_ui_f_button)
+    const {CompareVersions$,Cafe$,All$}=items(sys_ui_f_button)
     f.set_main_item_$(Versions$)
     return <Form$>
-        <Commands$ command_source$={Versions$}><CompareVersions$ command$={formCommand$("Compare versions", async()=>{const id=Versions$.current_key_$();if(typeof id==="string")await openRecipe(f,rest_recipe.getRef$(id),undefined,{comparison:f.compare_version$})})}/></Commands$>
+        <Commands$ command_source$={Versions$}>
+            <Cafe$ visible$={!f.parameters$.sku$} command$={formCommand$("Café recipes",()=>{
+                Versions$.data_path$=records(rest_recipe,rest_recipe.fields_$.code$,"CAFE-")
+                return Versions$.refresh_$()
+            })}/>
+            <All$ visible$={!f.parameters$.sku$} command$={formCommand$("All recipes",()=>{
+                Versions$.data_path$=records(rest_recipe)
+                return Versions$.refresh_$()
+            })}/>
+            <CompareVersions$ command$={formCommand$("Compare versions", async()=>{const id=Versions$.current_key_$();if(typeof id==="string")await openRecipe(f,rest_recipe.getRef$(id),undefined,{comparison:f.compare_version$})})}/>
+        </Commands$>
         <CompareVersion$ data_path$={p.compare_version$}/>
         <Versions$ data_path$={records(rest_recipe,rest_recipe.fields_$.sku$,f.parameters$.sku$)} vertical_stretch$ horizontal_stretch$ use_alternation_row_color$/>
     </Form$>

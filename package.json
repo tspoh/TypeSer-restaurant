@@ -1,14 +1,32 @@
 {
-  "name": "typeser-restaurant",
-  "version": "0.0.0",
+  "name": "@typeser/restaurant",
+  "version": "0.0.1",
+  "license": "MIT",
   "private": true,
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tspoh/TypeSer-restaurant.git"
+  },
+  "files": [
+    "LICENSE",
+    "md.tsx",
+    "md-forms.tsx",
+    "tsconfig.json",
+    "vite.config.mjs",
+    "app",
+    "dba",
+    "forms",
+    "triggers",
+    "sites",
+    "setup",
+    "shared-ui"
+  ],
   "imports": {
     "#typeser/configuration": "./md.tsx",
     "#typeser/forms": "./md-forms.tsx"
   },
   "scripts": {
-    "pack:configuration": "node pack.mjs",
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit"

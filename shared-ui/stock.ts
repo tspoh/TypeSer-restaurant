@@ -1,16 +1,16 @@
 import type {Row,RowInput} from "src/platform/metadata/impl-tree"
 import type {Ref} from "typeser/ref"
 import {isEmptyRef$,sameRef$} from "typeser/ref"
-import type {rest_shift,rest_sku_type,rest_issue_method,rest_sku,rest_stock_document,rest_uom,rest_series,rest_stock_section,rest_warehouse,rest_inventory,rest_sale,rest_conversion,rest_series_mode,rest_recipe} from "../md"
-import {suggestUnits} from "./lines"
+import type {rest_shift,rest_sku,rest_stock_document,rest_uom,rest_series,rest_stock_section,rest_warehouse,rest_inventory,rest_sale,rest_conversion,rest_series_mode,rest_recipe} from "../md"
+import {assigned,suggestUnits} from "./lines"
 import {compatible,makeReader,scale,available,money} from "./cost"
 
 type Allocation=ReturnType<rest_sale["allocations$"]["addLast"]> | ReturnType<rest_inventory["allocations$"]["addLast"]>
-type Key={line_key$:string,component_of$?:string,sale_line$?:string}
+type Key={line_key$:string,component_of$?:string}
 export type StockLine={
     row:Key
     checkOwner?:object
-    directIssue?:(sku:rest_sku)=>boolean|undefined
+    noStockMovement?:boolean
     section:rest_stock_section
     sku:Ref<rest_sku>
     unit:Ref<rest_uom>
@@ -22,17 +22,13 @@ export type StockLine={
     unitOwner:{uom$:Ref<rest_uom>}
 }
 // Keep components in the key map even when their physical issue is recorded in production.
-export function shiftStockLines(m:{rest_stock_section:typeof rest_stock_section,rest_sku_type:typeof rest_sku_type,rest_issue_method:typeof rest_issue_method},
+export function shiftStockLines(m:{rest_stock_section:typeof rest_stock_section},
     f:Pick<rest_shift,"operations$"|"lines$"|"warehouse$">){
     const lines:StockLine[]=[]
     function append(rows:rest_shift["lines$"],checkOwner?:object){
         for(const row of rows.iterate())lines.push({
             row,checkOwner,unitOwner:row,section:m.rest_stock_section.lines$,sku:row.sku$,unit:row.uom$,amount:row.quantity$,warehouse:f.warehouse$,
-            directIssue(sku){
-                if(!isEmptyRef$(row.issue_method$))return sameRef$(row.issue_method$,m.rest_issue_method.direct$)
-                if(sameRef$(sku.sku_type$,m.rest_sku_type.intermediate$))return undefined
-                return !sameRef$(sku.sku_type$,m.rest_sku_type.bundle$)&&!sameRef$(sku.sku_type$,m.rest_sku_type.service$)
-            }
+            noStockMovement:true
         })
     }
     for(const op of f.operations$.iterate())append(op.lines$,op)
@@ -59,18 +55,7 @@ export function copyBranches<T extends object>(source?:Row<T>,target?:Row<T>){
     if(!source||!target||source===target||target.children.length)return
     for(const child of source.children)target.addChild(child.toJSON() as RowInput<T>)
 }
-export function assigned(key?:string){return !!key&&key!=="00000000-0000-0000-0000-000000000000"}
-export function checkOperationKeys<T extends Key & {operation_number$:string}>(rows:Iterable<T>,fail:(row:T,message:string)=>void){
-    const keys=new Set<string>()
-    let index=0
-    for(const row of rows){
-        index++
-        const key=row.line_key$
-        const issue=!assigned(key)?"missing":keys.has(key)?"duplicate":""
-        if(issue)fail(row,"Shift check "+index+" ("+(row.operation_number$||"unnumbered")+"): "+issue+" operation key.")
-        keys.add(key)
-    }
-}
+export {assigned}
 export function renew(rows:Key[],next:()=>string=()=>crypto.randomUUID()){
     const keys=new Map<string,string>()
     for(const row of rows){
@@ -80,7 +65,6 @@ export function renew(rows:Key[],next:()=>string=()=>crypto.randomUUID()){
     }
     for(const row of rows){
         if(row.component_of$)row.component_of$=keys.get(row.component_of$)??""
-        if(row.sale_line$)row.sale_line$=""
     }
     return keys
 }
@@ -101,7 +85,7 @@ export async function originalLot(a:Allocation){
 }
 export function stockEditor(domain:{rest_series_mode:typeof rest_series_mode,rest_stock_section:typeof rest_stock_section},all:()=>StockLine[],
         allocations:Iterable<Allocation & {delete():unknown}>,conversions:Iterable<rest_conversion & {delete():unknown}>,
-        report:(message:string,visible:boolean,lot?:Allocation)=>void,reader=makeReader(),readOriginal=originalLot){
+        report:(message:string,visible:boolean,lot?:Allocation)=>void,reader=makeReader()){
     const suggest=suggestUnits()
     function observe(){
         const lines=all()
@@ -112,8 +96,8 @@ export function stockEditor(domain:{rest_series_mode:typeof rest_series_mode,res
             else if(next.amount!==current.amount||next.book!==current.book||!sameRef$(next.unit,current.unit)||!sameRef$(next.warehouse,current.warehouse))void select(next)
         }
     }
-    function initializeCopy(extra:Key[]=[]){
-        const rows=[...extra,...all().map(l=>l.row)]
+    function initializeCopy(){
+        const rows=all().map(l=>l.row)
         if(!rows.length)return
         const changed=renew(rows)
         for(const a of allocations)a.line_key$=changed.get(a.line_key$)??""
@@ -135,11 +119,11 @@ export function stockEditor(domain:{rest_series_mode:typeof rest_series_mode,res
         const mode=sku.series_mode$
         const rows=lots(line)
         const factor=compatible(line.sku,await reader.unit(line.unit))
-        if(assigned(line.row.component_of$)||line.directIssue){
-            const physical=assigned(line.row.component_of$)?false:line.directIssue?.(sku)
-            if(physical===undefined)return {show:false,error:"Choose Direct issue or Through production.",text:"Issue method required."}
-            if(!physical)return {show:!!rows.length,error:rows.length?"Remove allocations from this non-stock line.":"",text:"No direct stock issue."}
+        if(assigned(line.row.component_of$)){
+            return {show:!!rows.length,error:rows.length?"Remove allocations from this non-stock line.":"",text:"Component of a set."}
         }
+        // Only inputs of an output consume stock. Existing sales may carry optional lot references.
+        if(line.noStockMovement&&!rows.length)return {show:false,error:"",text:"Series are recorded on the inputs of the output document."}
         if(isEmptyRef$(mode)||sameRef$(mode,domain.rest_series_mode.none$)){
             return {show:!!rows.length,error:rows.length?"Remove allocations for this non-serialized item.":"",text:"Series not required."}
         }
@@ -187,21 +171,6 @@ export function stockEditor(domain:{rest_series_mode:typeof rest_series_mode,res
         for(const a of allocations){
             const line=keys.get(a.line_key$)
             if(!line||!matching(line,a))fail(line,"Unlinked allocation.")
-        }
-        const claimed=new Map<string,number>()
-        for(const a of allocations){
-            const line=keys.get(a.line_key$)
-            if(!line||!("sale_line$" in line.row)||!("quantity$" in a)||
-                !sameRef$(line.section,domain.rest_stock_section.goods$)||!a.source_document$||isEmptyRef$(a.source_document$))continue
-            try{
-                const {row}=await readOriginal(a)
-                const key=[a.source_document$.ref_guid_$,a.source_section$.ref_guid_$,a.source_line$,a.series$.ref_guid_$].join("/")
-                const units=(claimed.get(key)??0)+a.quantity$*compatible(line.sku,await reader.unit(a.uom$))
-                claimed.set(key,units)
-                if(row.line_key$!==a.source_line$||!("quantity$" in row)||
-                    units>row.quantity$*compatible(line.sku,await reader.unit(row.uom$))+1e-9)
-                    fail(line,"Verify original line and returned quantity.")
-            }catch{fail(line,"Original allocation unavailable.")}
         }
         const quantity=new Map<string,number>()
         for(const c of conversions){
