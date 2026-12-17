@@ -7029,6 +7029,19 @@ export class rest_report_node extends md_memory_object {
     declare units$: Ref<rest_uom>
     declare stock_estimate$: number
     declare path_key$: string
+    declare required$: number
+    declare costed$: number
+    declare sale_document$: RU<typeof rest_report_document>
+    declare linked_costed$: number
+    declare linked_cost$: number
+    declare linked_required$: number
+    declare linked_revenue$: number
+    declare open_qty$: number
+    declare cross_period_costed$: number
+    declare other_dept_costed$: number
+    declare unallocated_cost$: number
+    declare shared_costed$: number
+    declare shared_open_qty$: number
     static spec_$: MdModelClassSpec<Rest_report_node> = {
         staticFieldValues$: () => ({code$: 517, sites$: [app_site.app$], description$: "Report node"} as const satisfies SpecStaticValues<Rest_report_node>),
         instanceFields$: () => ({
@@ -7066,6 +7079,19 @@ export class rest_report_node extends md_memory_object {
             units$: {role: attr_ref, type: rest_uom, code$: 32, description$: "Units"},
             stock_estimate$: {role: attr_scalar, type: rest_decimal_6, code$: 34, description$: "Shared stock estimate"},
             path_key$: {role: attr_scalar, type: sys_string, code$: 33, description$: "Path key"},
+            required$: {role: attr_scalar, type: rest_decimal_6, code$: 35, description$: "Sold units to cost"},
+            costed$: {role: attr_scalar, type: rest_decimal_6, code$: 36, description$: "Costed units"},
+            sale_document$: {role: attr_ref_union, type: rest_report_document, code$: 37, description$: "Sale or shift"},
+            linked_costed$: {role: attr_scalar, type: rest_decimal_6, code$: 38, description$: "Linked costed units"},
+            linked_cost$: {role: attr_scalar, type: rest_amount, code$: 39, description$: "Linked cost"},
+            linked_required$: {role: attr_scalar, type: rest_decimal_6, code$: 40, description$: "Linked required units"},
+            linked_revenue$: {role: attr_scalar, type: rest_amount, code$: 41, description$: "Linked net sales"},
+            open_qty$: {role: attr_scalar, type: rest_decimal_6, code$: 42, description$: "Open units to cost"},
+            cross_period_costed$: {role: attr_scalar, type: rest_decimal_6, code$: 43, description$: "Costed outside period"},
+            other_dept_costed$: {role: attr_scalar, type: rest_decimal_6, code$: 44, description$: "Costed in other department"},
+            unallocated_cost$: {role: attr_scalar, type: rest_amount, code$: 45, description$: "Unallocated shift cost"},
+            shared_costed$: {role: attr_scalar, type: rest_decimal_6, code$: 46, description$: "Shared shift costed units"},
+            shared_open_qty$: {role: attr_scalar, type: rest_decimal_6, code$: 47, description$: "Shared shift open units"},
         } as const satisfies SpecFields<Rest_report_node>),
     } as const satisfies MdModelClassSpec<Rest_report_node>
 }

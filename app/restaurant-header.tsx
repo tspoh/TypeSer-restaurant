@@ -16,7 +16,7 @@ function screenGuide(manager: AppManagerShellContext["manager$"]) {
         title: "Sales and gross profit",
         rule: "Restaurant combines sales, returns and production costs. Select a product to see which documents contributed to the total.",
         platform: "TypeSer runs the report under your access rules and connects the selected row to its documents.",
-        file: "forms/rest_sales_profit.tsx#L49-L73", label: "View report SQL",
+        file: "forms/rest_sales_profit.tsx#L52-L76", label: "View report SQL",
     }
     if (current === rest_stock_statement) return {
         title: "Stock statement",
@@ -28,13 +28,13 @@ function screenGuide(manager: AppManagerShellContext["manager$"]) {
         title: "Production",
         rule: "Restaurant expands a drink into its recipe ingredients. A prepared dish can leave stock as a finished serving.",
         platform: "TypeSer opens the document, tracks unsaved edits and posts the resulting movements in one transaction.",
-        file: "shared-ui/basis.ts#L270-L289", label: "View recipe logic",
+        file: "shared-ui/basis.ts#L285-L304", label: "View recipe logic",
     }
     if (current?.owner$ === rest_customer_return) return {
         title: "Customer returns",
         rule: "A return reduces sales. If the kitchen has to discard an item, the report records that loss separately.",
         platform: "TypeSer keeps the posted movements linked to the document so you can trace the numbers back to the sale.",
-        file: "forms/rest_sales_profit.tsx#L53-L62", label: "View return logic",
+        file: "forms/rest_sales_profit.tsx#L56-L65", label: "View return logic",
     }
     if (current?.owner$ === rest_receipt) return {
         title: "Purchases",
@@ -76,14 +76,17 @@ export function restaurantHeader({manager$}: AppManagerShellContext, demo: boole
                 <div className="rest-eyebrow">How this works</div>
                 <h2>{guide.title}</h2>
                 <p>{guide.rule}</p>
-                <a href={guide.file ? repo+"/blob/v0.0.2/"+guide.file : repo} target="_blank" rel="noopener noreferrer">{guide.label} ↗</a>
+                <a href={guide.file ? repo+"/blob/v0.0.3/"+guide.file : repo} target="_blank" rel="noopener noreferrer">{guide.label} ↗</a>
                 <h3>Built with TypeSer</h3>
                 <p>{guide.platform}</p>
                 <a href="https://github.com/tspoh/TypeSer" target="_blank" rel="noopener noreferrer">Platform source ↗</a>
                 <hr/>
-                <h3>Run your own copy</h3>
-                <p>In the <a href="https://github.com/tspoh/TypeSer/blob/main/docs/docker-dev.md#choose-a-configuration" target="_blank" rel="noopener noreferrer">Docker setup ↗</a>, use this package for a fresh installation.</p>
-                <code>TYPESER_DEMO_PACKAGE=@typeser/restaurant@latest</code>
+                <h3>Start from Restaurant</h3>
+                <p>Create an editable learning copy in solutions/cafe/ (use another folder with --clean for a clean app without The Quay):</p>
+                <code>npm create typeser@2.0.14 cafe -- --template=@typeser/restaurant@0.0.3</code>
+                <h3>Preview in Docker</h3>
+                <p>In the <a href="https://github.com/tspoh/TypeSer/blob/main/docs/docker-dev.md#choose-a-configuration" target="_blank" rel="noopener noreferrer">Docker setup ↗</a>, use this package for a local preview.</p>
+                <code>TYPESER_DEMO_PACKAGE=@typeser/restaurant@0.0.3</code>
                 {demo && <small>Run locally to test write permissions. This pilot includes changes made since the npm release.</small>}
             </section>
         </div>

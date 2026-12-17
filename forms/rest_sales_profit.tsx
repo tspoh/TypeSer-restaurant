@@ -17,8 +17,11 @@ import {sys_ui_f_dynamic_view} from "src/platform/query/dynamic-view-ui";
 import {keyNames$} from "src/platform/core/key-names";
 import {openReferenceObject$, referenceWindow$} from "src/platform/ui/form/reference-tools";
 import type {Sys_ui_form_parameters} from "src/platform/ui/model/ui-forms";
-import {app_site, rest_subsystems, rest_amount, rest_decimal_6, rest_department, rest_enterprise, rest_report_document, rest_report_node, rest_report_request, rest_report_variant, rest_sku, rest_uom} from "../md";
+import {app_site, rest_subsystems, rest_amount, rest_decimal_6, rest_department, rest_enterprise, rest_report_document, rest_report_node, rest_report_request, rest_report_variant, rest_sku, rest_uom, trigger} from "../md";
 import {printDetails, allTime, interval, reportController, describe, margin, type Drill} from "../shared-ui/reports";
+import {describeReportCoverage, findUncostedTarget, formatCostedCell} from "../shared-ui/trace";
+import {callCustomTrigger$} from "src/platform/runtime/custom-trigger-runtime";
+import {operationResponseError$} from "src/platform/runtime/operation-messages";
 
 // auto code here:
 /*<<MD*/
@@ -117,12 +120,12 @@ function FormJSX(f:FForm<Form>) {
     const {Period$}=items(sys_ui_f_field_period)
     const {EnterpriseFilter$, SkuFilter$}=items(sys_ui_f_field_input)
     const {Actions$}=items(sys_ui_f_group_command_bar)
-    const {Generate$, Movements$, Stock$, Payments$, Employees$, Print$, Refresh$, Expand$, Open$, Reset$, }=items(sys_ui_f_button)
-    const {Status$, Totals$}=items(Decoration)
+    const {Generate$, Movements$, Stock$, Payments$, Employees$, Print$, Refresh$, Expand$, Open$, OpenUncosted$, Reset$, }=items(sys_ui_f_button)
+    const {Status$, Coverage$, Totals$}=items(Decoration)
     const {Tree$}=items(sys_ui_f_tree_view<typeof f.nodes$>)
     const {List$}=items(sys_ui_f_dynamic_view<typeof f.details$>)
     const {Source$, Document$, Line$, Moment$, Enterprise$, Department$, Sku$, Units$, ModifiedDish$, Sold$, Produced$, Loss$, Revenue$, Cost$, Profit$}=items(sys_ui_f_field)
-    const {NodeCaption$, NodeRevenue$, NodeCost$, NodeProfit$, NodeSold$, NodeProduced$, NodeLoss$, NodeUnits$, Margin$}=items(sys_ui_f_field)
+    const {NodeCaption$, NodeRevenue$, NodeCost$, NodeProfit$, NodeSold$, NodeProduced$, NodeLoss$, NodeCosted$, NodeUnits$, Margin$}=items(sys_ui_f_field)
     const pinned=f.parameters$.drill
     f.period$=pinned?.period ?? f.parameters$.period ?? allTime()
     f.enterprise$=pinned?.request.enterprise$ ?? f.parameters$.enterprise ?? f.enterprise$
@@ -150,6 +153,35 @@ function FormJSX(f:FForm<Form>) {
         await openReferenceObject$(f,document.ref_guid_$)
         if (!f.lifetime_signal_$.aborted) await control.generate()
     }
+    function updateCoverage() {
+        const info=describeReportCoverage(Tree$.current_data$)
+        Coverage$.title$=info.title
+        Coverage$.visible$=info.visible
+        OpenUncosted$.visible$=info.canOpenUncosted
+    }
+    async function openUncosted() {
+        const node=Tree$.current_data$
+        if (node?.sale_document$ && !isEmptyRef$(node.sale_document$)) {
+            await openReferenceObject$(f,node.sale_document$.ref_guid_$)
+            if (!f.lifetime_signal_$.aborted) await control.generate()
+            return
+        }
+        const q=rest_report_request.adjust_value$({...interval(f.period$),
+            enterprise$:node && !isEmptyRef$(node.enterprise$) ? node.enterprise$ : f.enterprise$,
+            sku$:node && !isEmptyRef$(node.sku$) ? node.sku$ : f.sku$,
+            variant$:rest_report_variant.cost_trace$.ref$})
+        const res=await callCustomTrigger$(trigger.rest_report$,q)
+        if (f.lifetime_signal_$.aborted) return
+        if (!res.ok) throw operationResponseError$({msg:res.msg},"Could not load uncosted sales.")
+        const target=findUncostedTarget(res.data.nodes$.iterate(),node)
+        const doc=target?.document$
+        if (!doc || isEmptyRef$(doc)) {
+            Status$.title$="No uncosted sales in the selected scope."
+            return
+        }
+        await openReferenceObject$(f,doc.ref_guid_$)
+        if (!f.lifetime_signal_$.aborted) await control.generate()
+    }
     async function detach() {
         const drill=control.drill(f.period$)
         if (!drill) return
@@ -162,7 +194,7 @@ function FormJSX(f:FForm<Form>) {
         List$.set_search_text_$("")
         return List$.refresh_$()
     }
-    f.use$(Tree$.path$.current_data$)(control.activate)
+    f.use$(Tree$.path$.current_data$)(()=>{control.activate();updateCoverage()})
     f.use$(p.period$,p.variant$,p.enterprise$, p.sku$)(()=>void control.generate())
     if (pinned) List$.before_initial_load$=()=>{
         List$.apply_browser_query_settings_$(pinned.settings)
@@ -180,6 +212,7 @@ function FormJSX(f:FForm<Form>) {
             <Refresh$ command$={formCommand$("Refresh",control.generate)}/>
             <Expand$ visible$={!pinned} command$={formCommand$("Open details",detach)}/>
             <Open$ command$={formCommand$("Open document",open)}/>
+            <OpenUncosted$ visible$={false} command$={formCommand$("Open uncosted",openUncosted)}/>
             <Print$ command$={printDetails(f,"Sales and gross profit",()=>f.period$,readReport,()=>List$.visible$!==false && !!List$.source_$,()=>Status$.title$)}/>
             <Reset$ command$={formCommand$("Reset filters",reset)}/>
 
@@ -213,6 +246,7 @@ function FormJSX(f:FForm<Form>) {
             })}/>
         </Actions$>
         <Status$/>
+        <Coverage$ visible$={false}/>
         <Panels$ group$={ui_enum_child_form_items_group.horizontal$} horizontal_stretch$ vertical_stretch$>
             <Tree$ visible$={!pinned} data_path$={p.nodes$} initial_tree_view_level$={3} read_only$ vertical_stretch$ horizontal_stretch$
                 on_selection$={e=>{e.standard_processing$=false;void detach()}}>
@@ -223,6 +257,7 @@ function FormJSX(f:FForm<Form>) {
                 <NodeSold$ data_path$={Tree$.rowPath_$.sold$} title$="Net sold" width$={10}/>
                 <NodeProduced$ data_path$={Tree$.rowPath_$.produced$} title$="Produced" width$={10}/>
                 <NodeLoss$ data_path$={Tree$.rowPath_$.loss$} title$="Loss" width$={10}/>
+                <NodeCosted$ data_path$={Tree$.rowPath_$.required$} title$="Costed" width$={14} custom_table_cell$={(use,r)=>{const [required$,costed$,linked_required$,linked_costed$,open_qty$,cross_period_costed$,other_dept_costed$,unallocated_cost$,shared_costed$,shared_open_qty$]=use(r.required$,r.costed$,r.linked_required$,r.linked_costed$,r.open_qty$,r.cross_period_costed$,r.other_dept_costed$,r.unallocated_cost$,r.shared_costed$,r.shared_open_qty$);return formatCostedCell({required$,costed$,linked_required$,linked_costed$,open_qty$,cross_period_costed$,other_dept_costed$,unallocated_cost$,shared_costed$,shared_open_qty$})}}/>
                 <NodeUnits$ data_path$={Tree$.rowPath_$.units$} title$="Units" width$={14}/>
                 <Margin$ data_path$={Tree$.rowPath_$.depth$} title$="Margin" width$={9} custom_table_cell$={(use,r)=>{const [profit,revenue]=use(r.profit$,r.revenue$);return margin(profit,revenue)}}/>
             </Tree$>

@@ -6,12 +6,13 @@ import {rest_report_node, rest_report_request, rest_report_variant, trigger, app
 import {sys_ui_f_button, sys_ui_f_field, sys_ui_f_field_label, sys_ui_f_group_page, sys_ui_f_group_pages, sys_ui_f_group_usual, sys_ui_f_table_view} from "typeser/ui-items";
 import {Decoration} from "typeser/ui/decoration";
 import {formCommand$, withObjectCommandErrors$} from "typeser/commands";
-import {sameRef$, type Ref} from "typeser/ref";
+import {isEmptyRef$, sameRef$, type Ref} from "typeser/ref";
 import {errorMessage$} from "typeser/utils";
 import {callCustomTrigger$} from "src/platform/runtime/custom-trigger-runtime";
 import {operationResponseError$} from "src/platform/runtime/operation-messages";
 import {openReferenceObject$, referenceWindow$} from "src/platform/ui/form/reference-tools";
 import {allTime, interval} from "../../../shared-ui/reports";
+import {analyzeSaleTrace, formatCoverage, type TraceMode} from "../../../shared-ui/trace";
 import {rest_sales_profit} from "./rest_sales_profit";
 import {rest_stock_statement} from "./rest_stock_statement";
 import {formApplicationContext$} from "src/platform/runtime/application-context";
@@ -25,11 +26,12 @@ export type Form = typeof rest_home
 export class rest_home extends md_form {
     declare batches$: attr_tree_wrapper<rest_report_node>
     declare products$: attr_tree_wrapper<rest_report_node>
+    declare related$: attr_tree_wrapper<rest_report_node>
     declare static readonly render_form_$: typeof FormJSX
     static spec_$: any = {
         static$: () => ({render_form_$: FormJSX} as const satisfies SpecStatic<Form>),
         staticFieldValues$: () => ({route_path$: "home", main_home_form$: true, code$: 115, description$: "Home"} as const satisfies SpecStaticValues<Form>),
-        instanceFields$: () => ({batches$: {role: attr_tree, type: rest_report_node, code$: 2, description$: "Production batches"}, products$: {role: attr_tree, type: rest_report_node, code$: 1, description$: "Products"}} as const satisfies SpecFields<Form>),
+        instanceFields$: () => ({batches$: {role: attr_tree, type: rest_report_node, code$: 2, description$: "Production batches"}, products$: {role: attr_tree, type: rest_report_node, code$: 1, description$: "Products"}, related$: {role: attr_tree, type: rest_report_node, code$: 3, description$: "Linked documents"}} as const satisfies SpecFields<Form>),
     } as const satisfies MdModelClassSpec<Form>
 }
 /*MD>>*/
@@ -38,15 +40,16 @@ export class rest_home extends md_form {
 function FormJSX(form: FForm<Form>) {
     const {Form$, createMaterializedItems_$: items} = form
     const {Page$, Story$, StoryLinks$, SummaryHead$, Totals$, Revenue$, Cost$, Profit$} = items(sys_ui_f_group_usual)
-    const {Workspace$, Sales$, Trace$, Breakdown$, Links$, Legacy$, Roles$, Switcher$, LocalRun$} = items(sys_ui_f_group_usual)
+    const {Workspace$, Sales$, Trace$, ModeBar$, Breakdown$, RelatedBox$, Links$, Legacy$, Roles$, Switcher$, LocalRun$} = items(sys_ui_f_group_usual)
     const {Title$} = items(sys_ui_f_field_label)
     const {LegacyText$, Acting$, Alert$, Status$, StoryText$, TraceText$} = items(Decoration)
-    const {Kicker$, GitHub$, Platform$, Setup$, Branch$, Period$, Amount$, Spent$, Earned$, RevenueLabel$, CostLabel$, ProfitLabel$} = items(Decoration)
-    const {SoldLabel$, Hint$, Name$, Question$, Lines$, Prices$, Intro$, Explore$, DemoInfo$, AllSales$} = items(Decoration)
-    const {WriteInfo$, Docker$, Package$} = items(Decoration)
-    const {OpenOutput$, OpenReturn$, Preparation$, WriteOff$, Stock$, Details$, Refresh$} = items(sys_ui_f_button)
+    const {Kicker$, GitHub$, StartTemplate$, Platform$, Setup$, Branch$, Period$, Amount$, Spent$, Earned$, RevenueLabel$, CostLabel$, ProfitLabel$, CostCoverage$} = items(Decoration)
+    const {SoldLabel$, Hint$, Name$, Coverage$, Question$, Lines$, Prices$, RelatedLabel$, Intro$, Explore$, DemoInfo$, AllSales$} = items(Decoration)
+    const {WriteInfo$, Docker$, Package$, TemplateCmd$} = items(Decoration)
+    const {ModeSelected$, ModeAll$, OpenSale$, OpenOutput$, OpenReturn$, OpenUncosted$, OpenRelated$, Preparation$, WriteOff$, Stock$, Details$, Refresh$} = items(sys_ui_f_button)
     const {Guest$, Reader$, Writer$, Editor$} = items(sys_ui_f_button)
     const {Products$} = items(sys_ui_f_table_view<typeof form.products$>)
+    const {Related$} = items(sys_ui_f_table_view<typeof form.related$>)
     const {Tabs$} = items(sys_ui_f_group_pages)
     const {ProductionPage$, SalesPage$} = items(sys_ui_f_group_page)
     const {BatchTotals$, BatchNumber$, PrepCost$, OutputCost$, BatchWorkspace$, Kitchen$, BatchDetail$, Ingredients$, BatchLinks$} = items(sys_ui_f_group_usual)
@@ -54,8 +57,9 @@ function FormJSX(form: FForm<Form>) {
     const {BatchLabel$, BatchHint$, Stages$, BatchName$, BatchQuestion$, BatchInfo$, InputNames$, InputPrices$} = items(Decoration)
     const {Batches$} = items(sys_ui_f_table_view<typeof form.batches$>)
     const {OpenBatch$, BatchStock$, OpenLine$} = items(sys_ui_f_button)
-    const {Item$, Source$, Turnover$, Expense$, Dish$, Stage$, Made$, BatchCost$} = items(sys_ui_f_field)
+    const {Item$, Source$, Turnover$, Expense$, Dish$, Stage$, Made$, BatchCost$, RelDoc$, RelSource$, RelCost$} = items(sys_ui_f_field)
     const dockerGuide = "https://github.com/tspoh/TypeSer/blob/main/docs/docker-dev.md#choose-a-configuration"
+    const startGuide = "https://github.com/tspoh/TypeSer-restaurant#start-from-restaurant"
     const manager = form.layout_states_$?.manager$ as FForm<typeof app_manager> | undefined
     if (manager && manager.nav_tree_open$ === null) {
         manager.nav_tree_open$ = true
@@ -89,12 +93,14 @@ function FormJSX(form: FForm<Form>) {
     let data: rest_report_node[] = []
     let sales: rest_report_node[] = []
     let batches: rest_report_node[] = []
+    let traceMode: TraceMode = "selected"
+    let sale: rest_report_node | undefined
     let output: rest_report_node | undefined
     let returned: rest_report_node | undefined
+    let uncosted: rest_report_node | undefined
     let preparation: rest_report_node | undefined
     let waste: rest_report_node | undefined
 
-    const single = (rows:rest_report_node[]) => rows.length === 1 ? rows[0] : undefined
     const sum = (rows:rest_report_node[],value:(row:rest_report_node)=>number) =>
         rows.reduce((total,row)=>total+value(row),0)
     const cost = (row:rest_report_node) => row.cost$
@@ -104,6 +110,26 @@ function FormJSX(form: FForm<Form>) {
     const breakdown = (names:typeof Lines$,values:typeof Prices$,rows:{caption:string,cost:number}[]) => {
         names.title$ = rows.map(r=>r.caption).join("\n")
         values.title$ = rows.map(r=>money(r.cost)).join("\n")
+    }
+    const copyNode = (row:rest_report_node) => ({
+        path_key$:row.path_key$, caption$:row.caption$, enterprise$:row.enterprise$,
+        department$:row.department$, sku$:row.sku$, sold$:row.sold$, produced$:row.produced$,
+        revenue$:row.revenue$, cost$:row.cost$, profit$:row.profit$, document$:row.document$, source$:row.source$,
+        required$:row.required$, costed$:row.costed$, linked_required$:row.linked_required$,
+        linked_costed$:row.linked_costed$, open_qty$:row.open_qty$,
+        cross_period_costed$:row.cross_period_costed$, other_dept_costed$:row.other_dept_costed$,
+        linked_revenue$:row.linked_revenue$, linked_cost$:row.linked_cost$,
+        unallocated_cost$:row.unallocated_cost$, shared_costed$:row.shared_costed$,
+        shared_open_qty$:row.shared_open_qty$, sale_document$:row.sale_document$, month$:row.month$,
+    })
+    function syncModeButtons() {
+        ModeSelected$.class_name$ = traceMode==="selected" ? "rh-mode rh-mode-active" : "rh-mode"
+        ModeAll$.class_name$ = traceMode==="all" ? "rh-mode rh-mode-active" : "rh-mode"
+    }
+    function setMode(next:TraceMode) {
+        traceMode = next
+        syncModeButtons()
+        saleDetail()
     }
     function batchDetail() {
         const current = Batches$.current_data$
@@ -125,56 +151,88 @@ function FormJSX(form: FForm<Form>) {
         const current = Products$.current_data$
         Trace$.visible$ = !!current
         if (!current) return
-        const matches = (row:rest_report_node) => sameRef$(row.enterprise$,current.enterprise$) && sameRef$(row.sku$,current.sku$)
-        const rows = sales.filter(row=>matches(row) && sameRef$(row.department$,current.department$))
-        const sold = sum(rows,n=>n.sold$)
-        const expense = sum(rows,cost)
-        const balance = data.find(n=>n.source$==="Balance" && matches(n))
-        output = single(rows.filter(n=>n.source$==="Output"))
-        returned = single(rows.filter(n=>n.source$==="Return"))
-        preparation = single(data.filter(n=>n.source$==="Prep" && matches(n)))
-        waste = single(data.filter(n=>n.source$==="Write-off" && matches(n)))
-        OpenOutput$.visible$ = !!output && current.source$!=="Output"
-        OpenReturn$.visible$ = !!returned && current.source$!=="Return"
-        Preparation$.visible$ = WriteOff$.visible$ = false
+        const summary = analyzeSaleTrace(data,sales,current,traceMode)
+        sale = summary.sales.length===1 ? summary.sales[0] : undefined
+        output = summary.outputs.length===1 ? summary.outputs[0] : undefined
+        returned = summary.returns.length===1 ? summary.returns[0] : undefined
+        uncosted = summary.uncosted[0]
+        preparation = summary.reconcilesBatch ? summary.preparation : undefined
+        waste = summary.reconcilesBatch ? summary.waste : undefined
+        OpenSale$.visible$ = !!sale && !sameRef$(sale.document$,current.document$)
+        if (sale) OpenSale$.title$ = sale.source$==="Shift" ? "Shift" : "Sale"
+        OpenOutput$.visible$ = !!output && !sameRef$(output.document$,current.document$)
+        OpenReturn$.visible$ = !!returned && !sameRef$(returned.document$,current.document$)
+        OpenUncosted$.visible$ = !!uncosted && !sameRef$(uncosted.document$,current.document$)
+        Preparation$.visible$ = WriteOff$.visible$ = summary.reconcilesBatch
         Name$.title$ = current.caption$
-        Question$.title$ = "Where did "+money(expense)+" go?"
-        const facts = [quantity(sold)+" sold · "+money(sum(rows,n=>n.profit$))+" gross profit"]
-        if (returned) facts.push(quantity(sold-returned.sold$)+" shipped · "+quantity(-returned.sold$)+" returned · "+money(-returned.revenue$)+" credited")
-        // Only explain the full batch when the units and costs reconcile.
-        const parts = output && batches.filter(n=>sameRef$(n.document$,output?.document$)).length===1 ? inputs(output) : []
-        const costs = rows.filter(n=>n.cost$!==0)
-        let lines = costs.length===1 && output && parts.length && Math.round(sum(parts,cost)*100)===Math.round(expense*100)
-            ? parts.map(n=>({caption:n.caption$,cost:n.cost$}))
-            : costs.map(n=>({caption:n.source$,cost:n.cost$}))
-        if (output && preparation && waste && balance && output.produced$===sold &&
-            Math.round((sold+waste.produced$+balance.produced$)*1e6)===Math.round(preparation.produced$*1e6) &&
-            Math.round((expense+waste.cost$+balance.cost$)*100)===Math.round(preparation.cost$*100)) {
-            Question$.title$ = "Where did all "+quantity(preparation.produced$)+" go?"
-            lines = [
-                {caption:quantity(preparation.produced$)+" prepared", cost:preparation.cost$},
-                {caption:quantity(sold)+" sold", cost:expense},
-                {caption:quantity(waste.produced$)+" written off", cost:waste.cost$},
-                {caption:quantity(balance.produced$)+" left in stock", cost:balance.cost$},
-            ]
-            Preparation$.visible$ = WriteOff$.visible$ = true
-        } else if (balance) facts.push(quantity(balance.produced$)+" left in stock · "+money(balance.cost$))
-        breakdown(Lines$,Prices$,lines)
-        Breakdown$.visible$ = !!lines.length
+        if (summary.required>0) {
+            const cov = formatCoverage(summary.costed,summary.required)
+            Coverage$.title$ = summary.provisional
+                ? (summary.costed===0 && !summary.crossPeriod ? cov+" · revenue only" : cov+" · provisional")
+                : summary.departmentSplitAmbiguous
+                    ? cov+" · dept split unassigned"
+                    : cov
+            Coverage$.class_name$ = summary.provisional || summary.departmentSplitAmbiguous ? "rh-coverage rh-coverage-open" : "rh-coverage"
+            Coverage$.visible$ = true
+        } else {
+            Coverage$.visible$ = false
+        }
+        Question$.title$ = summary.reconcilesBatch && summary.preparation
+            ? "Where did all "+quantity(summary.preparation.produced$)+" go?"
+            : summary.provisional && summary.cost===0
+                ? "Revenue recorded · awaiting output"
+                : "Where did "+money(summary.cost)+" go?"
+        const profitLabel = summary.provisional ? "provisional gross profit" : "gross profit"
+        const facts = [quantity(summary.sold)+" sold · "+money(summary.profit)+" "+profitLabel]
+        if (summary.provisional) {
+            facts.push("Includes all sales revenue and only posted cost of sales.")
+        }
+        if (summary.returns.length) {
+            const retQty = sum(summary.returns,n=>-n.sold$)
+            const retRev = sum(summary.returns,n=>-n.revenue$)
+            if (retQty>0 || retRev>0) {
+                facts.push(quantity(summary.sold+retQty)+" shipped · "+quantity(retQty)+" returned · "+money(retRev)+" credited")
+            }
+        }
+        if (summary.crossPeriod) {
+            const linkedProfit = summary.linkedRevenue - summary.linkedCost
+            facts.push("Outside period: "+quantity(summary.crossPeriodCosted)+" costed · linked sales "+money(summary.linkedRevenue)+" · linked cost "+money(summary.linkedCost)+" · linked profit "+money(linkedProfit))
+        }
+        if (summary.unallocatedOutputs.length) {
+            const count = summary.unallocatedOutputs.length
+            facts.push(summary.departmentSplitAmbiguous
+                ? "Unallocated by department: "+money(summary.unallocatedCost)+" across "+count+(count===1 ? " shared output" : " shared outputs")
+                : "Posted in another department: "+money(summary.unallocatedCost)+" across "+count+(count===1 ? " output" : " outputs"))
+        }
+        if (!summary.reconcilesBatch && summary.balance) {
+            facts.push("Item stock (all batches): "+quantity(summary.balance.produced$)+" left · "+money(summary.balance.cost$))
+        }
+        breakdown(Lines$,Prices$,summary.lines)
+        Breakdown$.visible$ = !!summary.lines.length
         TraceText$.title$ = facts.join("\n")
-        SelectedLine$.title$ = [outlet(current),current.source$+" · "+quantity(current.sold$ || current.produced$)].join(" · ")
+        const scopeLabel = traceMode==="selected" ? "Selected shift" : "All sales of this item"
+        SelectedLine$.title$ = [outlet(current),scopeLabel,current.source$+" · "+quantity(current.sold$ || current.produced$)].join(" · ")
+        form.related$.clear()
+        const showRelated = summary.sales.length>1 || summary.outputs.length>1 || summary.returns.length>1 ||
+            summary.unallocatedOutputs.length>0 || summary.uncosted.length>0
+        if (showRelated) {
+            for (const row of summary.relatedDocs) form.related$.addLast(copyNode(row))
+            Related$.current_row$ = form.related$.firstRow
+            RelatedLabel$.title$ = summary.uncosted.length && !summary.outputs.length
+                ? "Uncosted sales"
+                : "Linked documents ("+summary.relatedDocs.length+")"
+        }
+        RelatedBox$.visible$ = showRelated && form.related$.length>0
+        OpenRelated$.visible$ = RelatedBox$.visible$
     }
+    syncModeButtons()
     form.use$(Batches$.path$.current_data$)(batchDetail)
     form.use$(Products$.path$.current_data$)(saleDetail)
 
     function populate(grid:typeof Products$,table:typeof form.products$,rows:rest_report_node[],preferred:(r:rest_report_node)=>boolean) {
         const previous = grid.current_data$?.path_key$
         table.clear()
-        for (const row of rows) table.addLast({
-            path_key$:row.path_key$, caption$:row.caption$, enterprise$:row.enterprise$,
-            department$:row.department$, sku$:row.sku$, sold$:row.sold$, produced$:row.produced$,
-            revenue$:row.revenue$, cost$:row.cost$, profit$:row.profit$, document$:row.document$, source$:row.source$,
-        })
+        for (const row of rows) table.addLast(copyNode(row))
         grid.class_name$ = rows.length<=4 ? "rh-grid rh-short" : rows.length<=7 ? "rh-grid rh-medium" : "rh-grid"
         grid.show_pager$ = rows.length>9
         grid.current_row$ = table.find(row=>previous ? row.path_key$===previous : preferred(row)) ?? table.firstRow
@@ -204,6 +262,14 @@ function FormJSX(form: FForm<Form>) {
             Amount$.title$ = money(sum(sales,n=>n.revenue$))
             Spent$.title$ = money(sum(sales,cost))
             Earned$.title$ = money(sum(sales,n=>n.profit$))
+            const totalReq = sum(branches,n=>n.required$)
+            const totalCosted = sum(branches,n=>n.costed$)
+            const openTotal = totalReq>0 && totalCosted<totalReq
+            ProfitLabel$.title$ = openTotal ? "Provisional gross profit" : "Gross profit"
+            CostCoverage$.title$ = totalReq>0
+                ? formatCoverage(totalCosted,totalReq)+(openTotal ? " · provisional (all revenue, posted cost)" : "")
+                : ""
+            CostCoverage$.visible$ = totalReq>0
             populate(Batches$,form.batches$,batches,n=>n.caption$==="Flat white")
             populate(Products$,form.products$,sales,n=>n.source$==="Return")
             BatchWorkspace$.visible$ = !!batches.length
@@ -219,7 +285,7 @@ function FormJSX(form: FForm<Form>) {
         }
     }
     const openDocument = (node?:rest_report_node) => withObjectCommandErrors$(form,async()=>{
-        if (node?.document$) await openReferenceObject$(form,node.document$.ref_guid_$)
+        if (node?.document$ && !isEmptyRef$(node.document$)) await openReferenceObject$(form,node.document$.ref_guid_$)
     })
     async function report(row:rest_report_node | undefined,stock:boolean) {
         if (!row) return
@@ -235,9 +301,10 @@ function FormJSX(form: FForm<Form>) {
                 <Title$ class_name$="rh-title" markdown$ title$="# Rebuild the workflows you need"/>
                 <StoryText$ class_name$="rh-story-text" title$="You don’t have to be the original developer. Rewrite a legacy app or reverse-engineer a SaaS workflow by comparing what goes in and what comes out. Use this MIT template to try it on a real example."/>
                 <StoryLinks$ class_name$="rh-links">
-                    <GitHub$ class_name$="rh-primary" title$="Get the MIT template ↗" link$="https://github.com/tspoh/TypeSer-restaurant" target$="_blank" rel$="noopener noreferrer"/>
+                    <StartTemplate$ class_name$="rh-primary" title$="Start from Restaurant ↗" link$={startGuide} target$="_blank" rel$="noopener noreferrer"/>
+                    <GitHub$ class_name$="rh-link" title$="MIT template source ↗" link$="https://github.com/tspoh/TypeSer-restaurant" target$="_blank" rel$="noopener noreferrer"/>
                     <Platform$ class_name$="rh-link" title$="TypeSer source ↗" link$="https://github.com/tspoh/TypeSer" target$="_blank" rel$="noopener noreferrer"/>
-                    <Setup$ class_name$="rh-link" title$="Run locally ↗" link$={dockerGuide} target$="_blank" rel$="noopener noreferrer"/>
+                    <Setup$ class_name$="rh-link" title$="Preview in Docker ↗" link$={dockerGuide} target$="_blank" rel$="noopener noreferrer"/>
                 </StoryLinks$>
             </Story$>
             <SummaryHead$ class_name$="rh-heading">
@@ -282,14 +349,14 @@ function FormJSX(form: FForm<Form>) {
                 <SalesPage$ class_name$="rh-summary" title$="Sales">
                     <Totals$ class_name$="rh-totals">
                         <Revenue$ class_name$="rh-total"><RevenueLabel$ title$="Revenue"/><Amount$ class_name$="rh-figure"/></Revenue$>
-                        <Cost$ class_name$="rh-total"><CostLabel$ title$="Cost of sales"/><Spent$ class_name$="rh-figure"/></Cost$>
+                        <Cost$ class_name$="rh-total"><CostLabel$ title$="Cost of sales"/><Spent$ class_name$="rh-figure"/><CostCoverage$ class_name$="rh-hint"/></Cost$>
                         <Profit$ class_name$="rh-total"><ProfitLabel$ title$="Gross profit"/><Earned$ class_name$="rh-figure"/></Profit$>
                     </Totals$>
                     <NoSales$ class_name$="rh-alert" title$="No posted sales are visible for this account."/>
                     <Workspace$ class_name$="rh-workspace">
                         <Sales$ class_name$="rh-sales">
                             <SoldLabel$ class_name$="rest-eyebrow" title$="Sales by document"/>
-                            <Hint$ class_name$="rh-hint" title$="Select a row to see the totals for that item."/>
+                            <Hint$ class_name$="rh-hint" title$="Select a row to trace that shift or compare all sales of the item."/>
                             <Products$ data_path$={form.path_$.products$} read_only$ class_name$="rh-grid"
                                 on_selection$={e=>{e.standard_processing$=false;void openDocument(Products$.current_data$)}}>
                                 <Item$ data_path$={Products$.rowPath_$.caption$} horizontal_stretch$ width$={5} title$="Item"/>
@@ -301,14 +368,31 @@ function FormJSX(form: FForm<Form>) {
                         </Sales$>
                         <Trace$ class_name$="rh-trace">
                             <Name$ class_name$="rest-eyebrow"/>
+                            <ModeBar$ class_name$="rh-modes">
+                                <ModeSelected$ class_name$="rh-mode rh-mode-active" command$={formCommand$("Selected shift",()=>setMode("selected"))}/>
+                                <ModeAll$ class_name$="rh-mode" command$={formCommand$("All sales of this item",()=>setMode("all"))}/>
+                            </ModeBar$>
+                            <Coverage$ class_name$="rh-coverage"/>
                             <Question$ class_name$="rh-question"/>
                             <Breakdown$ class_name$="rh-breakdown"><Lines$ class_name$="rh-lines"/><Prices$ class_name$="rh-prices"/></Breakdown$>
                             <TraceText$ class_name$="rh-facts"/>
+                            <RelatedBox$ class_name$="rh-related">
+                                <RelatedLabel$ class_name$="rest-eyebrow" title$="Linked documents"/>
+                                <Related$ data_path$={form.path_$.related$} read_only$ class_name$="rh-grid rh-short"
+                                    on_selection$={e=>{e.standard_processing$=false;void openDocument(Related$.current_data$)}}>
+                                    <RelDoc$ data_path$={Related$.rowPath_$.document$} horizontal_stretch$ width$={8} title$="Document"/>
+                                    <RelSource$ data_path$={Related$.rowPath_$.source$} width$={4} title$="Type"/>
+                                    <RelCost$ data_path$={Related$.rowPath_$.cost$} width$={4} title$="Cost"/>
+                                </Related$>
+                            </RelatedBox$>
                             <SelectedLine$ class_name$="rh-selection"/>
                             <Links$ class_name$="rh-links">
                                 <OpenLine$ class_name$="rh-action" command$={formCommand$("Open document",()=>openDocument(Products$.current_data$))}/>
+                                <OpenSale$ class_name$="rh-action" command$={formCommand$("Source sale",()=>openDocument(sale))}/>
                                 <OpenOutput$ class_name$="rh-action" command$={formCommand$("Output",()=>openDocument(output))}/>
                                 <OpenReturn$ class_name$="rh-action" command$={formCommand$("Return",()=>openDocument(returned))}/>
+                                <OpenUncosted$ class_name$="rh-action" command$={formCommand$("Open uncosted",()=>openDocument(uncosted))}/>
+                                <OpenRelated$ class_name$="rh-action" command$={formCommand$("Open linked",()=>openDocument(Related$.current_data$))}/>
                                 <Preparation$ class_name$="rh-action" command$={formCommand$("Preparation",()=>openDocument(preparation))}/>
                                 <WriteOff$ class_name$="rh-action" command$={formCommand$("Write-off",()=>openDocument(waste))}/>
                                 <Details$ class_name$="rh-action" command$={formCommand$("Sales report",()=>report(Products$.current_data$,false))}/>
@@ -334,10 +418,11 @@ function FormJSX(form: FForm<Form>) {
                     <Editor$ command$={choose("Reference editor","editor")}/>
                 </Switcher$>
                 <Status$ class_name$="rh-hint"/>
-                <WriteInfo$ class_name$="rh-hint" title$="To test who can save and post documents, run Restaurant locally."/>
+                <WriteInfo$ class_name$="rh-hint" title$="Create an editable learning copy (use another folder with --clean for a clean app without The Quay), or run a local Docker preview."/>
                 <LocalRun$ class_name$="rh-links">
+                    <TemplateCmd$ class_name$="rh-package" title$="npm create typeser@2.0.14 cafe -- --template=@typeser/restaurant@0.0.3"/>
                     <Docker$ class_name$="rh-link" title$="Docker setup ↗" link$={dockerGuide} target$="_blank" rel$="noopener noreferrer"/>
-                    <Package$ class_name$="rh-package" title$="TYPESER_DEMO_PACKAGE=@typeser/restaurant@latest"/>
+                    <Package$ class_name$="rh-package" title$="TYPESER_DEMO_PACKAGE=@typeser/restaurant@0.0.3"/>
                 </LocalRun$>
             </Roles$>
         </Page$>
