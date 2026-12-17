@@ -1,0 +1,73 @@
+name: Set default branch to latest release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restaurant-default-branch
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'tspoh/TypeSer-restaurant' && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify release trees and update repository settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMIN_TOKEN: ${{ secrets.RESTAURANT_DEFAULT_BRANCH_TOKEN }}
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const url = 'https://api.github.com/repos/tspoh/TypeSer-restaurant'
+          async function api(path, update) {
+            const token = update ? process.env.ADMIN_TOKEN : process.env.GH_TOKEN
+            if (!token) throw new Error('Missing RESTAURANT_DEFAULT_BRANCH_TOKEN')
+            const response = await fetch(url + path, {
+              method: update ? 'PATCH' : 'GET',
+              redirect: 'error',
+              headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+              body: JSON.stringify(update)
+            })
+            if (!response.ok) throw new Error('GitHub API ' + path + ' HTTP ' + response.status)
+            return response.json()
+          }
+
+          // Resolve Latest at execution time, including on delayed runs and manual retries.
+          const latest = await api('/releases/latest')
+          const tag = latest.tag_name
+          if (latest.draft || latest.prerelease || !/^v\d+\.\d+\.\d+$/.test(tag))
+            throw new Error('Expected a stable vX.Y.Z release')
+          const branch = 'release/' + tag
+          const current = (await api('')).default_branch
+          // The current branch may already contain changes for the next release.
+          if (current === branch) {
+            console.log('Already the default branch:', branch)
+            process.exit(0)
+          }
+          const version = name => name.slice('release/v'.length).split('.').map(BigInt)
+          if (/^release\/v\d+\.\d+\.\d+$/.test(current)) {
+            const old = version(current)
+            const next = version(branch)
+            const i = old.findIndex((part, i) => part !== next[i])
+            if (i >= 0 && old[i] > next[i]) throw new Error('Refusing a version downgrade')
+          }
+          const release = await api('/commits/refs%2Ftags%2F' + tag)
+          const head = await api('/branches/' + encodeURIComponent(branch))
+          if (head.name !== branch || !release.commit.tree.sha ||
+              release.commit.tree.sha !== head.commit.commit.tree.sha)
+            throw new Error('Release tag and branch must have identical trees')
+          if ((await api('/releases/latest')).tag_name !== tag ||
+              (await api('')).default_branch !== current)
+            throw new Error('Release or default branch changed during validation. Retry.')
+          await api('', { default_branch: branch })
+          if ((await api('')).default_branch !== branch)
+            throw new Error('Default branch verification failed')
+          console.log('Verified default branch:', branch)
+          NODE
