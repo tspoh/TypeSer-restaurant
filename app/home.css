@@ -279,6 +279,23 @@
 .rh-prices { text-align: right; font-weight: 700 }
 .rh-lines { text-overflow: ellipsis }
 .rh-facts { font-size: .94rem; margin-bottom: .85rem }
+.rh-modes { display: flex; flex-wrap: wrap; gap: .35rem; margin: .45rem 0 .4rem }
+.rest-home .rh-mode {
+    padding: .28rem .65rem;
+    color: var(--rh-muted);
+    background: transparent;
+    border: 1px solid var(--rh-border);
+    border-radius: 999px;
+    font: inherit;
+    font-size: .84rem;
+    line-height: 1.3;
+    cursor: pointer;
+}
+.rest-home .rh-mode:hover { color: var(--rh-ink); background: var(--v-button-hover-bg) }
+.rest-home .rh-mode-active { color: var(--rh-ink); background: var(--v-button-bg); border-color: var(--rh-green); font-weight: 700 }
+.rh-coverage { display: block; font-size: .9rem; font-weight: 600; color: var(--rh-green); margin-bottom: .25rem }
+.rh-coverage-open { color: var(--rh-gold) }
+.rh-related { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .75rem }
 .rh-trace .rh-links { gap: .4rem }
 .rh-legacy {
     display: grid;

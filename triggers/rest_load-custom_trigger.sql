@@ -350,6 +350,15 @@ BEGIN
         IF mode<>'status' THEN CALL a_log_error(result.msg,result.failed,output_value.stage$); END IF;
         RETURN;
     END IF;
+    IF installed.singleton IS NULL AND (SELECT count(*) FROM a_auth_user u
+        WHERE u.email IN ('reader@example.invalid','mixed@example.invalid','editor@example.invalid')
+          AND u.corp IS FALSE AND u.dba IS FALSE AND u.dev IS FALSE AND u.debug IS FALSE) < 3 THEN
+        output_value.allowed$ := false;
+        output_value.loaded$ := 0;
+        output_value.stage$ := 'Clean project initialized without The Quay demo data.';
+        IF mode<>'status' THEN CALL a_log_error(result.msg,result.failed,output_value.stage$); END IF;
+        RETURN;
+    END IF;
     IF (mode='fill' AND installed.singleton) OR (mode='clear' AND installed.singleton IS NULL) THEN mode:='status'; END IF;
     IF mode<>'status' THEN
         -- Serialize the ownership check and the entire mutation with ordinary writes, too.

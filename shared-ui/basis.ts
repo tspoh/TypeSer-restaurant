@@ -32,6 +32,21 @@ async function chooseWarehouse(owner:Owner,options:Pick<BanquetNeed,"warehouse"|
     return options.find(x=>x.warehouse===selected)?.warehouse
 }
 
+export function shiftSingleDepartment(s:{
+    lines$:{iterate():Iterable<{component_of$:string,department$:m.rest_shift$lines["department$"]}>},
+    operations$:{iterate():Iterable<{department$:m.rest_shift$lines["department$"],lines$:{iterate():Iterable<{component_of$:string,department$:m.rest_shift$lines["department$"]}>}}>},
+}){
+    const deps:m.rest_shift$lines["department$"][]=[]
+    let hasEmpty=false
+    const add=(dep:m.rest_shift$lines["department$"]|undefined)=>{
+        if(!dep||isEmptyRef$(dep)){hasEmpty=true;return}
+        if(!deps.some(d=>sameRef$(d,dep)))deps.push(dep)
+    }
+    for(const r of s.lines$.iterate())if(!assigned(r.component_of$))add(r.department$)
+    for(const op of s.operations$.iterate())for(const r of op.lines$.iterate())if(!assigned(r.component_of$))add(isEmptyRef$(r.department$)?op.department$:r.department$)
+    return !hasEmpty&&deps.length===1?deps[0]:undefined
+}
+
 export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,readerFactory=makeReader,pick=chooseWarehouse){
     function origin(line:string,s:m.rest_receipt,lot:m.rest_allocation,key:string,qty:number){
         return {section$:m.rest_stock_section.goods$.ref$,line_key$:key,quantity$:qty,series$:lot.series$,warehouse$:s.warehouse$,uom$:lot.uom$,
@@ -387,7 +402,11 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
         else if(s instanceof m.rest_sale&&t instanceof m.rest_customer_return)returnSale(s,t)
         else if((s instanceof m.rest_shift||s instanceof m.rest_sale)&&t instanceof m.rest_output){
             if(s instanceof m.rest_sale)t.sale$=m.rest_sale.getRef$(s.ref$.ref_guid_$)
-            else t.shift$=m.rest_shift.getRef$(s.ref$.ref_guid_$)
+            else {
+                t.shift$=m.rest_shift.getRef$(s.ref$.ref_guid_$)
+                const dep=shiftSingleDepartment(s)
+                if(dep)t.department$=dep
+            }
             t.warehouse$=s.warehouse$
             await appendOutputs(t,s,p)
         }
@@ -526,7 +545,12 @@ export function commandTools(m:Domain,readPosting=postingTools(m).readPosting,re
             const t=m.rest_output.create_new_$()
             t.date$=new Date(f.date$);t.enterprise$=src.enterprise$;t.warehouse$=src.warehouse$;t.organization$=src.organization$
             if(src instanceof m.rest_sale){t.sale$=m.rest_sale.getRef$(x.id);t.department$=src.department$}
-            else {t.shift$=m.rest_shift.getRef$(x.id);t.department$=f.department$}
+            else {
+                t.shift$=m.rest_shift.getRef$(x.id)
+                // Assign a single unambiguous shift department; mixed-department shifts stay unallocated until split.
+                const dep=shiftSingleDepartment(src)
+                if(dep)t.department$=dep
+            }
             await appendOutputs(t,src,{date:t.date$,basis:x.id,target:m.rest_output.code$,organization:t.organization$.ref_guid_$,
                 enterprise:t.enterprise$.ref_guid_$,department:t.department$.ref_guid_$})
             if(f.lifetime_signal_$.aborted||initial!==snapshot())return

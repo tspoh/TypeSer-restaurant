@@ -25,26 +25,239 @@ BEGIN
         WHEN 'profit$', 'cost_trace$' THEN
             -- Both screens use the same posted sales, returns and cost movements.
             statement:=$tree$
-            WITH facts AS (
+            WITH basis_dept AS (
+                -- Sales and shifts in the selected period. Services track linked revenue but need no output.
+                SELECT m.recorder$ AS document$, m.enterprise$, m.department$, m.sku$,
+                       EXISTS (SELECT FROM rest_sku s JOIN rest_sku_type t ON t.ref$=s.sku_type$
+                           WHERE s.ref$=m.sku$ AND t.predefined_name$<>'service$') AS needs_output,
+                       min(m.period$) AS period$, sum(m.quantity$) AS qty, sum(m.amount$) AS rev
+                FROM rest_sales m
+                WHERE m.active$
+                  AND m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp
+                  AND (EXISTS (SELECT FROM rest_sale s WHERE s.ref$=m.recorder$)
+                    OR EXISTS (SELECT FROM rest_shift h WHERE h.ref$=m.recorder$))
+                  AND ((CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END) IS NULL OR m.enterprise$=(CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END))
+                  AND ((CASE WHEN ($2->>'sku')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'sku')::uuid END) IS NULL OR m.sku$=(CASE WHEN ($2->>'sku')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'sku')::uuid END))
+                GROUP BY m.recorder$, m.enterprise$, m.department$, m.sku$
+            ), basis_doc AS (
+                SELECT document$, enterprise$, sku$, bool_or(needs_output) AS needs_output,
+                       min(period$) AS period$, sum(qty) AS qty, sum(rev) AS rev, count(*) AS dept_count
+                FROM basis_dept
+                GROUP BY document$, enterprise$, sku$
+            ), coverage_doc AS (
+                -- Document-wide coverage matches rest_output_limit (by document and SKU across any department).
+                -- required$/costed$ reflect period-end status; linked_* reflect all linked returns and outputs on any date.
+                -- open_qty$ is the remaining output allowance across all dates and departments.
+                SELECT b.*,
+                       CASE WHEN b.needs_output THEN greatest(b.qty - coalesce(r.qty_period, 0), coalesce(i.qty_period, 0)) ELSE 0::numeric END AS required$,
+                       CASE WHEN b.needs_output THEN least(coalesce(i.qty_period, 0), greatest(b.qty - coalesce(r.qty_period, 0), coalesce(i.qty_period, 0))) ELSE 0::numeric END AS costed$,
+                       CASE WHEN b.needs_output THEN greatest(b.qty - coalesce(r.qty_all, 0), coalesce(i.qty_all, 0)) ELSE 0::numeric END AS linked_required$,
+                       CASE WHEN b.needs_output THEN least(coalesce(i.qty_all, 0), greatest(b.qty - coalesce(r.qty_all, 0), coalesce(i.qty_all, 0))) ELSE 0::numeric END AS linked_costed$,
+                       CASE WHEN b.needs_output THEN greatest(0::numeric, b.qty - coalesce(r.qty_all, 0) - coalesce(i.qty_all, 0)) ELSE 0::numeric END AS open_qty$,
+                       CASE WHEN b.needs_output THEN least(greatest(0::numeric, coalesce(i.qty_all, 0) - coalesce(i.qty_period, 0)),
+                           least(coalesce(i.qty_all, 0), greatest(b.qty - coalesce(r.qty_all, 0), coalesce(i.qty_all, 0)))) ELSE 0::numeric END AS cross_period_costed$,
+                       b.rev + coalesce(r.rev_all, 0) AS linked_revenue$,
+                       CASE WHEN b.needs_output THEN coalesce(i.cost_all, 0) ELSE 0::numeric END AS linked_cost$,
+                       CASE WHEN b.needs_output THEN coalesce(i.cost_period, 0) ELSE 0::numeric END AS cost_period
+                FROM basis_doc b
+                LEFT JOIN LATERAL (
+                    SELECT sum(-m.quantity$) FILTER (WHERE NOT c.write_off$ AND m.quantity$ < 0 AND m.period$ <= ($2->>'until')::timestamp) AS qty_period,
+                           sum(-m.quantity$) FILTER (WHERE NOT c.write_off$ AND m.quantity$ < 0) AS qty_all,
+                           sum(m.amount$) AS rev_all
+                    FROM rest_sales m JOIN rest_customer_return c ON c.ref$=m.recorder$
+                    WHERE m.active$ AND c.sale$=b.document$ AND m.sku$=b.sku$
+                ) r ON true
+                LEFT JOIN LATERAL (
+                    SELECT sum(m.quantity$) AS qty_all,
+                           sum(m.quantity$) FILTER (WHERE m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp) AS qty_period,
+                           sum(m.cost$) AS cost_all,
+                           sum(m.cost$) FILTER (WHERE m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp) AS cost_period
+                    FROM rest_sales_cost m JOIN rest_output o ON o.ref$=m.recorder$
+                    WHERE m.active$ AND b.document$ IN (o.sale$,o.shift$) AND m.sku$=b.sku$
+                ) i ON true
+            ), coverage_dept_raw AS (
+                SELECT b.document$, b.enterprise$, b.department$, b.sku$, b.needs_output, b.period$,
+                       d.dept_count,
+                       d.required$ AS doc_req_period, d.costed$ AS doc_costed_period,
+                       d.linked_required$ AS doc_linked_req, d.linked_costed$ AS doc_linked_costed,
+                       d.open_qty$ AS doc_open_qty, d.cross_period_costed$ AS doc_cross_period,
+                       d.linked_revenue$ AS doc_linked_rev, d.linked_cost$ AS doc_linked_cost,
+                       d.cost_period AS doc_cost_period,
+                       (b.department$ IS NULL OR b.department$::uuid <= '00000000-0000-0000-0000-00000000ffff'::uuid) AS is_empty_dept,
+                       CASE WHEN NOT b.needs_output THEN 0::numeric
+                            WHEN d.dept_count = 1 THEN d.required$
+                            ELSE greatest(b.qty - coalesce(r.qty_period, 0), least(coalesce(i.qty_period, 0), b.qty)) END AS bd_req_period,
+                       CASE WHEN NOT b.needs_output THEN 0::numeric
+                            WHEN d.dept_count = 1 THEN d.linked_required$
+                            ELSE greatest(b.qty - coalesce(r.qty_all, 0), least(coalesce(i.qty_all, 0), b.qty)) END AS bd_req_all,
+                       coalesce(i.qty_period, 0) AS i_qty_period,
+                       coalesce(i.qty_all, 0) AS i_qty_all,
+                       coalesce(i.cost_period, 0) AS i_cost_period,
+                       coalesce(i.cost_all, 0) AS i_cost_all,
+                       CASE WHEN d.dept_count = 1 THEN d.linked_revenue$
+                            ELSE b.rev + coalesce(r.rev_all, 0) END AS bd_linked_rev
+                FROM basis_dept b
+                JOIN coverage_doc d ON d.document$=b.document$ AND d.enterprise$=b.enterprise$ AND d.sku$=b.sku$
+                LEFT JOIN LATERAL (
+                    SELECT sum(-m.quantity$) FILTER (WHERE NOT c.write_off$ AND m.quantity$ < 0 AND m.period$ <= ($2->>'until')::timestamp) AS qty_period,
+                           sum(-m.quantity$) FILTER (WHERE NOT c.write_off$ AND m.quantity$ < 0) AS qty_all,
+                           sum(m.amount$) AS rev_all
+                    FROM rest_sales m JOIN rest_customer_return c ON c.ref$=m.recorder$
+                    WHERE m.active$ AND c.sale$=b.document$ AND m.sku$=b.sku$
+                      AND m.department$ IS NOT DISTINCT FROM b.department$
+                ) r ON true
+                LEFT JOIN LATERAL (
+                    SELECT sum(m.quantity$) AS qty_all,
+                           sum(m.quantity$) FILTER (WHERE m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp) AS qty_period,
+                           sum(m.cost$) AS cost_all,
+                           sum(m.cost$) FILTER (WHERE m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp) AS cost_period
+                    FROM rest_sales_cost m JOIN rest_output o ON o.ref$=m.recorder$
+                    WHERE m.active$ AND b.document$ IN (o.sale$,o.shift$) AND m.sku$=b.sku$
+                      AND m.department$ IS NOT DISTINCT FROM b.department$
+                ) i ON true
+            ), coverage_dept_clean AS (
+                -- Evaluate period-end cleanliness strictly from movements inside the period (SYN-V01),
+                -- and all-dates cleanliness independently across all dates.
+                SELECT r.*,
+                       (r.needs_output AND r.dept_count > 1 AND r.i_qty_period > r.bd_req_period) AS has_excess_period,
+                       sum(CASE WHEN r.needs_output AND NOT r.is_empty_dept AND r.i_qty_period <> r.bd_req_period THEN 1 ELSE 0 END)
+                           OVER (PARTITION BY r.document$, r.enterprise$, r.sku$) AS non_empty_uncovered_period,
+                       (r.needs_output AND r.dept_count > 1 AND r.i_qty_all > r.bd_req_all) AS has_excess_all,
+                       sum(CASE WHEN r.needs_output AND NOT r.is_empty_dept AND r.i_qty_all <> r.bd_req_all THEN 1 ELSE 0 END)
+                           OVER (PARTITION BY r.document$, r.enterprise$, r.sku$) AS non_empty_uncovered_all
+                FROM coverage_dept_raw r
+            ), coverage_dept_alloc AS (
+                SELECT c.*,
+                       (c.needs_output AND NOT c.has_excess_period AND NOT (c.dept_count > 1 AND c.is_empty_dept AND c.non_empty_uncovered_period > 0)) AS is_clean_period,
+                       (c.needs_output AND NOT c.has_excess_all AND NOT (c.dept_count > 1 AND c.is_empty_dept AND c.non_empty_uncovered_all > 0)) AS is_clean_all
+                FROM coverage_dept_clean c
+            ), coverage_dept_pool AS (
+                SELECT a.*,
+                       CASE WHEN a.is_clean_period THEN least(a.i_qty_period, a.bd_req_period) ELSE 0::numeric END AS clean_qty_period,
+                       CASE WHEN a.is_clean_period THEN a.i_cost_period ELSE 0::numeric END AS clean_cost_period,
+                       (a.is_clean_period AND a.bd_req_period > 0 AND least(a.i_qty_period, a.bd_req_period) >= a.bd_req_period) AS period_closed,
+                       CASE WHEN a.is_clean_all THEN least(a.i_qty_all, a.bd_req_all) ELSE 0::numeric END AS clean_qty_all,
+                       CASE WHEN a.is_clean_all THEN least(greatest(0::numeric, a.i_qty_all - a.i_qty_period), least(a.i_qty_all, a.bd_req_all)) ELSE 0::numeric END AS clean_qty_outside,
+                       CASE WHEN a.is_clean_all THEN a.i_cost_all ELSE 0::numeric END AS clean_cost_all
+                FROM coverage_dept_alloc a
+            ), coverage_dept_eff AS (
+                -- Keep period-closed departments anchored to their in-period allocation (SYN-V01),
+                -- while retaining unambiguous all-dates department outputs alongside shared outputs (SYN-C01).
+                SELECT p.*,
+                       CASE WHEN p.period_closed THEN p.clean_qty_period
+                            WHEN p.is_clean_all THEN p.clean_qty_all
+                            ELSE p.clean_qty_period END AS alloc_qty_all,
+                       CASE WHEN p.period_closed THEN p.clean_cost_period
+                            WHEN p.is_clean_all THEN p.clean_cost_all
+                            ELSE p.clean_cost_period END AS alloc_cost_all,
+                       CASE WHEN p.period_closed THEN 0::numeric
+                            WHEN p.is_clean_all THEN p.clean_qty_outside
+                            ELSE 0::numeric END AS alloc_qty_outside,
+                       (p.period_closed OR (p.is_clean_all AND p.clean_qty_all >= p.bd_req_all)) AS dept_closed
+                FROM coverage_dept_pool p
+            ), coverage_dept_shift AS (
+                SELECT e.*,
+                       greatest(0::numeric, e.doc_linked_costed - sum(e.alloc_qty_all) OVER (PARTITION BY e.document$, e.enterprise$, e.sku$)) AS doc_unalloc_all,
+                       greatest(0::numeric, e.doc_linked_cost - sum(e.alloc_cost_all) OVER (PARTITION BY e.document$, e.enterprise$, e.sku$)) AS doc_unalloc_cost_all,
+                       greatest(0::numeric, e.doc_cross_period - sum(e.alloc_qty_outside) OVER (PARTITION BY e.document$, e.enterprise$, e.sku$)) AS doc_shared_cross
+                FROM coverage_dept_eff e
+            ), coverage_dept AS (
+                -- Department-level coverage keeps period-end status invariant to later-period outputs (SYN-V01),
+                -- preserves unambiguous cross-period department outputs alongside shared outputs (SYN-C01),
+                -- reports shared shift quantities/open balances explicitly without inventing per-department splits (SYN-V02),
+                -- and distinguishes $0.00 shared shift outputs from other-department outputs (SYN-V04).
+                SELECT s.document$, s.enterprise$, s.department$, s.sku$, s.period$,
+                       s.bd_req_period AS required$,
+                       s.clean_qty_period AS costed$,
+                       s.bd_req_all AS linked_required$,
+                       CASE WHEN NOT s.needs_output THEN 0::numeric
+                            WHEN s.dept_count = 1 THEN s.doc_linked_costed
+                            ELSE s.alloc_qty_all END AS linked_costed$,
+                       CASE WHEN NOT s.needs_output THEN 0::numeric
+                            WHEN s.dept_count = 1 THEN s.doc_open_qty
+                            WHEN s.dept_closed THEN 0::numeric
+                            WHEN s.doc_unalloc_all > 0 OR s.doc_unalloc_cost_all > 0 THEN 0::numeric
+                            ELSE greatest(0::numeric, s.bd_req_all - s.alloc_qty_all) END AS open_qty$,
+                       CASE WHEN NOT s.needs_output THEN 0::numeric
+                            WHEN s.dept_count = 1 THEN s.doc_cross_period
+                            WHEN s.dept_closed THEN s.alloc_qty_outside
+                            WHEN s.doc_unalloc_all > 0 OR s.doc_unalloc_cost_all > 0 THEN s.alloc_qty_outside + s.doc_shared_cross
+                            ELSE s.alloc_qty_outside END AS cross_period_costed$,
+                       CASE WHEN NOT s.needs_output THEN 0::numeric
+                            WHEN s.dept_count = 1 THEN least(s.doc_linked_costed, greatest(0::numeric, s.doc_linked_costed - s.clean_qty_all))
+                            ELSE 0::numeric END AS other_dept_costed$,
+                       s.bd_linked_rev AS linked_revenue$,
+                       CASE WHEN NOT s.needs_output THEN 0::numeric
+                            WHEN s.dept_count = 1 THEN s.doc_linked_cost
+                            ELSE s.alloc_cost_all END AS linked_cost$,
+                       CASE WHEN s.needs_output AND s.dept_count > 1 AND NOT s.dept_closed
+                                 AND (s.doc_unalloc_all > 0 OR s.doc_unalloc_cost_all > 0)
+                            THEN s.doc_unalloc_cost_all
+                            ELSE 0::numeric END AS unallocated_cost$,
+                       CASE WHEN s.needs_output AND s.dept_count > 1 AND NOT s.dept_closed
+                                 AND (s.doc_unalloc_all > 0 OR s.doc_unalloc_cost_all > 0)
+                            THEN s.doc_unalloc_all
+                            ELSE 0::numeric END AS shared_costed$,
+                       CASE WHEN s.needs_output AND s.dept_count > 1 AND NOT s.dept_closed
+                                 AND (s.doc_unalloc_all > 0 OR s.doc_unalloc_cost_all > 0)
+                            THEN s.doc_open_qty
+                            ELSE 0::numeric END AS shared_open_qty$
+                FROM coverage_dept_shift s
+            ), enterprise_coverage AS (
+                SELECT enterprise$,
+                       sum(required$) AS required$, sum(costed$) AS costed$,
+                       sum(linked_required$) AS linked_required$, sum(linked_costed$) AS linked_costed$,
+                       sum(open_qty$) AS open_qty$, sum(cross_period_costed$) AS cross_period_costed$,
+                       0::numeric AS other_dept_costed$,
+                       sum(linked_revenue$) AS linked_revenue$, sum(linked_cost$) AS linked_cost$,
+                       0::numeric AS unallocated_cost$,
+                       0::numeric AS shared_costed$,
+                       0::numeric AS shared_open_qty$,
+                       (array_agg(document$ ORDER BY period$, document$) FILTER (WHERE open_qty$ > 0))[1] AS sale_document$
+                FROM coverage_doc GROUP BY enterprise$
+            ), facts AS (
                 WITH sales AS (
                         SELECT CASE WHEN r.ref$ IS NULL THEN 'Sales'
                                     WHEN m.quantity$ > 0 THEN 'Return loss' ELSE 'Return' END AS source$,
                                m.recorder$, m.rn$, m.period$, m.enterprise$, m.department$, m.sku$, m.modified_dish$,
                                CASE WHEN r.ref$ IS NOT NULL AND m.quantity$ > 0 THEN 0 ELSE m.quantity$ END AS sold$,
                                0 AS produced$, CASE WHEN r.ref$ IS NOT NULL AND m.quantity$ > 0 THEN m.quantity$ ELSE 0 END AS loss$,
-                               m.amount$, m.cost$
+                               m.amount$, m.cost$,
+                               0::numeric AS required$, 0::numeric AS costed$,
+                               0::numeric AS linked_required$, 0::numeric AS linked_costed$,
+                               0::numeric AS open_qty$, 0::numeric AS cross_period_costed$,
+                               0::numeric AS other_dept_costed$, 0::numeric AS linked_revenue$,
+                               0::numeric AS linked_cost$, 0::numeric AS unallocated_cost$,
+                               0::numeric AS shared_costed$, 0::numeric AS shared_open_qty$,
+                               CASE WHEN r.ref$ IS NULL THEN m.recorder$
+                                    WHEN r.sale$>'00000000-0000-0000-0000-00000000ffff' THEN r.sale$ END AS sale_document$
                         FROM rest_sales m
                         LEFT JOIN rest_customer_return r ON r.ref$=m.recorder$
                         WHERE m.active$ AND (r.ref$ IS NOT NULL OR EXISTS (SELECT FROM rest_sale s WHERE s.ref$=m.recorder$)
                             OR EXISTS (SELECT FROM rest_shift h WHERE h.ref$=m.recorder$))
                         UNION ALL
                         SELECT 'Production', m.recorder$, m.rn$, m.period$, m.enterprise$, m.department$, m.sku$, m.modified_dish$,
-                               0, m.quantity$, 0, 0, m.cost$
+                               0, m.quantity$, 0, 0, m.cost$,
+                               0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                               CASE WHEN h.sale$>'00000000-0000-0000-0000-00000000ffff' THEN h.sale$
+                                    WHEN h.shift$>'00000000-0000-0000-0000-00000000ffff' THEN h.shift$ END
                         FROM rest_sales_cost m JOIN rest_output h ON h.ref$=m.recorder$
                         WHERE m.active$
+                        UNION ALL
+                        SELECT 'Sales', c.document$, NULL, c.period$, c.enterprise$, c.department$, c.sku$, NULL,
+                               0, 0, 0, 0, 0,
+                               c.required$, c.costed$, c.linked_required$, c.linked_costed$,
+                               c.open_qty$, c.cross_period_costed$, c.other_dept_costed$,
+                               c.linked_revenue$, c.linked_cost$, c.unallocated_cost$,
+                               c.shared_costed$, c.shared_open_qty$, c.document$
+                        FROM coverage_dept c
                     )
                     SELECT m.source$,m.recorder$ AS document$,m.rn$::integer AS line$,m.period$ AS moment$,m.enterprise$,m.department$,m.sku$,s.uom$ AS units$,m.modified_dish$,
-                           m.sold$,m.produced$,m.loss$,m.amount$ AS revenue$,m.cost$,m.amount$-m.cost$ AS profit$
+                           m.sold$,m.produced$,m.loss$,m.amount$ AS revenue$,m.cost$,m.amount$-m.cost$ AS profit$,
+                           m.required$,m.costed$,m.linked_required$,m.linked_costed$,
+                           m.open_qty$,m.cross_period_costed$,m.other_dept_costed$,
+                           m.linked_revenue$,m.linked_cost$,m.unallocated_cost$,
+                           m.shared_costed$,m.shared_open_qty$,m.sale_document$
                     FROM sales m JOIN rest_sku s ON s.ref$=m.sku$
                     WHERE m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp
                       AND ((CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END) IS NULL OR m.enterprise$=(CASE WHEN ($2->>'enterprise')::uuid>'00000000-0000-0000-0000-00000000ffff' THEN ($2->>'enterprise')::uuid END))
@@ -59,11 +272,34 @@ BEGIN
                        sum(revenue$) AS revenue$, sum(cost$) AS cost$, sum(profit$) AS profit$,
                        CASE WHEN grouping(sku$)=0 THEN sum(sold$) END AS sold$,
                        CASE WHEN grouping(sku$)=0 THEN sum(produced$) END AS produced$,
-                       CASE WHEN grouping(sku$)=0 THEN sum(loss$) END AS loss$
+                       CASE WHEN grouping(sku$)=0 THEN sum(loss$) END AS loss$,
+                       sum(required$) AS required$, sum(costed$) AS costed$,
+                       sum(linked_required$) AS linked_required$, sum(linked_costed$) AS linked_costed$,
+                       sum(open_qty$) AS open_qty$, sum(cross_period_costed$) AS cross_period_costed$,
+                       sum(other_dept_costed$) AS other_dept_costed$, sum(linked_revenue$) AS linked_revenue$,
+                       sum(linked_cost$) AS linked_cost$, sum(unallocated_cost$) AS unallocated_cost$,
+                       sum(shared_costed$) AS shared_costed$, sum(shared_open_qty$) AS shared_open_qty$,
+                       (array_agg(document$ ORDER BY moment$, document$) FILTER (WHERE open_qty$ > 0 OR shared_open_qty$ > 0))[1] AS sale_document$
                 FROM facts
                 GROUP BY GROUPING SETS ((enterprise$), (enterprise$, department$), (enterprise$, department$, sku$), (enterprise$, department$, sku$, source$))
             ), paths AS (
-                SELECT t.*, (ARRAY[coalesce(enterprise$::text,''),coalesce(department$::text,''),coalesce(sku$::text,''),coalesce(source$::text,'')])[1:depth$] AS route FROM totals t
+                SELECT t.enterprise$, t.department$, t.sku$, t.source$, t.depth$,
+                       t.revenue$, t.cost$, t.profit$, t.sold$, t.produced$, t.loss$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.required$,0) ELSE t.required$ END AS required$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.costed$,0) ELSE t.costed$ END AS costed$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.linked_required$,0) ELSE t.linked_required$ END AS linked_required$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.linked_costed$,0) ELSE t.linked_costed$ END AS linked_costed$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.open_qty$,0) ELSE t.open_qty$ END AS open_qty$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.cross_period_costed$,0) ELSE t.cross_period_costed$ END AS cross_period_costed$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.other_dept_costed$,0) ELSE t.other_dept_costed$ END AS other_dept_costed$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.linked_revenue$,0) ELSE t.linked_revenue$ END AS linked_revenue$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.linked_cost$,0) ELSE t.linked_cost$ END AS linked_cost$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.unallocated_cost$,0) ELSE t.unallocated_cost$ END AS unallocated_cost$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.shared_costed$,0) ELSE t.shared_costed$ END AS shared_costed$,
+                       CASE WHEN t.depth$=1 THEN coalesce(ec.shared_open_qty$,0) ELSE t.shared_open_qty$ END AS shared_open_qty$,
+                       CASE WHEN t.depth$=1 THEN ec.sale_document$ ELSE t.sale_document$ END AS sale_document$,
+                       (ARRAY[coalesce(t.enterprise$::text,''),coalesce(t.department$::text,''),coalesce(t.sku$::text,''),coalesce(t.source$::text,'')])[1:t.depth$] AS route
+                FROM totals t LEFT JOIN enterprise_coverage ec ON t.depth$=1 AND ec.enterprise$=t.enterprise$
             ), numbered AS (
                 SELECT *, row_number() OVER (ORDER BY route) AS pos FROM paths ORDER BY route LIMIT 2001
             )
@@ -87,19 +323,27 @@ BEGIN
                             WHEN f.source$='Sales' THEN CASE WHEN h.ref$ IS NULL THEN 'Sale' ELSE 'Shift' END
                             ELSE f.source$ END AS source$,
                        sum(f.sold$) AS sold$, sum(f.produced$) AS produced$,
-                       sum(f.revenue$) AS revenue$, sum(f.cost$) AS cost$
+                       sum(f.revenue$) AS revenue$, sum(f.cost$) AS cost$,
+                       sum(f.required$) AS required$, sum(f.costed$) AS costed$,
+                       sum(f.linked_required$) AS linked_required$, sum(f.linked_costed$) AS linked_costed$,
+                       sum(f.open_qty$) AS open_qty$, sum(f.cross_period_costed$) AS cross_period_costed$,
+                       sum(f.other_dept_costed$) AS other_dept_costed$, sum(f.linked_revenue$) AS linked_revenue$,
+                       sum(f.linked_cost$) AS linked_cost$, sum(f.unallocated_cost$) AS unallocated_cost$,
+                       sum(f.shared_costed$) AS shared_costed$, sum(f.shared_open_qty$) AS shared_open_qty$,
+                       f.sale_document$, min(f.moment$) AS month$
                 FROM facts f LEFT JOIN rest_shift h ON h.ref$=f.document$
-                GROUP BY f.enterprise$, f.department$, f.sku$, f.document$, f.source$, h.ref$
+                GROUP BY f.enterprise$, f.department$, f.sku$, f.document$, f.source$, h.ref$, f.sale_document$
             ), stock AS (
                 SELECT m.enterprise$, m.sku$, m.recorder$ AS document$, m.is_debit$,
-                       sum(m.quantity$) AS qty, sum(m.cost$) AS cost$
+                       sum(m.quantity$) AS qty, sum(m.cost$) AS cost$, min(m.period$) AS month$
                 FROM rest_stock_cost m
                 WHERE m.active$ AND m.period$ BETWEEN ($2->>'since')::timestamp AND ($2->>'until')::timestamp
                 GROUP BY m.enterprise$,m.sku$,m.recorder$,m.is_debit$
             ), batches AS (
                 SELECT * FROM movements WHERE source$='Output'
                 UNION ALL
-                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Prep', 0, s.qty, 0, s.cost$
+                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Prep', 0, s.qty, 0, s.cost$,
+                       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL::uuid, s.month$
                 FROM stock s JOIN rest_preparation p ON p.ref$=s.document$ WHERE s.is_debit$
             ), activity AS (
                 SELECT * FROM movements WHERE source$<>'Output'
@@ -107,16 +351,19 @@ BEGIN
                 SELECT * FROM batches
                 UNION ALL
                 -- Inputs belong to a document, even when several dishes share a batch.
-                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Input', 0, s.qty, 0, s.cost$
+                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Input', 0, s.qty, 0, s.cost$,
+                       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL::uuid, s.month$
                 FROM stock s WHERE NOT s.is_debit$ AND EXISTS (
                     SELECT FROM batches b WHERE b.document$=s.document$ AND b.enterprise$=s.enterprise$)
                 UNION ALL
-                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Write-off', 0, s.qty, 0, s.cost$
+                SELECT s.enterprise$, NULL::uuid, s.sku$, s.document$, 'Write-off', 0, s.qty, 0, s.cost$,
+                       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL::uuid, s.month$
                 FROM stock s JOIN rest_write_off w ON w.ref$=s.document$ WHERE NOT s.is_debit$
                 UNION ALL
                 SELECT s.enterprise$, NULL::uuid, s.sku$, NULL::uuid, 'Balance', 0,
                        sum(CASE WHEN s.is_debit$ THEN s.qty ELSE -s.qty END), 0,
-                       sum(CASE WHEN s.is_debit$ THEN s.cost$ ELSE -s.cost$ END)
+                       sum(CASE WHEN s.is_debit$ THEN s.cost$ ELSE -s.cost$ END),
+                       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL::uuid, NULL::timestamp
                 FROM stock s WHERE EXISTS (
                     SELECT FROM movements m WHERE m.sku$=s.sku$ AND m.enterprise$=s.enterprise$)
                 GROUP BY s.enterprise$,s.sku$
@@ -127,8 +374,15 @@ BEGIN
                 FROM activity a JOIN rest_sku s ON s.ref$=a.sku$
                 LEFT JOIN rest_uom u ON u.ref$=s.uom$
                 UNION ALL
-                SELECT e.ref$, NULL::uuid, NULL::uuid, NULL::uuid, 'Branch', 0, 0, 0, 0, e.description$
-                FROM rest_enterprise e WHERE EXISTS (
+                SELECT e.ref$, NULL::uuid, NULL::uuid, NULL::uuid, 'Branch', 0, 0, 0, 0,
+                       coalesce(ec.required$,0), coalesce(ec.costed$,0), coalesce(ec.linked_required$,0), coalesce(ec.linked_costed$,0),
+                       coalesce(ec.open_qty$,0), coalesce(ec.cross_period_costed$,0), coalesce(ec.other_dept_costed$,0),
+                       coalesce(ec.linked_revenue$,0), coalesce(ec.linked_cost$,0), coalesce(ec.unallocated_cost$,0),
+                       coalesce(ec.shared_costed$,0), coalesce(ec.shared_open_qty$,0),
+                       ec.sale_document$, NULL::timestamp, e.description$
+                FROM rest_enterprise e
+                LEFT JOIN enterprise_coverage ec ON ec.enterprise$=e.ref$
+                WHERE EXISTS (
                     SELECT FROM activity a WHERE a.enterprise$=e.ref$ AND a.source$ NOT IN ('Write-off','Balance','Input'))
             )
             SELECT ARRAY(

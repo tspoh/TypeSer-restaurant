@@ -1,6 +1,9 @@
 {
   "name": "@typeser/restaurant",
-  "version": "0.0.2",
+  "version": "0.0.3",
+  "description": "Open-source restaurant ERP template for recipe costing, ingredient inventory, batch production, returns and gross profit by dish, built on TypeSer with TypeScript and PostgreSQL",
+  "keywords": ["typeser", "restaurant", "erp", "recipe-costing", "food-cost", "restaurant-inventory", "kitchen-inventory", "typescript", "postgresql"],
+  "homepage": "https://restaurant.typeser.com/home",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -11,6 +14,7 @@
   "files": [
     "LICENSE",
     "README.md",
+    "skills/typeser-restaurant/SKILL.md",
     "md.tsx",
     "md-forms.tsx",
     "tsconfig.json",
@@ -27,10 +31,16 @@
     "#typeser/configuration": "./md.tsx",
     "#typeser/forms": "./md-forms.tsx"
   },
+  "typeserTemplate": {
+    "initializer": "triggers/rest_initialize-on_configuration_saved.sql",
+    "cleanInitializer": "setup/clean-initialize-on_configuration_saved.sql",
+    "verifyScript": "setup/verify.mjs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "node setup/verify.mjs"
   },
   "dependencies": {
     "typeser": "file:../..",

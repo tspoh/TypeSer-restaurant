@@ -1,0 +1,8 @@
+{
+  "dataset": {"documents": 61, "types": 30, "posted": 50},
+  "flatWhite": {"cups": 6, "revenue": 28.5, "coffee": 1.3, "milk": 1.08, "water": 0.01, "cost": 2.39, "profit": 26.11},
+  "syrniki": {"prepared": 9, "batchCost": 11.63, "shipped": 8, "returned": 1, "sold": 7, "revenue": 45.5, "cost": 9.05,
+    "writtenOff": 1, "writeOffCost": 1.29, "left": 1, "leftCost": 1.29},
+  "december": {"shifts": 47.75, "wholesale": 164, "returns": 6.5, "sales": 205.25, "outputs": 4, "cost": 24.81, "profit": 180.44},
+  "writeOffs": {"count": 2, "cost": 2.99}
+}
