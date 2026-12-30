@@ -4,7 +4,8 @@ DROP PROCEDURE IF EXISTS event_rest_owner_code CASCADE;
 CREATE PROCEDURE event_rest_owner_code(
     IN ctx a_ctx,
     INOUT result a_result,
-    IN write_ctx a_before_write_ctx
+    INOUT write_ctx a_before_write_ctx,
+    INOUT object_row anyelement
 ) AS
 --MD>>
 $owner_code$
@@ -12,6 +13,7 @@ DECLARE
     candidate jsonb;
     previous jsonb;
     owner_ref uuid;
+    object_table text;
     owner_table text;
     capacity int;
     prefix text := '';
@@ -20,8 +22,12 @@ DECLARE
 BEGIN
     IF result.failed OR write_ctx.load_mode THEN RETURN; END IF;
     IF NOT rest_editor(ctx.current_user_ref) THEN PERFORM a_raise_error('Write access required'); END IF;
-    EXECUTE format('SELECT to_jsonb(r) FROM %s r',write_ctx.candidate_data_rel) INTO STRICT candidate;
-    EXECUTE format('SELECT to_jsonb(r) FROM %s r',write_ctx.old_data_rel) INTO previous;
+    candidate:=to_jsonb(object_row);
+    IF write_ctx.operation='update' THEN
+        SELECT type_name INTO STRICT object_table FROM a_type_map WHERE id=write_ctx.type_id;
+        EXECUTE format('SELECT jsonb_build_object(''code$'',code$,''owner$'',owner$) FROM %I.%I WHERE ref$=$1',
+            current_schema(),object_table) INTO STRICT previous USING write_ctx.ref;
+    END IF;
     owner_ref := (candidate->>'owner$')::uuid;
     -- Ordinary object validation rejects a missing owner.
     IF owner_ref IS NULL OR owner_ref <= '00000000-0000-0000-0000-00000000ffff'::uuid THEN RETURN; END IF;
@@ -29,7 +35,7 @@ BEGIN
     same_code := previous IS NOT NULL AND previous->'code$' IS NOT DISTINCT FROM candidate->'code$';
     IF same_code AND previous->>'owner$' = candidate->>'owner$' THEN RETURN; END IF;
     IF jsonb_typeof(candidate->'code$')='number' THEN
-        IF same_code THEN EXECUTE format('UPDATE %s SET code$=0',write_ctx.candidate_data_rel); END IF;
+        IF same_code THEN object_row:=jsonb_populate_record(object_row,'{"code$":0}'::jsonb); END IF;
         RETURN;
     END IF;
 
@@ -47,7 +53,7 @@ BEGIN
     supplied := nullif(rtrim(candidate->>'code$'),'');
     IF same_code OR supplied IS NULL THEN
         supplied := a_next_object_code(write_ctx.type_id,candidate,prefix,capacity-char_length(prefix));
-        EXECUTE format('UPDATE %s SET code$=$1',write_ctx.candidate_data_rel) USING supplied;
+        object_row:=jsonb_populate_record(object_row,jsonb_build_object('code$',supplied));
     ELSIF char_length(supplied)<>capacity OR NOT starts_with(supplied,prefix)
         OR substr(supplied,char_length(prefix)+1) !~ '^[0-9]+$' THEN
         PERFORM a_raise_error('Expected the owner prefix followed by a fixed-width decimal number');

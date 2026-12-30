@@ -32,23 +32,25 @@ At the bottom of Home, switch roles to compare which records each person can see
 
 ## Start from Restaurant
 
-To build your own editable application based on Restaurant, copy the template into your own schema with the verified release pair `create-typeser` `2.0.14` and `@typeser/restaurant` `0.0.3` (this package declares an exact `peerDependencies.typeser` of `2.0.14`; for other releases, check `peerDependencies.typeser` against the platform version; earlier `2.0.13` and `0.0.2` releases did not include `--template` or `--clean`). Your sources live under `solutions/<schema>/`, keeping `code$` identities, class names and the MIT license notice intact. Choose one of the three starting paths below (use different project directories):
+Restaurant `0.0.4` requires TypeSer `2.0.19`. Check `peerDependencies.typeser` when using another release. The commands below use the matching packages once both versions are published. For the previous release, use `create-typeser@2.0.14` with `@typeser/restaurant@0.0.3`.
+
+An editable copy keeps the original `code$` identities, class names and MIT license under `solutions/<schema>/`. Use a different project directory for each example.
 
 ```sh
 # 1. Editable learning copy in solutions/cafe/ with The Quay sample data (MIT license preserved)
-npm create typeser@2.0.14 cafe -- --template=@typeser/restaurant@0.0.3
+npm create typeser@2.0.19 cafe -- --template=@typeser/restaurant@0.0.4
 
 # 2. Clean editable project in solutions/shop/ (DBA1 and starter reference data only; no The Quay or demo accounts)
-npm create typeser@2.0.14 shop -- --template=@typeser/restaurant@0.0.3 --clean
+npm create typeser@2.0.19 shop -- --template=@typeser/restaurant@0.0.4 --clean
 
 # 3. Blank editable schema in solutions/explore/ plus read-only Restaurant installed in node_modules/
-npm create typeser@2.0.14 explore -- --with=@typeser/restaurant@0.0.3
+npm create typeser@2.0.19 explore -- --with=@typeser/restaurant@0.0.4
 ```
 
-In Windows PowerShell, use `npm.cmd` for the first command. Before release `2.0.14` / `0.0.3` is published to npm, keep local archive checks separate from registry installs:
+In Windows PowerShell, use `npm.cmd` in place of `npm`. To test before publication, use local archives or a private registry.
 
 - **Editable copy from local archives:** install the local `create-typeser` archive and pass `--platform <typeser.tgz>`, `--template-archive <restaurant.tgz>` and optionally `--clean` (see [Try the unpublished packages](https://github.com/tspoh/TypeSer/blob/main/packages/create-typeser/README.md#try-the-unpublished-packages)).
-- **Installed read-only example:** pass `--with=@typeser/restaurant@0.0.3`, which requires `@typeser/restaurant@0.0.3` to be available in the configured npm registry (before public release, use an isolated test registry).
+- **Installed read-only example:** pass `--with=@typeser/restaurant@0.0.4`, which requires `@typeser/restaurant@0.0.4` to be available in the configured npm registry (before public release, use an isolated test registry).
 
 - **Learning copy (`cafe`):** initializes The Quay sample data. After setup, run `npm run verify -- --stage dataset,server` to confirm the control figures against PostgreSQL.
 - **Clean project (`shop`):** initializes DBA1 (`1@localhost`) and starter reference records (`Administrators`, USD rate `1`, units, Cash/Card), without The Quay or demo accounts. After setup, sign in as DBA1 to configure your own data; do not run the sample dataset verification in a clean project.
@@ -62,17 +64,19 @@ Both preview options install the [published Restaurant package](https://www.npmj
 
 ### Docker Compose
 
-Use Docker with Linux containers and a fresh Compose project. The versioned `2.0.14` / `0.0.3` commands below require both `oci://docker.io/typeser/demo:2.0.14` and `@typeser/restaurant@0.0.3` to be published (matching the package's exact `peerDependencies.typeser`). In a POSIX shell, run
+Use Linux containers and a fresh Compose project. Choose matching versions of the Compose package and Restaurant. The commands below require `oci://docker.io/typeser/demo:2.0.19` and `@typeser/restaurant@0.0.4` to be published. For the previous release, pair `oci://docker.io/typeser/demo:2.0.14` with `@typeser/restaurant@0.0.3`. Use a different Compose project name for each version to keep their data separate.
+
+In a POSIX shell, run
 
 ```sh
-TYPESER_DEMO_PACKAGE='@typeser/restaurant@0.0.3' docker compose -p typeser-restaurant -f oci://docker.io/typeser/demo:2.0.14 up -d --wait
+TYPESER_DEMO_PACKAGE='@typeser/restaurant@0.0.4' docker compose -p typeser-restaurant -f oci://docker.io/typeser/demo:2.0.19 up -d --wait
 ```
 
 In PowerShell, run
 
 ```powershell
-$env:TYPESER_DEMO_PACKAGE = '@typeser/restaurant@0.0.3'
-docker compose -p typeser-restaurant -f oci://docker.io/typeser/demo:2.0.14 up -d --wait
+$env:TYPESER_DEMO_PACKAGE = '@typeser/restaurant@0.0.4'
+docker compose -p typeser-restaurant -f oci://docker.io/typeser/demo:2.0.19 up -d --wait
 Remove-Item Env:TYPESER_DEMO_PACKAGE
 ```
 
@@ -80,10 +84,10 @@ Open [Restaurant](http://localhost:19571/?token=1) as the local development admi
 
 ### npm
 
-With Node.js 24 or later, run the [TypeSer initializer](https://github.com/tspoh/TypeSer/tree/main/packages/create-typeser) to keep a blank editable app alongside the installed read-only Restaurant package in `node_modules/`. In Windows PowerShell, use `npm.cmd` for the first command.
+With Node.js 24 or later, run the [TypeSer initializer](https://github.com/tspoh/TypeSer/tree/main/packages/create-typeser) to keep a blank editable app alongside the installed read-only Restaurant package in `node_modules/`. In Windows PowerShell, use `npm.cmd` in place of `npm`.
 
 ```sh
-npm create typeser@2.0.14 explore -- --with=@typeser/restaurant@0.0.3
+npm create typeser@2.0.19 explore -- --with=@typeser/restaurant@0.0.4
 cd explore
 npm run dev
 ```
@@ -92,7 +96,7 @@ Choose **new** for a project-managed database and open the Restaurant URL printe
 
 ## Verify the control figures
 
-Run `npm run verify` in this package or in a learning copy created with `npm create typeser@2.0.14 cafe -- --template=@typeser/restaurant@0.0.3` (clean projects created with `--clean` omit The Quay sample data and start with DBA1 sign-in instead) to check:
+Run `npm run verify` in this package or in a learning copy created with `npm create typeser@2.0.19 cafe -- --template=@typeser/restaurant@0.0.4` (clean projects created with `--clean` omit The Quay sample data and start with DBA1 sign-in instead) to check:
 
 1. **Dataset stage (`dataset`)** — recalculates the control figures directly from `setup/plan.ts` and checks the Home trace logic without a server.
 2. **Server stage (`server`)** — publishes the configuration into a disposable temporary PostgreSQL 18 cluster and verifies posted movements, reports, partial outputs, returns before and after output, midnight crossings, services, zero-cost outputs, role visibility, clear/refill and retroactive recipe edits.

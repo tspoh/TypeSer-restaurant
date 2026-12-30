@@ -4,7 +4,9 @@ DROP PROCEDURE IF EXISTS event_rest_movement CASCADE;
 CREATE PROCEDURE event_rest_movement(
     IN ctx a_ctx,
     INOUT result a_result,
-    IN write_ctx a_register_before_write_ctx
+    INOUT write_ctx a_register_before_write_ctx,
+    IN old_rows anyarray,
+    INOUT new_rows anyarray
 ) AS
 --MD>>
 $body$

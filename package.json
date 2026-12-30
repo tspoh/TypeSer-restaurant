@@ -1,6 +1,6 @@
 {
   "name": "@typeser/restaurant",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Open-source restaurant ERP template for recipe costing, ingredient inventory, batch production, returns and gross profit by dish, built on TypeSer with TypeScript and PostgreSQL",
   "keywords": ["typeser", "restaurant", "erp", "recipe-costing", "food-cost", "restaurant-inventory", "kitchen-inventory", "typescript", "postgresql"],
   "homepage": "https://restaurant.typeser.com/home",

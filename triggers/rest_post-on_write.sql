@@ -4,7 +4,8 @@ DROP PROCEDURE IF EXISTS event_rest_post CASCADE;
 CREATE PROCEDURE event_rest_post(
     IN ctx a_ctx,
     INOUT result a_result,
-    IN write_ctx a_on_write_ctx
+    INOUT write_ctx a_on_write_ctx,
+    IN object_row anyelement
 ) AS
 --MD>>
 $body$
@@ -38,9 +39,10 @@ DECLARE
 BEGIN
     IF result.failed THEN RETURN; END IF;
     SELECT type_name INTO STRICT kind FROM a_type_map WHERE id=write_ctx.type_id;
-    EXECUTE format('SELECT to_jsonb(t) FROM %s t',write_ctx.stored_data_rel) INTO STRICT d;
+    d:=to_jsonb(object_row);
     IF write_ctx.operation='update' THEN
-        EXECUTE format('SELECT to_jsonb(t) FROM %s t',write_ctx.old_data_rel) INTO STRICT old_d;
+        old_d:=write_ctx.write_state->'rest_previous';
+        IF old_d IS NULL THEN RAISE EXCEPTION 'Missing previous % for %',kind,rec; END IF;
     END IF;
     IF NOT (d->>'posted$')::boolean AND NOT coalesce((old_d->>'posted$')::boolean,false) THEN RETURN; END IF;
     -- Acquire both old and new scopes in the same order, before reading any balance.

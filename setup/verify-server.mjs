@@ -4,6 +4,7 @@
 import {spawnSync} from "node:child_process"
 import crypto from "node:crypto"
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync} from "node:fs"
+import {isDeepStrictEqual} from "node:util"
 import net from "node:net"
 import os from "node:os"
 import path from "node:path"
@@ -103,12 +104,35 @@ function run(exe, args, options) {
     return result
 }
 
+// Match the registration NOTICEs emitted by the real register OnWrite handler.
+function accessLogChecks(stderr, requestId, keys) {
+    const [row] = keys
+    const events = stderr.split(/\r?\n/).filter(line => line.includes("Restaurant.Access."))
+        .map(line => JSON.parse(line.slice(line.indexOf("{"))))
+        .filter(event => event.request_id === requestId)
+    const expected = [{access_group$: row[1], permission$: row[3], enterprise$: row[4]}]
+    return [
+        {name: "audit.count", expected: 2, actual: events.length, ok: events.length === 2},
+        ...["write", "delete"].map((operation, index) => {
+            const event = events[index]
+            const before = event?.data_presentation_before
+            const affected = event?.data_presentation
+            const actual = {event: event?.event, group: event?.object_ref, register: event?.comment,
+                before: before && JSON.parse(before), affected: affected && JSON.parse(affected)}
+            // A point delete reports the removed rows, just as a write reports the saved rows.
+            const wanted = {event: "Restaurant.Access." + operation, group: row[1], register: "rest_access_grant",
+                before: operation === "delete" ? expected : null, affected: expected}
+            return {name: "audit." + operation, expected: wanted, actual, ok: isDeepStrictEqual(actual, wanted)}
+        }),
+    ]
+}
+
 /** Values the SQL checks need from the sample plan, keyed as in setup/plan.ts. */
 function scenario(compiled, expected) {
     const refs = Object.fromEntries(compiled.entries.filter(e => e.data.ref).map(e => [e.key, e.data.ref]))
     const documents = compiled.entries.filter(e => typeof e.data.posted === "boolean")
         .map(e => ({key: e.key, type: e.type, ref: e.data.ref, posted: e.data.posted}))
-    return {expected, refs, documents}
+    return {expected, refs, documents, accessRequest: crypto.randomUUID()}
 }
 
 export async function runServerStage({root, projectRoot, platform, schema = "restaurant", compiled, expected, required}) {
@@ -126,7 +150,8 @@ export async function runServerStage({root, projectRoot, platform, schema = "res
     const password = crypto.randomBytes(18).toString("base64url")
     writeFileSync(secret, password, {mode: 0o600})
     writeFileSync(payload, JSON.stringify(compiled.payload))
-    writeFileSync(input, JSON.stringify(scenario(compiled, expected)))
+    const testData = scenario(compiled, expected)
+    writeFileSync(input, JSON.stringify(testData))
     let started = false
     try {
         try {
@@ -156,7 +181,9 @@ export async function runServerStage({root, projectRoot, platform, schema = "res
         const result = psql(env, ["-v", `schema=${schema}`, "-v", `scenario_file=${input.replaceAll("\\", "/")}`, "-f", path.join(root, "setup/verify.sql")])
         const line = result.stdout.split(/\r?\n/).find(l => l.startsWith("VERIFY "))
         if (!line) throw new Error("setup/verify.sql returned no results\n" + result.stdout + result.stderr)
-        return {postgres: pg.version, checks: JSON.parse(line.slice(7))}
+        const checks = JSON.parse(line.slice(7))
+        checks.push(...accessLogChecks(result.stderr, testData.accessRequest, checks.find(check => check.name === "access.grant").expected))
+        return {postgres: pg.version, checks}
     } finally {
         if (started) spawnSync(pg.pgCtl, ["-D", data, "-m", "immediate", "-w", "stop"], {env: clean, stdio: "ignore", windowsHide: true})
         rmSync(tmp, {recursive: true, force: true, maxRetries: 5, retryDelay: 200})

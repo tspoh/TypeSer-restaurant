@@ -4,7 +4,9 @@ DROP PROCEDURE IF EXISTS event_rest_independent CASCADE;
 CREATE PROCEDURE event_rest_independent(
     IN ctx a_ctx,
     INOUT result a_result,
-    IN write_ctx a_register_before_write_ctx
+    INOUT write_ctx a_register_before_write_ctx,
+    IN old_rows anyarray,
+    INOUT new_rows anyarray
 ) AS
 --MD>>
 $body$
@@ -13,10 +15,9 @@ BEGIN
     IF result.failed THEN RETURN; END IF;
     SELECT type_name INTO STRICT kind FROM a_type_map WHERE id=write_ctx.type_id;
     IF NOT rest_setup_write(ctx,write_ctx.load_mode,write_ctx.params) THEN
-        PERFORM rest_check_register(ctx,kind,write_ctx.old_data_rel,write_ctx.candidate_data_rel);
+        PERFORM rest_check_register(ctx,kind,old_rows,new_rows);
     END IF;
-    IF write_ctx.candidate_data_rel IS NULL THEN RETURN; END IF;
-    FOR row_data IN EXECUTE format('SELECT to_jsonb(r) FROM %s r',write_ctx.candidate_data_rel) LOOP
+    FOR row_data IN SELECT to_jsonb(r) FROM unnest(new_rows) r LOOP
         sku:=rest_id(row_data,'sku$');
         IF row_data ? 'period$' AND (row_data->>'period$')::timestamp<='0001-01-01' THEN
             PERFORM a_raise_error(kind||': start date required'); END IF;
