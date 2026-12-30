@@ -4,7 +4,10 @@ DROP PROCEDURE IF EXISTS event_rest_demo_register CASCADE;
 CREATE PROCEDURE event_rest_demo_register(
     IN ctx a_ctx,
     INOUT result a_result,
-    IN write_ctx a_register_on_write_ctx
+    INOUT write_ctx a_register_on_write_ctx,
+    IN old_rows anyarray,
+    IN stored_rows anyarray,
+    INOUT memory_rows anyarray
 ) AS
 --MD>>
 $body$

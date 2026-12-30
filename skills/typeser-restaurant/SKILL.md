@@ -24,31 +24,31 @@ Use the user's own quantities, units and business rules for their application. D
 
 ## Start or adapt the application
 
-For a new local workspace authorized to install packages and initialize a database, use Node.js 24+ and the [interactive wizard](https://github.com/tspoh/TypeSer/tree/main/packages/create-typeser). For the verified release pair `create-typeser` `2.0.14` and `@typeser/restaurant` `0.0.3`, JDK 21–26 and PostgreSQL 18+ are required (this package declares an exact `peerDependencies.typeser` of `2.0.14`; earlier `2.0.13` and `0.0.2` releases did not include `--template` or `--clean`). Use `npm.cmd` for creation in Windows PowerShell, and use a separate directory for each scenario:
+For a new local workspace authorized to install packages and initialize a database, use Node.js 24+ and the [interactive wizard](https://github.com/tspoh/TypeSer/tree/main/packages/create-typeser). Restaurant `0.0.4` requires TypeSer `2.0.19`, JDK 21–26 and PostgreSQL 18+. Check the package's `peerDependencies.typeser` before choosing another version. In Windows PowerShell, run `npm.cmd` in place of `npm`. Use separate project directories. The following examples require both packages in the configured npm registry.
 
 ```sh
 # Read-only installed Restaurant in node_modules/ alongside a blank editable schema
-npm create typeser@2.0.14 explore -- --with=@typeser/restaurant@0.0.3
+npm create typeser@2.0.19 explore -- --with=@typeser/restaurant@0.0.4
 
 # Editable learning copy in solutions/cafe/ with The Quay sample data (MIT notice preserved)
-npm create typeser@2.0.14 cafe -- --template=@typeser/restaurant@0.0.3
+npm create typeser@2.0.19 cafe -- --template=@typeser/restaurant@0.0.4
 
 # Editable clean project in solutions/shop/ (DBA1 and starter reference data only; no The Quay or demo accounts)
-npm create typeser@2.0.14 shop -- --template=@typeser/restaurant@0.0.3 --clean
+npm create typeser@2.0.19 shop -- --template=@typeser/restaurant@0.0.4 --clean
 ```
 
-Before release `2.0.14` / `0.0.3` is published to npm, keep local archive checks separate from registry installs:
+For Docker, use the [Restaurant Compose commands](https://github.com/tspoh/TypeSer-restaurant#docker-compose) with a fresh volume. Match the Compose version to the package's exact TypeSer dependency. The previous pair is `typeser/demo:2.0.14` with `@typeser/restaurant@0.0.3`.
+
+To test before publication, choose the method that matches the project.
 
 - **Editable copy from local archives:** install the local `create-typeser` archive and pass `--platform <typeser.tgz>`, `--template-archive <restaurant.tgz>` and optionally `--clean` (see [Try the unpublished packages](https://github.com/tspoh/TypeSer/blob/main/packages/create-typeser/README.md#try-the-unpublished-packages)).
-- **Installed read-only example:** pass `--with=@typeser/restaurant@0.0.3`, which fetches that version from the configured npm registry (before public release, serve it from an isolated test registry).
+- **Installed read-only example:** pass `--with=@typeser/restaurant@0.0.4`, which fetches that version from the configured npm registry (before public release, serve it from an isolated test registry).
 
 The wizard's `new` mode provisions a local database and publishes the configured schemas:
 
 - In `explore` (`--with`), the blank editable app and the installed read-only Restaurant package use separate schemas; open the printed Restaurant URL.
 - In `cafe` (`--template`), the learning initializer loads The Quay sample data; after setup, run `npm run verify -- --stage dataset,server` to confirm the control figures.
 - In `shop` (`--template ... --clean`), setup creates DBA1 (`1@localhost`) and starter reference records without The Quay or demo accounts; start with the first DBA1 sign-in and do not run the learning dataset verification.
-
-For other releases, check the package's `peerDependencies.typeser` against the platform version.
 
 In an existing project, inspect `typeser-apps.json` and `package.json` first. A packaged configuration installed via `--with` is read-only in the Configurator. To adapt Restaurant directly, create an editable copy with `--template` (or fork and [register writable sources](https://github.com/tspoh/TypeSer/blob/main/docs/source-authoring.md#keep-a-configuration-portable)). Keep the MIT notice with copied code. Leave `node_modules/` and generated `sites/` untouched.
 

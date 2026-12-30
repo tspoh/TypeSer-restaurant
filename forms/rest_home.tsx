@@ -62,7 +62,7 @@ function FormJSX(form: FForm<Form>) {
     const {Batches$} = items(sys_ui_f_table_view<typeof form.batches$>)
     const {OpenBatch$, BatchStock$, OpenLine$} = items(sys_ui_f_button)
     const {Item$, Source$, Turnover$, Expense$, Dish$, Stage$, Made$, BatchCost$, RelDoc$, RelSource$, RelCost$} = items(sys_ui_f_field)
-    const dockerGuide = "https://github.com/tspoh/TypeSer/blob/main/docs/docker-dev.md#choose-a-configuration"
+    const dockerGuide = "https://github.com/tspoh/TypeSer-restaurant#docker-compose"
     const startGuide = "https://github.com/tspoh/TypeSer-restaurant#start-from-restaurant"
     const manager = form.layout_states_$?.manager$ as FForm<typeof app_manager> | undefined
     if (manager && manager.nav_tree_open$ === null) {
@@ -426,7 +426,7 @@ function FormJSX(form: FForm<Form>) {
                 <LocalRun$ class_name$="rh-links">
                     <TemplateCmd$ class_name$="rh-package" title$="npm create typeser@2.0.14 cafe -- --template=@typeser/restaurant@0.0.3"/>
                     <Docker$ class_name$="rh-link" title$="Docker setup ↗" link$={dockerGuide} target$="_blank" rel$="noopener noreferrer"/>
-                    <Package$ class_name$="rh-package" title$="TYPESER_DEMO_PACKAGE=@typeser/restaurant@0.0.3"/>
+                    <Package$ class_name$="rh-hint" title$="Use both versions from the Docker guide in a fresh Compose project."/>
                 </LocalRun$>
             </Roles$>
         </Page$>

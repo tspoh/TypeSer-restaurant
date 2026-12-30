@@ -228,9 +228,10 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION rest_check_register(ctx a_ctx, kind text, previous regclass, candidate regclass)
+DROP FUNCTION IF EXISTS rest_check_register(a_ctx,text,regclass,regclass);
+CREATE OR REPLACE FUNCTION rest_check_register(ctx a_ctx, kind text, previous anyarray, candidate anyarray)
 RETURNS void LANGUAGE plpgsql AS $$
-DECLARE rel regclass; d jsonb;
+DECLARE is_candidate boolean; d jsonb;
 BEGIN
     IF rest_access_rule(kind)='ADMIN' THEN
         IF a_reference_admin(ctx) IS NOT TRUE THEN PERFORM a_raise_error('Administrator required'); END IF;
@@ -238,25 +239,26 @@ BEGIN
     ELSIF rest_access_rule(kind)='READ' OR (rest_access_rule(kind)='REF' AND NOT rest_editor(ctx.current_user_ref)) THEN
         PERFORM a_raise_error('Write access required');
     END IF;
-    FOREACH rel IN ARRAY ARRAY[previous,candidate] LOOP
-        IF rel IS NULL THEN CONTINUE; END IF;
-        FOR d IN EXECUTE format('SELECT to_jsonb(r) FROM %s r',rel) LOOP
-            IF rest_can_change(ctx,kind,d) IS NOT TRUE THEN PERFORM a_raise_error('Write access required'); END IF;
-            IF rel=candidate AND kind IN ('rest_access_grant','rest_access_membership') THEN
-                PERFORM FROM rest_access_group WHERE ref$=rest_id(d,'access_group$') FOR KEY SHARE;
-                IF NOT FOUND THEN PERFORM a_raise_error('Choose an access group'); END IF;
-                IF kind='rest_access_grant' THEN
-                    IF (rest_id(d,'permission$') IN (predefined_value_$('rest_access_permission.enterprise_read$'),
-                        predefined_value_$('rest_access_permission.enterprise_write$'))) IS NOT TRUE OR NOT EXISTS(
-                        SELECT FROM rest_enterprise WHERE ref$=rest_id(d,'enterprise$') AND NOT is_deleted$) THEN
-                        PERFORM a_raise_error('Choose an enterprise and a read or write permission');
-                    END IF;
-                ELSIF NOT EXISTS(SELECT FROM app_user a JOIN a_auth_user u ON u.id=a.ref$
-                    WHERE a.ref$=rest_id(d,'member$') AND u.email<>'<undefined>') THEN
-                    PERFORM a_raise_error('Choose a registered application user');
+    FOR d,is_candidate IN
+        SELECT to_jsonb(r),false FROM unnest(previous) r
+        UNION ALL
+        SELECT to_jsonb(r),true FROM unnest(candidate) r
+    LOOP
+        IF rest_can_change(ctx,kind,d) IS NOT TRUE THEN PERFORM a_raise_error('Write access required'); END IF;
+        IF is_candidate AND kind IN ('rest_access_grant','rest_access_membership') THEN
+            PERFORM FROM rest_access_group WHERE ref$=rest_id(d,'access_group$') FOR KEY SHARE;
+            IF NOT FOUND THEN PERFORM a_raise_error('Choose an access group'); END IF;
+            IF kind='rest_access_grant' THEN
+                IF (rest_id(d,'permission$') IN (predefined_value_$('rest_access_permission.enterprise_read$'),
+                    predefined_value_$('rest_access_permission.enterprise_write$'))) IS NOT TRUE OR NOT EXISTS(
+                    SELECT FROM rest_enterprise WHERE ref$=rest_id(d,'enterprise$') AND NOT is_deleted$) THEN
+                    PERFORM a_raise_error('Choose an enterprise and a read or write permission');
                 END IF;
+            ELSIF NOT EXISTS(SELECT FROM app_user a JOIN a_auth_user u ON u.id=a.ref$
+                WHERE a.ref$=rest_id(d,'member$') AND u.email<>'<undefined>') THEN
+                PERFORM a_raise_error('Choose a registered application user');
             END IF;
-        END LOOP;
+        END IF;
     END LOOP;
 END;
 $$;

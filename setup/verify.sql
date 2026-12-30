@@ -818,6 +818,75 @@ BEGIN
         pg_temp.output_cost(pg_temp.ref('output/bar2')) = (pg_temp.expected('flatWhite.cost'))::numeric);
 END $recipe$;
 
+-- Exercise the same typed object and register handlers as ordinary edits, outside setup load mode.
+DO $write_contract$
+DECLARE
+    department rest_department;
+    original_code text;
+    actor a_ctx;
+    access_request uuid := (SELECT (data->>'accessRequest')::uuid FROM pg_temp.verify_input);
+    lot rest_series;
+    rec rest_receipt;
+    currency uuid;
+    kind text;
+    keys jsonb;
+    saved jsonb;
+    res a_result;
+    refusal text;
+BEGIN
+    SELECT * INTO STRICT department FROM rest_department WHERE ref$ = pg_temp.ref('department/bar');
+    department := jsonb_populate_record(department, '{"ref$":null,"version$":0,"code$":"","description$":"New department"}');
+    department := pg_temp.save(department, 'Number department');
+    PERFORM pg_temp.check('numbering.department', 'true', to_jsonb(department.code$ ~ '^QY[0-9]{7}$'));
+    original_code := department.code$;
+    department := pg_temp.save(department, 'Keep department number');
+    PERFORM pg_temp.check('numbering.stable', to_jsonb(original_code), to_jsonb(department.code$));
+    department.owner$ := pg_temp.ref('enterprise/market');
+    department := pg_temp.save(department, 'Renumber department on owner change');
+    PERFORM pg_temp.check('numbering.newOwner', 'true', to_jsonb(department.code$ ~ '^E2[0-9]{7}$'));
+
+    SELECT * INTO STRICT lot FROM rest_series WHERE ref$ = pg_temp.ref('series/huila1');
+    lot := jsonb_populate_record(lot, '{"ref$":null,"version$":0,"code$":0,"description$":"New lot"}');
+    lot := pg_temp.save(lot, 'Number lot');
+    PERFORM pg_temp.check('numbering.lot', 'true', to_jsonb(lot.code$ > 2));
+    lot.owner$ := pg_temp.ref('sku/curd');
+    lot := pg_temp.save(lot, 'Renumber lot on owner change');
+    PERFORM pg_temp.check('numbering.newLotOwner', '1', to_jsonb(lot.code$));
+
+    SELECT * INTO STRICT rec FROM rest_receipt WHERE ref$ = pg_temp.ref('receipt/AC-6012');
+    currency := rec.currency$;
+    rec.currency$ := NULL;
+    rec := pg_temp.save(rec, 'Restore settlement currency on posting');
+    PERFORM pg_temp.check('posting.receiptCurrency', to_jsonb(currency), to_jsonb(rec.currency$));
+
+    SELECT id INTO STRICT kind FROM a_type_map WHERE type_name = 'rest_access_grant';
+    SELECT jsonb_build_array(jsonb_build_object('1', access_group$, '3', permission$, '4', pg_temp.ref('enterprise/market')))
+      INTO STRICT keys FROM rest_access_grant
+     WHERE access_group$ = pg_temp.ref('access_group/reader') AND enterprise$ = pg_temp.ref('enterprise/quay');
+    res.failed := false;
+    actor := pg_temp.ctx('reader@example.invalid');
+    actor.request_id := access_request;
+    BEGIN
+        CALL a_call_json_info_register(actor, res, kind, 'write', keys, '{}', saved);
+        IF res.failed THEN refusal := res.msg::text; END IF;
+    EXCEPTION WHEN raise_exception THEN
+        refusal := SQLERRM;
+    END;
+    PERFORM pg_temp.limit_check('access.readerDenied', refusal, 'Administrator required');
+    PERFORM pg_temp.check('access.deniedUnchanged', 'false', to_jsonb(EXISTS(SELECT FROM rest_access_grant
+        WHERE access_group$ = pg_temp.ref('access_group/reader') AND enterprise$ = pg_temp.ref('enterprise/market'))));
+    res.failed := false;
+    actor := pg_temp.ctx();
+    actor.request_id := access_request;
+    CALL a_call_json_info_register(actor, res, kind, 'write', keys, '{}', saved);
+    IF res.failed THEN RAISE EXCEPTION 'Grant access: %', res.msg; END IF;
+    PERFORM pg_temp.check('access.grant', keys, saved);
+    CALL a_call_json_info_register(actor, res, kind, 'delete', keys, '{}', saved);
+    IF res.failed THEN RAISE EXCEPTION 'Revoke access: %', res.msg; END IF;
+    PERFORM pg_temp.check('access.revoked', 'false', to_jsonb(EXISTS(SELECT FROM rest_access_grant
+        WHERE access_group$ = pg_temp.ref('access_group/reader') AND enterprise$ = pg_temp.ref('enterprise/market'))));
+END $write_contract$;
+
 \t on
 \pset format unaligned
 SELECT 'VERIFY ' || coalesce(jsonb_agg(jsonb_build_object('name', name, 'expected', expected, 'actual', actual, 'ok', ok) ORDER BY seq), '[]'::jsonb)::text

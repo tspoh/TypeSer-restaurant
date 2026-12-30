@@ -4,19 +4,25 @@ DROP PROCEDURE IF EXISTS event_rest_validate CASCADE;
 CREATE PROCEDURE event_rest_validate(
     IN ctx a_ctx,
     INOUT result a_result,
-    IN write_ctx a_before_write_ctx
+    INOUT write_ctx a_before_write_ctx,
+    INOUT object_row anyelement
 ) AS
 --MD>>
 $body$
 DECLARE
-    doc jsonb; old_doc jsonb; kind text;
+    doc jsonb; old_doc jsonb; kind text; is_document boolean;
     receipt rest_receipt; supplier_return rest_supplier_return; cur uuid;
 BEGIN
     IF result.failed THEN RETURN; END IF;
-    SELECT type_name INTO STRICT kind FROM a_type_map WHERE id=write_ctx.type_id;
-    EXECUTE format('SELECT to_jsonb(t) FROM %s t',write_ctx.candidate_data_rel) INTO STRICT doc;
+    SELECT type_name,typ='md_document' INTO STRICT kind,is_document FROM a_type_map WHERE id=write_ctx.type_id;
+    doc:=to_jsonb(object_row);
     IF write_ctx.operation='update' THEN
-        EXECUTE format('SELECT to_jsonb(t) FROM %s t',write_ctx.old_data_rel) INTO STRICT old_doc;
+        EXECUTE format('SELECT to_jsonb(t) FROM %I.%I t WHERE t.ref$=$1',current_schema(),kind)
+            INTO STRICT old_doc USING write_ctx.ref;
+        IF is_document THEN
+            -- OnWrite needs the previous posting and its lock scopes after the row has been replaced.
+            write_ctx.write_state:=write_ctx.write_state || jsonb_build_object('rest_previous',old_doc);
+        END IF;
     END IF;
     IF NOT rest_setup_write(ctx,write_ctx.load_mode,write_ctx.params) THEN
         PERFORM rest_check_change(ctx,kind,doc,old_doc);
@@ -27,14 +33,14 @@ BEGIN
         cur:=rest_supplier_currency(NULL,rest_id(doc,'partner$'),old_doc);
         IF cur IS NULL THEN PERFORM a_raise_error('Settlement: currency required'); END IF;
         IF kind='rest_receipt' THEN
-            receipt:=a_write_temp_row(write_ctx.candidate_data_rel,NULL::rest_receipt);
+            receipt:=object_row;
             receipt.currency$:=cur;
-            PERFORM a_write_temp_replace_row(write_ctx.candidate_data_rel,receipt);
+            object_row:=receipt;
             doc:=to_jsonb(receipt);
         ELSE
-            supplier_return:=a_write_temp_row(write_ctx.candidate_data_rel,NULL::rest_supplier_return);
+            supplier_return:=object_row;
             supplier_return.currency$:=cur;
-            PERFORM a_write_temp_replace_row(write_ctx.candidate_data_rel,supplier_return);
+            object_row:=supplier_return;
             doc:=to_jsonb(supplier_return);
         END IF;
     END IF;

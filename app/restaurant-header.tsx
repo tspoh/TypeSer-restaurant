@@ -85,8 +85,7 @@ export function restaurantHeader({manager$}: AppManagerShellContext, demo: boole
                 <p>Create an editable learning copy in solutions/cafe/ (use another folder with --clean for a clean app without The Quay):</p>
                 <code>npm create typeser@2.0.14 cafe -- --template=@typeser/restaurant@0.0.3</code>
                 <h3>Preview in Docker</h3>
-                <p>In the <a href="https://github.com/tspoh/TypeSer/blob/main/docs/docker-dev.md#choose-a-configuration" target="_blank" rel="noopener noreferrer">Docker setup ↗</a>, use this package for a local preview.</p>
-                <code>TYPESER_DEMO_PACKAGE=@typeser/restaurant@0.0.3</code>
+                <p>Use a fresh Compose project. Copy the matching Docker image and Restaurant package versions from the <a href={repo+"#docker-compose"} target="_blank" rel="noopener noreferrer">Restaurant Docker guide ↗</a>.</p>
                 {demo && <small>Run locally to test write permissions. This pilot includes changes made since the npm release.</small>}
             </section>
         </div>
